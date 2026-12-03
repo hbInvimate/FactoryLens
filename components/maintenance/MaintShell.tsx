@@ -19,7 +19,7 @@ function Items({ area, current, extra }: { area: MaintArea; current: MaintCurren
     <>
       <Heading>Cost centers</Heading>
       <details open className="group flex flex-col" data-testid="cost-centers">
-        <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between rounded-[12px] px-4 text-[16px] font-semibold text-ink hover:bg-surface-2">
+        <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 rounded-[12px] px-4 text-[15px] font-semibold whitespace-nowrap text-ink hover:bg-surface-2">
           Internal labour &amp; overtime
           <span aria-hidden className="text-[12px] text-muted transition group-open:rotate-0 -rotate-90">
             ▼

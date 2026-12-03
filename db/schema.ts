@@ -433,3 +433,163 @@ export const tasks = pgTable(
   },
   (t) => [index("tasks_assigned_idx").on(t.assignedTo, t.createdAt), uniqueIndex("tasks_session_idx").on(t.sessionId)],
 );
+
+// ---------- Maintenance (drizzle/0013_maintenance.sql). Separate from every Quality table. ----------
+
+/** A machine that can break down. */
+export const mntAssets = pgTable("mnt_assets", {
+  id: text("id").primaryKey(),
+  /** "Cold press line 2" */
+  name: text("name").notNull(),
+  /** "Cold press 2" */
+  shortName: text("short_name").notNull(),
+  /** The hydraulic unit or module: "HU-2". Empty when the asset has none. */
+  unit: text("unit").notNull().default(""),
+  area: text("area").notNull(),
+});
+
+/** A fault code an asset can raise. */
+export const mntFaults = pgTable("mnt_faults", {
+  code: text("code").primaryKey(),
+  /** "hydraulic pressure low" */
+  label: text("label").notNull(),
+  /** "pressure low" */
+  shortLabel: text("short_label").notNull(),
+});
+
+/** A repair guide for one fault, at one revision. */
+export const mntGuides = pgTable("mnt_guides", {
+  id: text("id").primaryKey(),
+  faultCode: text("fault_code").notNull(),
+  revision: text("revision").notNull(),
+  name: text("name").notNull(),
+  updatedAt: ts("updated_at").notNull(),
+});
+
+/** The steps of a guide. kind: plain, lockout (points in `points`) or readings. */
+export const mntGuideSteps = pgTable(
+  "mnt_guide_steps",
+  {
+    guideId: text("guide_id").notNull().references(() => mntGuides.id, { onDelete: "cascade" }),
+    n: integer("n").notNull(),
+    phase: text("phase").notNull(),
+    title: text("title").notNull(),
+    todo: text("todo").notNull(),
+    correct: text("correct").notNull(),
+    targetSeconds: integer("target_seconds").notNull(),
+    kind: text("kind").notNull().default("plain"),
+    points: jsonb("points").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  },
+  (t) => [primaryKey({ columns: [t.guideId, t.n] })],
+);
+
+/** One breakdown repair: a work order, from the andon call to closing it. */
+export const mntRepairs = pgTable(
+  "mnt_repairs",
+  {
+    id: text("id").primaryKey(),
+    workOrder: text("work_order").notNull(),
+    assetId: text("asset_id").notNull(),
+    faultCode: text("fault_code").notNull(),
+    /** Null for older repairs done without a guide. */
+    guideId: text("guide_id"),
+    /** users.id of the Maintenance Technician. Null for demo history by other people. */
+    userId: text("user_id"),
+    technicianName: text("technician_name").notNull(),
+    /** not_started, in_progress, paused or complete. */
+    status: text("status").notNull(),
+    andonAt: ts("andon_at").notNull(),
+    startedAt: ts("started_at"),
+    endedAt: ts("ended_at"),
+    currentStep: integer("current_step").notNull().default(1),
+    stepsDone: integer("steps_done").notNull().default(0),
+    /** Steps not right first time (gone back to and done again). */
+    deviations: integer("deviations").notNull().default(0),
+    discrepancies: integer("discrepancies").notNull().default(0),
+    /** Visits to fix it: 1 is a first-time fix. */
+    visits: integer("visits").notNull().default(1),
+    /** Andon call to work order closed, seconds. Null until complete. */
+    lineDownSeconds: integer("line_down_seconds"),
+    /** The repair itself (the "replace the part" step), seconds. Null until complete. */
+    repairSeconds: integer("repair_seconds"),
+    /** "Pressure sensor PS-3" */
+    cause: text("cause"),
+    /** For lists: "PS-3 sensor", "Guard switch". */
+    summary: text("summary"),
+    partUsed: text("part_used"),
+    clips: integer("clips").notNull().default(0),
+    /** Paused spans: [{ from, to }] in ms; `to` null while paused. */
+    pauses: jsonb("pauses").$type<{ from: number; to: number | null }[]>().notNull().default(sql`'[]'::jsonb`),
+    /** Demo data from npm run maint:seed. Removed by npm run maint:clear. */
+    isSample: boolean("is_sample").notNull().default(false),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("mnt_repairs_work_order_idx").on(t.workOrder),
+    index("mnt_repairs_user_idx").on(t.userId, t.andonAt),
+    index("mnt_repairs_fault_idx").on(t.assetId, t.faultCode, t.endedAt),
+    index("mnt_repairs_status_idx").on(t.status, t.andonAt),
+  ],
+);
+
+/** A repair's steps as done: times, and whether it was gone back to. `data`: readings at a readings step. */
+export const mntRepairSteps = pgTable(
+  "mnt_repair_steps",
+  {
+    repairId: text("repair_id").notNull().references(() => mntRepairs.id, { onDelete: "cascade" }),
+    n: integer("n").notNull(),
+    startedAt: ts("started_at"),
+    doneAt: ts("done_at"),
+    /** Time on the step without pauses, seconds, summed over every time it was open. */
+    activeSeconds: integer("active_seconds").notNull().default(0),
+    redone: boolean("redone").notNull().default(false),
+    data: jsonb("data").$type<Record<string, unknown>>(),
+  },
+  (t) => [primaryKey({ columns: [t.repairId, t.n] })],
+);
+
+/** The lock-out points of a repair and when each was confirmed. */
+export const mntLockoutPoints = pgTable(
+  "mnt_lockout_points",
+  {
+    repairId: text("repair_id").notNull().references(() => mntRepairs.id, { onDelete: "cascade" }),
+    point: integer("point").notNull(),
+    label: text("label").notNull(),
+    confirmedAt: ts("confirmed_at"),
+    confirmedBy: text("confirmed_by"),
+  },
+  (t) => [primaryKey({ columns: [t.repairId, t.point] })],
+);
+
+/** Discrepancies lodged during or after a repair. */
+export const mntDiscrepancies = pgTable(
+  "mnt_discrepancies",
+  {
+    id: text("id").primaryKey(),
+    repairId: text("repair_id").notNull().references(() => mntRepairs.id, { onDelete: "cascade" }),
+    step: integer("step"),
+    text: text("text").notNull(),
+    userId: text("user_id"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("mnt_discrepancies_repair_idx").on(t.repairId)],
+);
+
+/**
+ * Fixed "AI" hints, written in advance (no model is called). kind: before_start (Technician home), step (on the
+ * repair screen at `step`), cause_confirmed (Repair complete), floor (Supervisor home), alert (Supervisor alerts).
+ */
+export const mntHints = pgTable(
+  "mnt_hints",
+  {
+    id: text("id").primaryKey(),
+    assetId: text("asset_id").notNull(),
+    faultCode: text("fault_code").notNull(),
+    kind: text("kind").notNull(),
+    step: integer("step"),
+    lead: text("lead").notNull(),
+    text: text("text").notNull(),
+  },
+  (t) => [index("mnt_hints_key_idx").on(t.assetId, t.faultCode, t.kind)],
+);

@@ -5,7 +5,7 @@ import type { Role } from "../lib/auth/roles";
 /** Saved cookie of the signed-in test admin (git-ignored). */
 export const ADMIN_STATE = "e2e/.auth/admin.json";
 
-export type Who = Role | "locked" | "technician2";
+export type Who = Role | "locked" | "technician2" | "maint_technician2";
 
 const EMAIL: Record<Who, string> = {
   technician: "technician@test.local",
@@ -15,6 +15,7 @@ const EMAIL: Record<Who, string> = {
   admin: "admin@test.local",
   locked: "locked@test.local",
   maint_technician: "maint-technician@test.local",
+  maint_technician2: "maint-technician2@test.local",
   maint_supervisor: "maint-supervisor@test.local",
   reliability_engineer: "reliability@test.local",
 };

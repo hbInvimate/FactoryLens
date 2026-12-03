@@ -1,0 +1,31 @@
+// npm run maint:seed -- <email>: the Maintenance demo work orders (WO-DEMO-…), relative to now, assigned to the
+// Maintenance Technician with that email. npm run maint:clear: removes only the demo work orders.
+// Both work on DATABASE_URL (run npm run db:migrate first) and are safe to run twice.
+import { neonConnection } from "../db/client";
+import { findUser, normalizeEmail } from "../lib/auth/users";
+import { clearMaintenanceDemo, seedMaintenanceDemo } from "../lib/maintenance/seed";
+
+const conn = neonConnection();
+if (!conn) {
+  console.error("DATABASE_URL is not set.");
+  process.exit(1);
+}
+const [cmd, email] = process.argv.slice(2);
+if (cmd === "seed") {
+  if (!email) {
+    console.error("Use npm run maint:seed -- <email of a Maintenance Technician>.");
+    process.exit(1);
+  }
+  const u = await findUser(conn.db, normalizeEmail(email));
+  if (!u || u.role !== "maint_technician") {
+    console.error("No Maintenance Technician with that email. Create one with npm run user:create.");
+    process.exit(1);
+  }
+  const r = await seedMaintenanceDemo(conn.db, { id: u.id, name: u.name });
+  console.log(r.skipped ? "The demo work orders are there already. Run npm run maint:clear first to start again." : `Added ${r.added} demo work orders for ${u.name}.`);
+} else if (cmd === "clear") {
+  console.log(`Removed ${await clearMaintenanceDemo(conn.db)} demo work orders. Real repairs are untouched.`);
+} else {
+  console.error("Use npm run maint:seed -- <email> or npm run maint:clear.");
+  process.exitCode = 1;
+}

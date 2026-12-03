@@ -13,6 +13,8 @@ export const TEST_USERS: { name: string; email: string; role: Role; password: st
   { name: "Test Locked Technician", email: "locked@test.local", role: "technician", password: "locked-test-pass" },
   // Maintenance.
   { name: "Test Maintenance Technician", email: "maint-technician@test.local", role: "maint_technician", password: "maint-technician-test-pass" },
+  // A second Maintenance Technician: the full-repair tests use this one, so the demo numbers of the first stay put.
+  { name: "Second Test Maintenance Technician", email: "maint-technician2@test.local", role: "maint_technician", password: "maint-technician2-test-pass" },
   { name: "Test Maintenance Supervisor", email: "maint-supervisor@test.local", role: "maint_supervisor", password: "maint-supervisor-test-pass" },
   { name: "Test Reliability Engineer", email: "reliability@test.local", role: "reliability_engineer", password: "reliability-test-pass" },
 ];

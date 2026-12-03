@@ -20,7 +20,9 @@
     "user:create": "node --env-file-if-exists=.env.local --import tsx scripts/user.mts create",
     "user:reset-password": "node --env-file-if-exists=.env.local --import tsx scripts/user.mts reset-password",
     "user:disable": "node --env-file-if-exists=.env.local --import tsx scripts/user.mts disable",
-    "task:create": "node --env-file-if-exists=.env.local --import tsx scripts/task.mts create"
+    "task:create": "node --env-file-if-exists=.env.local --import tsx scripts/task.mts create",
+    "maint:seed": "node --env-file-if-exists=.env.local --import tsx scripts/maint.mts seed",
+    "maint:clear": "node --env-file-if-exists=.env.local --import tsx scripts/maint.mts clear"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0",
