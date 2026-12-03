@@ -1,0 +1,64 @@
+// The Maintenance sidebar: the cost centers (only Breakdown repair is built) and each role's own pages.
+// Everything not built yet opens one "Coming soon" page, at <role base>/soon/<slug>.
+import type { Area } from "@/lib/auth/roles";
+
+export type MaintArea = Extract<Area, "maint" | "maint_supervisor" | "reliability">;
+
+/** Where each Maintenance role's pages start. */
+export const MAINT_BASE: Record<MaintArea, string> = {
+  maint: "/maintenance",
+  maint_supervisor: "/maintenance/supervisor",
+  reliability: "/maintenance/reliability",
+};
+
+/** The pages that are not built yet. The title is the page heading; `line` says what it will be for. */
+export const SOON = {
+  "preventive-maintenance": { title: "Preventive maintenance", line: "Planned PMs, guided step by step like a breakdown repair." },
+  "spare-parts": { title: "Spare parts & MRO inventory", line: "Stock, bins and parts used against each job." },
+  contractors: { title: "External contractors & OEM services", line: "Contractor visits and OEM service work, recorded against each asset." },
+  "software-sensors": { title: "Software, sensors & compliance", line: "Sensor data, software licences and compliance checks." },
+  team: { title: "Team", line: "Who is on shift, their skills and their jobs." },
+  analytics: { title: "Analytics", line: "Downtime, repair time and first-time fix over time." },
+  tasks: { title: "Tasks", line: "Every work order, assigned and finished." },
+  "live-view": { title: "Live view", line: "Watch a repair as it happens, through the technician's glasses." },
+  replay: { title: "Replay", line: "Watch a finished repair again, step by step." },
+} as const;
+
+export type SoonSlug = keyof typeof SOON;
+
+export const isSoonSlug = (s: string): s is SoonSlug => Object.hasOwn(SOON, s);
+
+/** The cost centers, in sidebar order. Breakdown repair and Preventive maintenance sit under Internal labour & overtime. */
+export const LABOUR_CHILDREN = [
+  { key: "breakdown", label: "Breakdown repair" },
+  { key: "preventive-maintenance", label: "Preventive maintenance" },
+] as const;
+
+export const OTHER_COST_CENTERS = ["spare-parts", "contractors", "software-sensors"] as const satisfies readonly SoonSlug[];
+
+/** Each role's own pages, under the "Breakdown repair" heading. `soon` pages open the Coming soon page. */
+export const ROLE_NAV: Record<MaintArea, { key: string; label: string; href: (base: string) => string }[]> = {
+  maint: [
+    { key: "repairs", label: "Repairs", href: (b) => b },
+    { key: "past", label: "Past repairs", href: (b) => `${b}/past` },
+  ],
+  maint_supervisor: [
+    { key: "home", label: "Home", href: (b) => b },
+    { key: "team", label: "Team", href: (b) => `${b}/soon/team` },
+    { key: "analytics", label: "Analytics", href: (b) => `${b}/soon/analytics` },
+    { key: "tasks", label: "Tasks", href: (b) => `${b}/soon/tasks` },
+  ],
+  reliability: [{ key: "home", label: "Home", href: (b) => b }],
+};
+
+/** Which sidebar items a page marks: the cost center and the role page. */
+export interface MaintCurrent {
+  costCenter: "breakdown" | SoonSlug;
+  page?: string;
+}
+
+export function soonCurrent(slug: SoonSlug): MaintCurrent {
+  if (slug === "team" || slug === "analytics" || slug === "tasks") return { costCenter: "breakdown", page: slug };
+  if (slug === "live-view" || slug === "replay") return { costCenter: "breakdown", page: "home" };
+  return { costCenter: slug };
+}

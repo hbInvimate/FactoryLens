@@ -4,11 +4,17 @@ import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { ButtonLink, Card } from "@/components/ds";
 import { signOut } from "@/app/auth-actions";
-import { AREA_FOR, AREA_HOME, ROLE_LABEL, SIGN_IN_MODES, SIGN_IN_PATH, canUse, type Area } from "@/lib/auth/roles";
+import { AREA_FOR, AREA_HOME, AREA_NEEDS as NEEDS, ROLE_LABEL, SIGN_IN_PATH, canUse, ownArea, type Area } from "@/lib/auth/roles";
 
-/** The account each area needs, in "Sign in as a ...". */
-const NEEDS: Record<Area, string> = { check: "Quality Technician", dashboard: "Quality Engineer", supervisor: "Supervisor", session: "Quality Technician" };
-const HOME_TEXT: Record<Area, string> = { check: "Go to the check app", dashboard: "Go to the dashboard", supervisor: "Go to the Supervisor pages", session: "Go to the check app" };
+const HOME_TEXT: Record<Area, string> = {
+  check: "Go to the check app",
+  dashboard: "Go to the dashboard",
+  supervisor: "Go to the Supervisor pages",
+  session: "Go to the check app",
+  maint: "Go to Repairs",
+  maint_supervisor: "Go to the Maintenance Supervisor pages",
+  reliability: "Go to the Reliability Engineer pages",
+};
 import { AuthNotConfigured, currentUser } from "@/lib/auth/server";
 import { NotConfigured } from "@/lib/server/repo";
 import { Logo } from "../ui";
@@ -31,7 +37,7 @@ function GateLoading() {
   );
 }
 
-async function Check({ area, next, children }: { area: Area; next: string; children: ReactNode }) {
+async function Check({ area, next, signedOutTo, children }: { area: Area; next: string; signedOutTo?: string; children: ReactNode }) {
   let user;
   try {
     user = await currentUser();
@@ -46,10 +52,11 @@ async function Check({ area, next, children }: { area: Area; next: string; child
     }
     throw e;
   }
-  if (!user) redirect(`${SIGN_IN_PATH[area]}?next=${encodeURIComponent(next)}`);
+  if (!user) redirect(signedOutTo ?? `${SIGN_IN_PATH[area]}?next=${encodeURIComponent(next)}`);
   if (!canUse(user.role, area)) {
     // Their own pages; an admin (who may use every area) gets the other of check and dashboard.
-    const other: Area = SIGN_IN_MODES.find((m) => m.role === user.role && m.area !== area)?.area ?? (area === "check" ? "dashboard" : "check");
+    const own = ownArea(user.role);
+    const other: Area = own && own !== area ? own : area === "check" ? "dashboard" : "check";
     return (
       <Centered logo={area !== "dashboard"}>
         <h1 className="text-[26px] font-bold" data-testid="wrong-area">
@@ -78,11 +85,14 @@ async function Check({ area, next, children }: { area: Area; next: string; child
   return children;
 }
 
-/** Wrap a whole page. `next` is where to come back to after signing in. */
-export function Gate({ area, next, children }: { area: Area; next: string; children: ReactNode }) {
+/**
+ * Wrap a whole page. `next` is where to come back to after signing in.
+ * `signedOutTo`: where nobody signed in goes instead of the area's sign-in page (/ sends them to /departments).
+ */
+export function Gate({ area, next, signedOutTo, children }: { area: Area; next: string; signedOutTo?: string; children: ReactNode }) {
   return (
     <Suspense fallback={<GateLoading />}>
-      <Check area={area} next={next}>
+      <Check area={area} next={next} signedOutTo={signedOutTo}>
         {children}
       </Check>
     </Suspense>

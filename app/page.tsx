@@ -28,7 +28,7 @@ async function Start() {
 
 export default function Home() {
   return (
-    <Gate area="check" next="/">
+    <Gate area="check" next="/" signedOutTo="/departments">
       <TechShell>
         <main className="page-main flex flex-1 flex-col">
           <Start />

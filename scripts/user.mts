@@ -98,7 +98,16 @@ async function create() {
   const { password, generated } = await askPassword();
   await createUser(db, { name, email, role, password });
   console.log(`\nCreated ${name} <${email}>, ${ROLE_LABEL[role]}.`);
-  console.log(role === "engineer" ? "Signs in at /dashboard/signin (the dashboard)." : role === "technician" ? "Signs in at /signin." : role === "supervisor" ? "Signs in at /supervisor/signin (read-only on every session)." : "Signs in at /signin or /dashboard/signin.");
+  const WHERE: Record<Role, string> = {
+    engineer: "Signs in at /dashboard/signin (the dashboard).",
+    technician: "Signs in at /signin.",
+    supervisor: "Signs in at /supervisor/signin (read-only on every session).",
+    admin: "Signs in at /signin, /dashboard/signin or /maintenance/signin.",
+    maint_technician: "Signs in at /maintenance/signin as Maintenance Technician.",
+    maint_supervisor: "Signs in at /maintenance/signin as Supervisor.",
+    reliability_engineer: "Signs in at /maintenance/signin as Reliability Engineer.",
+  };
+  console.log(WHERE[role]);
   if (generated) showOnce(password);
 }
 

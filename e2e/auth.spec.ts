@@ -8,11 +8,14 @@ import { startCheck } from "./helpers";
 test.use({ storageState: { cookies: [], origins: [] } });
 
 test("a Quality Technician signs in at /signin and starts a check from an assigned task", async ({ page }) => {
+  // Signed out, / opens the department chooser; Quality goes on to /signin.
   await page.goto("/");
-  await expect(page).toHaveURL(/\/signin\?next=%2F$/);
+  await expect(page).toHaveURL(/\/departments$/);
+  await page.getByRole("link", { name: "Open Quality →" }).click();
+  await expect(page).toHaveURL(/\/signin$/);
   await expect(page.getByText("Quality Technician", { exact: true })).toBeVisible();
   await signInAs(page, "technician", "/signin");
-  await expect(page).toHaveURL(/localhost:\d+\/$/); // ?next=/ is kept: the start page
+  await expect(page).toHaveURL(/localhost:\d+\/tasks$/);
   await expect(page.getByTestId("signed-in-user")).toContainText(testUser("technician").name);
   await startCheck(page);
 });

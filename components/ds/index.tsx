@@ -138,8 +138,13 @@ export function Td({ className, ...rest }: TdHTMLAttributes<HTMLTableCellElement
 
 // ---------- NavItem ----------
 
-/** Sidebar item: the active one is pale green with a thin green border. */
-export function NavItem({ href, icon, children, active, onClick }: { href: string; icon?: ReactNode; children: ReactNode; active?: boolean; onClick?: () => void }) {
+/**
+ * Sidebar item: the active one is pale green with a thin green border.
+ * `activeTone="gray"`: a second active item in the same sidebar (Maintenance: the cost center is green, the page grey).
+ */
+export function NavItem({
+  href, icon, children, active, onClick, activeTone = "green", className,
+}: { href: string; icon?: ReactNode; children: ReactNode; active?: boolean; onClick?: () => void; activeTone?: "green" | "gray"; className?: string }) {
   return (
     <Link
       href={href}
@@ -147,7 +152,12 @@ export function NavItem({ href, icon, children, active, onClick }: { href: strin
       aria-current={active ? "page" : undefined}
       className={cx(
         "flex min-h-[52px] items-center gap-3 rounded-[12px] border px-4 text-[16px]",
-        active ? "border-primary-line bg-primary-soft font-semibold text-primary-ink" : "border-transparent text-ink-2 hover:bg-surface-2 hover:text-ink",
+        active
+          ? activeTone === "green"
+            ? "border-primary-line bg-primary-soft font-semibold text-primary-ink"
+            : "border-line bg-surface-2 font-semibold text-ink"
+          : "border-transparent text-ink-2 hover:bg-surface-2 hover:text-ink",
+        className,
       )}
     >
       {icon}

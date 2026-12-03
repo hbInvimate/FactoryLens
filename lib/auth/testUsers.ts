@@ -11,4 +11,8 @@ export const TEST_USERS: { name: string; email: string; role: Role; password: st
   { name: "Second Test Quality Technician", email: "technician2@test.local", role: "technician", password: "technician2-test-pass" },
   // Only the rate-limit test signs in with this one, so locking it does not disturb other tests.
   { name: "Test Locked Technician", email: "locked@test.local", role: "technician", password: "locked-test-pass" },
+  // Maintenance.
+  { name: "Test Maintenance Technician", email: "maint-technician@test.local", role: "maint_technician", password: "maint-technician-test-pass" },
+  { name: "Test Maintenance Supervisor", email: "maint-supervisor@test.local", role: "maint_supervisor", password: "maint-supervisor-test-pass" },
+  { name: "Test Reliability Engineer", email: "reliability@test.local", role: "reliability_engineer", password: "reliability-test-pass" },
 ];
