@@ -13,6 +13,9 @@ async function asTechnician(page: Page, who: "maint_technician" | "maint_technic
 test("the Technician home shows the demo repairs and numbers computed from them", async ({ page }) => {
   await asTechnician(page);
   await expect(page.getByTestId("hero-meta")).toHaveText("8 steps · lock-out 4 points · E-217");
+  // Start the repair is only in the top banner, not in the sidebar.
+  await expect(page.getByTestId("start-the-repair")).toBeVisible();
+  await expect(page.getByTestId("sidebar-start-repair")).toHaveCount(0);
   await expect(page.getByTestId("stat-ftf")).toContainText("3 of 4");
   await expect(page.getByTestId("stat-ftf")).toContainText("75%");
   await expect(page.getByTestId("stat-repair-time")).toContainText("40 min");

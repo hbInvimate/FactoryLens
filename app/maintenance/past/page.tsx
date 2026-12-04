@@ -5,7 +5,6 @@ import { Suspense } from "react";
 import { Gate } from "@/components/auth/Gate";
 import { Card, Table, Td, Th } from "@/components/ds";
 import { MaintPage } from "@/components/maintenance/MaintShell";
-import { StartRepair } from "@/components/maintenance/StartRepair";
 import { currentUser } from "@/lib/auth/server";
 import { fmtDayTime, fmtHm, fmtMin } from "@/lib/maintenance/model";
 import { pastRepairs } from "@/lib/maintenance/server";
@@ -70,7 +69,7 @@ async function Body() {
 export default function PastRepairs() {
   return (
     <Gate area="maint" next="/maintenance/past">
-      <MaintPage area="maint" current={{ costCenter: "breakdown", page: "past" }} title="Past repairs" sub="Your finished repairs, newest first." extra={<StartRepair variant="sidebar" />}>
+      <MaintPage area="maint" current={{ costCenter: "breakdown", page: "past" }} title="Past repairs" sub="Your finished repairs, newest first.">
         <Suspense fallback={<p className="text-[17px] text-muted">Loading…</p>}>
           <Body />
         </Suspense>

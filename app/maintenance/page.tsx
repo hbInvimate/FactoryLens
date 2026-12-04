@@ -48,7 +48,7 @@ function Hero({ h }: { h: MaintTechHome }) {
         <Pick label="Fault" value={`${s.fault} · ${s.faultLabel}`} />
         <Pick label="Repair guide" value={s.guide} />
       </div>
-      <StartRepair variant="hero" />
+      <StartRepair />
     </section>
   );
 }
@@ -247,7 +247,7 @@ async function Body() {
 export default function MaintenanceHome() {
   return (
     <Gate area="maint" next="/maintenance">
-      <MaintShell area="maint" current={{ costCenter: "breakdown", page: "repairs" }} extra={<StartRepair variant="sidebar" />}>
+      <MaintShell area="maint" current={{ costCenter: "breakdown", page: "repairs" }}>
         <main className="page-main flex flex-1 flex-col gap-5">
           <Suspense fallback={<p className="text-[17px] text-muted">Loading…</p>}>
             <Body />

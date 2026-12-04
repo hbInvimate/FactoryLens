@@ -1,11 +1,11 @@
 "use client";
-// Start a repair: the big button on the Technician home and the one in the sidebar. Both start a new E-217
+// Start the repair: the big button on the Technician home. It starts a new E-217
 // breakdown repair on Cold press 2 (the andon call is now) and open it.
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { cx } from "@/components/ds";
 
-export function StartRepair({ variant }: { variant: "hero" | "sidebar" }) {
+export function StartRepair() {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -23,26 +23,6 @@ export function StartRepair({ variant }: { variant: "hero" | "sidebar" }) {
       }
     });
 
-  if (variant === "sidebar") {
-    return (
-      <>
-        <button
-          type="button"
-          onClick={go}
-          disabled={pending}
-          className="tap inline-flex items-center justify-center gap-2 rounded-[14px] bg-primary px-4 text-[17px] font-bold text-on-strong hover:bg-primary-hover disabled:opacity-60"
-          data-testid="sidebar-start-repair"
-        >
-          ▶ {pending ? "Starting…" : "Start a repair"}
-        </button>
-        {error && (
-          <span role="alert" className="text-[14px] text-red-ink">
-            {error}
-          </span>
-        )}
-      </>
-    );
-  }
   return (
     <div className="flex flex-col items-end gap-1.5">
       <button
