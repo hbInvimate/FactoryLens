@@ -2,7 +2,7 @@
 // built; the rest show "Coming soon". Signed-out visitors who open / come here.
 import type { ReactNode } from "react";
 import { ButtonLink, Card, Chip, cx } from "@/components/ds";
-import { IconCheckSquare, IconFactory, IconGear, IconUsers, IconWrench } from "@/components/ds/icons";
+import { IconCheckSquare, IconFactory, IconGear, IconWrench } from "@/components/ds/icons";
 import { Logo } from "@/components/ui";
 
 export const metadata = { title: "FactoryLens AI: Choose your department" };
@@ -38,7 +38,6 @@ const DEPTS: Dept[] = [
   },
   { key: "process", name: "Process engineering", line: "Die changes, process changes, continuous improvement.", roles: "In development", icon: <IconGear size={26} />, status: "soon" },
   { key: "manufacturing", name: "Manufacturing", line: "Shift start-up, running the line, shift handover.", roles: "In development", icon: <IconFactory size={26} />, status: "soon" },
-  { key: "hr", name: "HR & training", line: "Onboarding, skills and certification, shift staffing.", roles: "In development", icon: <IconUsers size={26} />, status: "soon" },
 ];
 
 function StatusChip({ status }: { status: Dept["status"] }) {
@@ -110,7 +109,7 @@ export default function Departments() {
         </p>
       </section>
       <section className="flex flex-col gap-6 px-8 py-10 lg:px-12">
-        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
           {DEPTS.map((d) => (
             <DeptCard key={d.key} d={d} />
           ))}

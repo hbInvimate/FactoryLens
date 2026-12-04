@@ -9,10 +9,13 @@ test.use({ storageState: { cookies: [], origins: [] } });
 test("the department chooser opens Quality and Maintenance; the rest are coming soon", async ({ page }) => {
   await page.goto("/departments");
   await expect(page.getByRole("heading", { name: "Choose your department" })).toBeVisible();
-  for (const d of ["process", "manufacturing", "hr"]) {
+  for (const d of ["process", "manufacturing"]) {
     await expect(page.getByTestId(`dept-${d}`)).toContainText("Coming soon");
     await expect(page.getByTestId(`dept-${d}`).getByRole("button", { name: "Not available yet" })).toBeDisabled();
   }
+  // HR & training is not a department here.
+  await expect(page.getByTestId("dept-hr")).toHaveCount(0);
+  await expect(page.locator("[data-testid^=dept-]")).toHaveCount(4);
   await page.getByRole("link", { name: "Open Maintenance →" }).click();
   await expect(page).toHaveURL(/\/maintenance\/signin$/);
   await expect(page.getByText("Maintenance, guided by AI. Every machine, every job.")).toBeVisible();
