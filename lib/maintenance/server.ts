@@ -2,7 +2,7 @@
 // app: Neon in production, the in-process Postgres when FL_STORAGE=memory (where the demo work orders are added
 // on first use, assigned to the test Maintenance Technician).
 import "server-only";
-import { and, asc, desc, eq, inArray, isNotNull, lt, ne } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, lt, ne } from "drizzle-orm";
 import { memoryConnection, neonConnection, type AnyDb, type Conn } from "@/db/client";
 import * as t from "@/db/schema";
 import { ROLE_LABEL } from "@/lib/auth/roles";
@@ -356,6 +356,105 @@ export async function maintTechHome(user: CurrentUser, now = Date.now()): Promis
     })),
     hint: before ? { lead: before.lead, text: before.text } : null,
     guide: { revision: guide?.revision ?? "", changedSinceLast: !!(guide && lastStart && guide.updatedAt > lastStart.andonAt) },
+  };
+}
+
+// ---------- the Supervisor home ----------
+
+export interface MaintSupervisorHome {
+  /** When it was read: line-down times count from here. */
+  now: number;
+  running: {
+    id: string;
+    title: string;
+    asset: string;
+    stepsDone: number;
+    steps: number;
+    andonAt: number;
+    line: string;
+  }[];
+  week: { complete: number; firstFix: number; lockoutAll: number; avgRepairSeconds: number | null };
+  faultMedianSeconds: number | null;
+  /** The AI line about the floor, when the scenario's breakdown is running. */
+  floor: { lead: string; text: string } | null;
+  alerts: { lead: string; text: string }[];
+  recent: { id: string; endedAt: number; technician: string; assetFault: string; visits: number; repairSeconds: number | null; cause: string }[];
+}
+
+const ORDINAL = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
+
+/** Every technician's breakdowns: the ones running now and the last 7 days. Read-only. */
+export async function maintSupervisorHome(now = Date.now()): Promise<MaintSupervisorHome> {
+  const db = await maintDb();
+  const since = new Date(now - 7 * DAY);
+  const [open, done, assets, faults, defs, hints, faultDone, scenario90] = await Promise.all([
+    db.select().from(t.mntRepairs).where(ne(t.mntRepairs.status, "complete")).orderBy(asc(t.mntRepairs.andonAt)),
+    db.select().from(t.mntRepairs).where(and(eq(t.mntRepairs.status, "complete"), isNotNull(t.mntRepairs.endedAt), gte(t.mntRepairs.endedAt, since))).orderBy(desc(t.mntRepairs.endedAt)),
+    db.select().from(t.mntAssets),
+    db.select().from(t.mntFaults),
+    db.select().from(t.mntGuideSteps).where(eq(t.mntGuideSteps.guideId, SCENARIO.guideId)).orderBy(asc(t.mntGuideSteps.n)),
+    hintsFor(db, SCENARIO.assetId, SCENARIO.faultCode),
+    db.select({ s: t.mntRepairs.repairSeconds }).from(t.mntRepairs).where(and(eq(t.mntRepairs.faultCode, SCENARIO.faultCode), eq(t.mntRepairs.status, "complete"))),
+    db.select({ id: t.mntRepairs.id }).from(t.mntRepairs).where(and(eq(t.mntRepairs.assetId, SCENARIO.assetId), eq(t.mntRepairs.faultCode, SCENARIO.faultCode), gte(t.mntRepairs.andonAt, new Date(now - 90 * DAY)))),
+  ]);
+  const ids = [...open, ...done].map((r) => r.id);
+  const points = ids.length ? await db.select({ repairId: t.mntLockoutPoints.repairId, confirmedAt: t.mntLockoutPoints.confirmedAt }).from(t.mntLockoutPoints).where(inArray(t.mntLockoutPoints.repairId, ids)) : [];
+  const allConfirmed = (id: string) => {
+    const ps = points.filter((p) => p.repairId === id);
+    return ps.length > 0 && ps.every((p) => p.confirmedAt !== null);
+  };
+  const asset = new Map(assets.map((a) => [a.id, a]));
+  const fault = new Map(faults.map((f) => [f.code, f]));
+  const stepName = (n: number) => defs.find((d) => d.n === n)?.title ?? `Step ${n}`;
+  const repairs = done.map((r) => r.repairSeconds).filter((s): s is number => s !== null);
+  const scen = open.find((r) => r.assetId === SCENARIO.assetId && r.faultCode === SCENARIO.faultCode);
+  const floor = hints.find((h) => h.kind === "floor");
+  const alert = hints.find((h) => h.kind === "alert");
+  const scenAsset = asset.get(SCENARIO.assetId);
+
+  return {
+    now,
+    running: open.map((r) => {
+      const a = asset.get(r.assetId);
+      const ps = points.filter((p) => p.repairId === r.id);
+      const lock = allConfirmed(r.id) ? "lock-out verified" : `lock-out ${ps.filter((p) => p.confirmedAt).length} of ${ps.length}`;
+      return {
+        id: r.id,
+        title: [a?.shortName ?? r.assetId, a?.unit, r.faultCode].filter(Boolean).join(" · "),
+        asset: a?.shortName ?? r.assetId,
+        stepsDone: r.stepsDone,
+        steps: defs.length,
+        andonAt: r.andonAt.getTime(),
+        line: `${r.technicianName} · ${r.status === "paused" ? "paused at " : ""}step ${r.currentStep}: ${stepName(r.currentStep)} · ${lock}`,
+      };
+    }),
+    week: {
+      complete: done.length,
+      firstFix: done.filter((r) => r.visits === 1).length,
+      lockoutAll: done.filter((r) => allConfirmed(r.id)).length,
+      avgRepairSeconds: repairs.length ? repairs.reduce((a, b) => a + b, 0) / repairs.length : null,
+    },
+    faultMedianSeconds: median(faultDone.map((x) => x.s).filter((s): s is number => s !== null)),
+    floor:
+      scen && floor
+        ? {
+            lead: `${open.length} ${open.length === 1 ? floor.lead : floor.lead.replace("breakdown", "breakdowns")}`,
+            text: `${scenAsset?.shortName ?? SCENARIO.assetId} is down with ${SCENARIO.faultCode}; the technician is at step ${scen.currentStep}, ${stepName(scen.currentStep).toLowerCase()}. ${floor.text}`,
+          }
+        : null,
+    alerts:
+      alert && scenario90.length >= 2
+        ? [{ lead: alert.lead, text: `${alert.text}: ${ORDINAL(scenario90.length)} time in 90 days.` }]
+        : [],
+    recent: done.map((r) => ({
+      id: r.id,
+      endedAt: r.endedAt!.getTime(),
+      technician: r.technicianName,
+      assetFault: `${asset.get(r.assetId)?.shortName ?? r.assetId} · ${r.guideId ? r.faultCode : (fault.get(r.faultCode)?.shortLabel ?? r.faultCode)}`,
+      visits: r.visits,
+      repairSeconds: r.repairSeconds,
+      cause: r.cause ?? "—",
+    })),
   };
 }
 
