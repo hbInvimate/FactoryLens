@@ -180,3 +180,44 @@ export function parseAction(v: unknown): RepairAction | null {
       return null;
   }
 }
+
+/**
+ * The repair after one action, worked out on the screen at once (optimistic UI). Same rules as the server's
+ * applyAction; returns an error message instead when the action does not fit. The server stays the record: closing
+ * the repair is followed by a reload of the finished repair.
+ */
+export function applyLocal(v: RepairView, a: RepairAction, now: number): RepairView | string {
+  const cur = v.steps[v.currentStep - 1];
+  const open = v.status === "in_progress";
+  const spent = (s: StepView) => s.activeSeconds + (s.startedAt !== null && s.doneAt === null ? Math.round(activeMs(s.startedAt, now, v.pauses) / 1000) : 0);
+  const setStep = (n: number, f: (s: StepView) => StepView) => v.steps.map((s) => (s.n === n ? f(s) : s));
+  if (a.type === "discrepancy") return { ...v, discrepancies: v.discrepancies + 1 };
+  if (v.status === "complete") return "This repair is complete.";
+  if (a.type === "pause") return open ? { ...v, status: "paused", pauses: [...v.pauses, { from: now, to: null }] } : "The repair is not running.";
+  if (a.type === "resume") return v.status === "paused" ? { ...v, status: "in_progress", pauses: v.pauses.map((p) => (p.to === null ? { ...p, to: now } : p)) } : v;
+  if (!open) return "Resume the repair first.";
+  if (a.type === "lockout") {
+    if (cur.kind !== "lockout") return "Lock-out points are confirmed at the lock-out step.";
+    return { ...v, lockout: v.lockout.map((p) => (p.point === a.point ? { ...p, confirmedAt: now } : p)) };
+  }
+  if (a.type === "readings") {
+    if (cur.kind !== "readings") return "Readings are recorded at the Find the cause step.";
+    const readings = { ps3: a.ps3, gauge: a.gauge, match: ps3Pattern(a.ps3, a.gauge) };
+    return { ...v, steps: setStep(cur.n, (s) => ({ ...s, readings })) };
+  }
+  if (a.type === "back") {
+    if (a.step !== v.currentStep - 1 || a.step < 1) return "You can go back one step at a time.";
+    const steps = v.steps.map((s) =>
+      s.n === cur.n ? { ...s, activeSeconds: spent(s), startedAt: null } : s.n === a.step ? { ...s, doneAt: null, startedAt: now, redone: true } : s,
+    );
+    return { ...v, steps, currentStep: a.step };
+  }
+  if (a.step !== v.currentStep) return "That step is not the current one.";
+  if (cur.kind === "lockout" && v.lockout.some((p) => p.confirmedAt === null)) return "Confirm every lock-out point first.";
+  if (cur.kind === "readings" && !cur.readings) return "Record both readings first.";
+  const steps = v.steps.map((s) =>
+    s.n === cur.n ? { ...s, doneAt: now, activeSeconds: spent(s) } : s.n === cur.n + 1 ? { ...s, startedAt: now } : s,
+  );
+  if (cur.n < v.steps.length) return { ...v, steps, currentStep: cur.n + 1 };
+  return { ...v, steps, status: "complete", endedAt: now, lineDownSeconds: Math.round((now - v.andonAt) / 1000) };
+}

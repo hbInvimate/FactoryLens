@@ -108,7 +108,9 @@ type Auth = ReturnType<typeof build>;
 export function getAuth(): Promise<Auth> {
   const g = globalThis as unknown as { __flAuth?: Map<string, Promise<Auth>> };
   g.__flAuth ??= new Map();
-  const key = memory() ? "memory" : "neon";
+  // Keyed by the database too: when `next dev` reloads .env.local with a new DATABASE_URL, a new instance is
+  // built instead of signing in against the old database.
+  const key = memory() ? "memory" : `neon:${process.env.DATABASE_URL ?? ""}`;
   let p = g.__flAuth.get(key);
   if (!p) {
     p = (async () => {

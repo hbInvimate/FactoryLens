@@ -7,11 +7,14 @@ import { errorResponse } from "@/lib/server/http";
 const isId = (id: string) => /^[A-Za-z0-9_-]{1,64}$/.test(id);
 
 async function own(req: NextRequest, ctx: RouteContext<"/api/maintenance/repairs/[id]">) {
+  const { id } = await ctx.params;
+  // The repair is read while the sign-in is checked: one round trip less. Nothing is shown or written before both.
+  const loading = (async () => (isId(id) ? loadRepair(await maintDb(), id) : null))();
+  loading.catch(() => {});
   const user = await requireApiUser(req, "maint");
   if (user instanceof Response) return user;
-  const { id } = await ctx.params;
   if (!isId(id)) return Response.json({ error: "Not a repair id" }, { status: 400 });
-  const found = await loadRepair(await maintDb(), id);
+  const found = await loading;
   // Someone else's repair looks the same as one that does not exist.
   if (!found || !canOpenRepair(user, found.userId)) return Response.json({ error: "No such repair" }, { status: 404 });
   return { user, view: found.view };
@@ -28,7 +31,7 @@ export async function GET(req: NextRequest, ctx: RouteContext<"/api/maintenance/
   }
 }
 
-/** One action from the repair screen. Answers with the repair after it. */
+/** One action from the repair screen. The screen has shown its result already; this stores it in one round trip. */
 export async function POST(req: NextRequest, ctx: RouteContext<"/api/maintenance/repairs/[id]">) {
   try {
     const r = await own(req, ctx);
@@ -41,8 +44,7 @@ export async function POST(req: NextRequest, ctx: RouteContext<"/api/maintenance
       if (e instanceof ActionError) return Response.json({ error: e.message }, { status: 409 });
       throw e;
     }
-    const after = await loadRepair(await maintDb(), r.view.id);
-    return Response.json(after ? after.view : null);
+    return Response.json({ ok: true });
   } catch (e) {
     return errorResponse(e);
   }

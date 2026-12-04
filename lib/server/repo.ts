@@ -33,9 +33,18 @@ export interface DashRow extends SessionRow {
   isSample: boolean;
 }
 
+export interface StoredSession {
+  row: typeof t.sessions.$inferSelect | null;
+  rows: (typeof t.sessionActions.$inferSelect)[];
+}
+
 export interface SaveOptions {
   /** Only the sample-data script sets this. Browsers cannot. */
   sample?: boolean;
+  /** What `load` returned, when the caller read it already (saves a round trip). */
+  known?: StoredSession;
+  /** Internal: this save is the rebuild after a concurrent save. */
+  rebuilt?: boolean;
   /**
    * The signed-in person saving it. A new session is stored as theirs, with their name as the
    * Quality Technician label, whatever the browser sent. An existing session keeps its owner and label.
@@ -69,6 +78,8 @@ export interface Repo {
   /** The database connection, for the dashboard queries. */
   conn(): Promise<Conn>;
   save(meta: SessionMeta, actions: Action[], opts?: SaveOptions): Promise<SaveResult>;
+  /** The stored session row (null if none) and its actions, read in parallel. Hand it to `save` as `known`. */
+  load(id: string): Promise<StoredSession>;
   journal(id: string): Promise<Journal | null>;
   /** Newest first. `includeSample: false` leaves out sessions from db:seed-sample; `userId` keeps only that person's. */
   list(limit?: number, opts?: { includeSample?: boolean; userId?: string }): Promise<SessionRow[]>;
@@ -138,35 +149,43 @@ function pgRepo(connect: () => Promise<Conn>, kind: Repo["kind"]): Repo {
     kind,
     conn: connect,
 
+    async load(id) {
+      const { db } = await connect();
+      const [[row], rows] = await Promise.all([
+        db.select().from(t.sessions).where(eq(t.sessions.id, id)),
+        db.select().from(t.sessionActions).where(eq(t.sessionActions.sessionId, id)),
+      ]);
+      return { row: row ?? null, rows };
+    },
+
     async save(meta, actions, opts) {
       const { db, batch } = await connect();
       const now = new Date();
-      // 1. Make sure the session exists, then append the new actions. Repeats are ignored (idempotent retries).
-      await db
-        .insert(t.sessions)
-        .values({
-          id: meta.id, startedAt: new Date(meta.createdAt), status: "running", part: meta.part, sop: meta.sop,
-          fixture: meta.fixture, station: stationOf(meta), operatorLabel: opts?.owner?.name ?? meta.operator, updatedAt: now,
-          isSample: opts?.sample === true, userId: opts?.owner?.id ?? null, sopRevisionId: opts?.sopRevisionId ?? null,
-        })
-        .onConflictDoNothing();
-      if (actions.length) {
-        await db
-          .insert(t.sessionActions)
-          .values(actions.map((a) => ({
-            id: a.id, sessionId: meta.id, seq: a.seq, at: new Date(a.at), type: a.type, payload: toPayload(a),
-          })))
-          .onConflictDoNothing();
-      }
+      // 1. What is stored already (read once, or handed in by the caller), plus the new actions. Repeats are
+      // ignored, as the inserts below ignore them (idempotent retries).
+      const known = opts?.known ?? (await this.load(meta.id));
+      const newRow = {
+        id: meta.id, startedAt: new Date(meta.createdAt), status: "running", part: meta.part, sop: meta.sop,
+        fixture: meta.fixture, station: stationOf(meta), operatorLabel: opts?.owner?.name ?? meta.operator, updatedAt: now,
+        isSample: opts?.sample === true, userId: opts?.owner?.id ?? null, sopRevisionId: opts?.sopRevisionId ?? null,
+      };
+      const stored = new Set(known.rows.map((r) => r.id));
+      const fresh = actions.filter((a, i) => !stored.has(a.id) && actions.findIndex((b) => b.id === a.id) === i);
+      const log = [...known.rows.map(fromRow), ...fresh];
 
-      // 2. Rebuild the summary tables from the full log, together.
-      const [sessionRow] = await db.select().from(t.sessions).where(eq(t.sessions.id, meta.id));
-      const rows = await db.select().from(t.sessionActions).where(eq(t.sessionActions.sessionId, meta.id));
-      const p = project(metaFromRow(sessionRow), rows.map(fromRow), now.getTime());
+      // 2. Store the session and its new actions and rebuild the summary tables from the full log: one round trip,
+      // one transaction.
+      const p = project(metaFromRow((known.row ?? newRow) as typeof t.sessions.$inferSelect), log, now.getTime());
       const sessionUpdate: Partial<SessionRow> = { ...p.session };
       delete sessionUpdate.id;
 
-      await batch([
+      const results = await batch([
+        db.insert(t.sessions).values(newRow).onConflictDoNothing(),
+        ...(actions.length
+          ? [db.insert(t.sessionActions).values(actions.map((a) => ({
+              id: a.id, sessionId: meta.id, seq: a.seq, at: new Date(a.at), type: a.type, payload: toPayload(a),
+            }))).onConflictDoNothing()]
+          : []),
         db.update(t.sessions).set(sessionUpdate).where(eq(t.sessions.id, meta.id)),
         db.delete(t.stepEvents).where(eq(t.stepEvents.sessionId, meta.id)),
         db.delete(t.pointConfirmations).where(eq(t.pointConfirmations.sessionId, meta.id)),
@@ -178,7 +197,15 @@ function pgRepo(connect: () => Promise<Conn>, kind: Repo["kind"]): Repo {
         ...(p.discrepancies.length ? [db.insert(t.discrepancies).values(p.discrepancies)] : []),
         ...(p.handoffs.length ? [db.insert(t.handoffItems).values(p.handoffs)] : []),
         ...(p.measurements.length ? [db.insert(t.measurements).values(p.measurements)] : []),
+        // Read back in the same round trip: another save of this session in between means the summary above
+        // missed its actions, so it is rebuilt once more from the full log.
+        db.select({ n: sql<number>`count(*)::int` }).from(t.sessionActions).where(eq(t.sessionActions.sessionId, meta.id)),
       ]);
+      const [count] = ((results ?? []).at(-1) ?? []) as { n: number }[];
+      if (count && Number(count.n) !== log.length && !opts?.rebuilt) {
+        const again = await this.save(meta, [], { ...opts, known: undefined, rebuilt: true });
+        return { saved: actions.length, status: again.status };
+      }
       return { saved: actions.length, status: p.session.status };
     },
 

@@ -3,7 +3,7 @@
 // on first use, assigned to the test Maintenance Technician).
 import "server-only";
 import { and, asc, desc, eq, inArray, isNotNull, lt, ne } from "drizzle-orm";
-import { memoryConnection, neonConnection, type AnyDb } from "@/db/client";
+import { memoryConnection, neonConnection, type AnyDb, type Conn } from "@/db/client";
 import * as t from "@/db/schema";
 import { ROLE_LABEL } from "@/lib/auth/roles";
 import type { CurrentUser } from "@/lib/auth/server";
@@ -21,15 +21,19 @@ export const SCENARIO = { assetId: "cold-press-2", faultCode: "E-217", guideId: 
 /** The test Maintenance Technician the in-memory demo work orders belong to (lib/auth/testUsers.ts). */
 const MEMORY_DEMO_EMAIL = "maint-technician@test.local";
 
-export async function maintDb(): Promise<AnyDb> {
+export async function maintConn(): Promise<Conn> {
   if (process.env.FL_STORAGE === "memory") {
-    const { db } = await memoryConnection();
-    await memoryDemo(db);
-    return db;
+    const c = await memoryConnection();
+    await memoryDemo(c.db);
+    return c;
   }
   const c = neonConnection();
   if (!c) throw new NotConfigured();
-  return c.db;
+  return c;
+}
+
+export async function maintDb(): Promise<AnyDb> {
+  return (await maintConn()).db;
 }
 
 function memoryDemo(db: AnyDb): Promise<void> {
@@ -134,29 +138,32 @@ export function canOpenRepair(user: CurrentUser, ownerId: string | null): boolea
 
 /** Starts a new E-217 repair on Cold press 2 for `user`: the andon call is now. Returns its id. */
 export async function startRepair(user: CurrentUser): Promise<string> {
-  const db = await maintDb();
+  const { db, batch } = await maintConn();
   const defs = await db.select().from(t.mntGuideSteps).where(eq(t.mntGuideSteps.guideId, SCENARIO.guideId)).orderBy(asc(t.mntGuideSteps.n));
   const lock = defs.find((d) => d.kind === "lockout");
   const now = new Date();
   const id = crypto.randomUUID();
   const workOrder = `WO-${now.getTime().toString(36).toUpperCase()}`;
-  await db.insert(t.mntRepairs).values({
-    id,
-    workOrder,
-    assetId: SCENARIO.assetId,
-    faultCode: SCENARIO.faultCode,
-    guideId: SCENARIO.guideId,
-    userId: user.id,
-    technicianName: user.name,
-    status: "in_progress",
-    andonAt: now,
-    startedAt: now,
-    currentStep: 1,
-    createdAt: now,
-    updatedAt: now,
-  });
-  await db.insert(t.mntRepairSteps).values(defs.map((d) => ({ repairId: id, n: d.n, startedAt: d.n === 1 ? now : null, activeSeconds: 0 })));
-  if (lock) await db.insert(t.mntLockoutPoints).values(lock.points.map((label, i) => ({ repairId: id, point: i + 1, label })));
+  // The repair, its steps and its lock-out points: one round trip, one transaction.
+  await batch([
+    db.insert(t.mntRepairs).values({
+      id,
+      workOrder,
+      assetId: SCENARIO.assetId,
+      faultCode: SCENARIO.faultCode,
+      guideId: SCENARIO.guideId,
+      userId: user.id,
+      technicianName: user.name,
+      status: "in_progress",
+      andonAt: now,
+      startedAt: now,
+      currentStep: 1,
+      createdAt: now,
+      updatedAt: now,
+    }),
+    db.insert(t.mntRepairSteps).values(defs.map((d) => ({ repairId: id, n: d.n, startedAt: d.n === 1 ? now : null, activeSeconds: 0 }))),
+    ...(lock ? [db.insert(t.mntLockoutPoints).values(lock.points.map((label, i) => ({ repairId: id, point: i + 1, label })))] : []),
+  ]);
   return id;
 }
 
@@ -164,7 +171,15 @@ export class ActionError extends Error {}
 
 /** Applies one action from the repair screen. Throws ActionError when it does not fit the repair's state. */
 export async function applyAction(user: CurrentUser, view: RepairView, a: RepairAction): Promise<void> {
-  const db = await maintDb();
+  const { db, batch } = await maintConn();
+  const w: PromiseLike<unknown>[] = [];
+  plan(db, w, user, view, a);
+  // Every write of the action in one round trip, one transaction.
+  await batch(w);
+}
+
+/** Collects the writes for one action in `w`. Throws ActionError when it does not fit the repair's state. */
+function plan(db: AnyDb, w: PromiseLike<unknown>[], user: CurrentUser, view: RepairView, a: RepairAction): void {
   const id = view.id;
   const now = Date.now();
   const at = new Date(now);
@@ -174,47 +189,47 @@ export async function applyAction(user: CurrentUser, view: RepairView, a: Repair
   const spent = (s: StepView) => s.activeSeconds + (s.startedAt !== null && s.doneAt === null ? Math.round(activeMs(s.startedAt, now, view.pauses) / 1000) : 0);
 
   if (a.type === "discrepancy") {
-    await db.insert(t.mntDiscrepancies).values({ id: crypto.randomUUID(), repairId: id, step: view.status === "complete" ? null : view.currentStep, text: a.text, userId: user.id });
-    await touch({ discrepancies: view.discrepancies + 1 });
+    w.push(db.insert(t.mntDiscrepancies).values({ id: crypto.randomUUID(), repairId: id, step: view.status === "complete" ? null : view.currentStep, text: a.text, userId: user.id }));
+    w.push(touch({ discrepancies: view.discrepancies + 1 }));
     return;
   }
   if (view.status === "complete") throw new ActionError("This repair is complete.");
   if (a.type === "pause") {
     if (!open) throw new ActionError("The repair is not running.");
-    await touch({ status: "paused", pauses: [...view.pauses, { from: now, to: null }] });
+    w.push(touch({ status: "paused", pauses: [...view.pauses, { from: now, to: null }] }));
     return;
   }
   if (a.type === "resume") {
     if (view.status !== "paused") return;
     const pauses: Pause[] = view.pauses.map((p) => (p.to === null ? { ...p, to: now } : p));
-    await touch({ status: "in_progress", pauses });
+    w.push(touch({ status: "in_progress", pauses }));
     return;
   }
   if (!open) throw new ActionError("Resume the repair first.");
 
   if (a.type === "lockout") {
     if (cur.kind !== "lockout") throw new ActionError("Lock-out points are confirmed at the lock-out step.");
-    await db
+    w.push(db
       .update(t.mntLockoutPoints)
       .set({ confirmedAt: at, confirmedBy: user.name })
-      .where(and(eq(t.mntLockoutPoints.repairId, id), eq(t.mntLockoutPoints.point, a.point)));
-    await touch();
+      .where(and(eq(t.mntLockoutPoints.repairId, id), eq(t.mntLockoutPoints.point, a.point))));
+    w.push(touch());
     return;
   }
   if (a.type === "readings") {
     if (cur.kind !== "readings") throw new ActionError("Readings are recorded at the Find the cause step.");
     const data = { ps3: a.ps3, gauge: a.gauge, match: ps3Pattern(a.ps3, a.gauge) };
-    await db.update(t.mntRepairSteps).set({ data }).where(and(eq(t.mntRepairSteps.repairId, id), eq(t.mntRepairSteps.n, cur.n)));
-    await touch();
+    w.push(db.update(t.mntRepairSteps).set({ data }).where(and(eq(t.mntRepairSteps.repairId, id), eq(t.mntRepairSteps.n, cur.n))));
+    w.push(touch());
     return;
   }
   if (a.type === "back") {
     if (a.step !== view.currentStep - 1 || a.step < 1) throw new ActionError("You can go back one step at a time.");
     const prev = view.steps[a.step - 1];
-    await db.update(t.mntRepairSteps).set({ activeSeconds: spent(cur), startedAt: null }).where(and(eq(t.mntRepairSteps.repairId, id), eq(t.mntRepairSteps.n, cur.n)));
-    await db.update(t.mntRepairSteps).set({ doneAt: null, startedAt: at, redone: true }).where(and(eq(t.mntRepairSteps.repairId, id), eq(t.mntRepairSteps.n, prev.n)));
+    w.push(db.update(t.mntRepairSteps).set({ activeSeconds: spent(cur), startedAt: null }).where(and(eq(t.mntRepairSteps.repairId, id), eq(t.mntRepairSteps.n, cur.n))));
+    w.push(db.update(t.mntRepairSteps).set({ doneAt: null, startedAt: at, redone: true }).where(and(eq(t.mntRepairSteps.repairId, id), eq(t.mntRepairSteps.n, prev.n))));
     const deviations = view.steps.filter((s) => s.redone || s.n === prev.n).length;
-    await touch({ currentStep: a.step, stepsDone: view.steps.filter((s) => s.doneAt !== null).length - 1, deviations });
+    w.push(touch({ currentStep: a.step, stepsDone: view.steps.filter((s) => s.doneAt !== null).length - 1, deviations }));
     return;
   }
   // next
@@ -222,17 +237,17 @@ export async function applyAction(user: CurrentUser, view: RepairView, a: Repair
   if (cur.kind === "lockout" && view.lockout.some((p) => p.confirmedAt === null)) throw new ActionError("Confirm every lock-out point first.");
   if (cur.kind === "readings" && !cur.readings) throw new ActionError("Record both readings first.");
   const seconds = spent(cur);
-  await db.update(t.mntRepairSteps).set({ doneAt: at, activeSeconds: seconds }).where(and(eq(t.mntRepairSteps.repairId, id), eq(t.mntRepairSteps.n, cur.n)));
+  w.push(db.update(t.mntRepairSteps).set({ doneAt: at, activeSeconds: seconds }).where(and(eq(t.mntRepairSteps.repairId, id), eq(t.mntRepairSteps.n, cur.n))));
   const stepsDone = view.steps.filter((s) => s.doneAt !== null).length + 1;
   if (cur.n < view.steps.length) {
-    await db.update(t.mntRepairSteps).set({ startedAt: at }).where(and(eq(t.mntRepairSteps.repairId, id), eq(t.mntRepairSteps.n, cur.n + 1)));
-    await touch({ currentStep: cur.n + 1, stepsDone });
+    w.push(db.update(t.mntRepairSteps).set({ startedAt: at }).where(and(eq(t.mntRepairSteps.repairId, id), eq(t.mntRepairSteps.n, cur.n + 1))));
+    w.push(touch({ currentStep: cur.n + 1, stepsDone }));
     return;
   }
   // The last step: the repair is complete.
   const match = view.steps.find((s) => s.kind === "readings")?.readings?.match === true;
   const repairStep = view.steps[REPAIR_STEP - 1];
-  await touch({
+  w.push(touch({
     status: "complete",
     endedAt: at,
     stepsDone,
@@ -243,7 +258,7 @@ export async function applyAction(user: CurrentUser, view: RepairView, a: Repair
     summary: match ? "PS-3 sensor" : view.fault.code,
     partUsed: match ? "1 × PS-3 from B-14" : null,
     clips: view.steps.length,
-  });
+  }));
 }
 
 // ---------- the Technician home ----------

@@ -8,8 +8,8 @@ export type Db = NeonHttpDatabase<typeof schema>;
 /** Any Postgres database Drizzle can talk to: Neon in production, PGlite in tests. */
 export type AnyDb = PgDatabase<PgQueryResultHKT, typeof schema>;
 
-/** Runs a list of writes together: one Neon batch, or one after the other on PGlite. */
-export type Batch = (queries: PromiseLike<unknown>[]) => Promise<void>;
+/** Runs a list of queries together: one Neon batch (one round trip, one transaction), or one after the other on PGlite. Returns each result. */
+export type Batch = (queries: PromiseLike<unknown>[]) => Promise<unknown[] | void>;
 
 export interface Conn {
   db: AnyDb;
@@ -17,6 +17,8 @@ export interface Conn {
 }
 
 let neonConn: Conn | null = null;
+/** The DATABASE_URL `neonConn` was made for: a new one (an env reload in development) gets a new connection. */
+let neonUrl: string | null = null;
 
 /** DATABASE_URL comes from the environment only (Vercel Marketplace: Neon). */
 export function getDb(): Db | null {
@@ -26,12 +28,13 @@ export function getDb(): Db | null {
 }
 
 function getNeon(url: string): Conn {
-  if (!neonConn) {
+  if (!neonConn || neonUrl !== url) {
+    neonUrl = url;
     const db = drizzle(neon(url), { schema });
     neonConn = {
       db: db as unknown as AnyDb,
       batch: async (qs) => {
-        if (qs.length) await db.batch(qs as unknown as Parameters<typeof db.batch>[0]);
+        return qs.length ? ((await db.batch(qs as unknown as Parameters<typeof db.batch>[0])) as unknown as unknown[]) : [];
       },
     };
   }
@@ -58,7 +61,9 @@ export function memoryConnection(): Promise<Conn> {
     return {
       db: db as unknown as AnyDb,
       batch: async (qs) => {
-        for (const q of qs) await q;
+        const out: unknown[] = [];
+        for (const q of qs) out.push(await q);
+        return out;
       },
     };
   })();

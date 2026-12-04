@@ -3,7 +3,7 @@
 // done, Repair complete. Same pieces and sizes as the Quality check screen. Every action is saved on the server
 // at once and the screen shows the repair the server sends back.
 import Link from "next/link";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BigRing, StepBars, StepSquares } from "@/components/check/CheckMetrics";
 import { Modal } from "@/components/check/Dialogs";
 import { LodgeButton } from "@/components/check/MainView";
@@ -12,7 +12,7 @@ import { NavItem } from "@/components/ds";
 import { CountUp } from "@/components/ds/CountUp";
 import { MenuDrawer } from "@/components/tasks/MenuDrawer";
 import { fmtClock, useNow, useSpeech } from "@/lib/client/hooks";
-import { fmtDay, fmtHm, fmtMin, stepLook, stepSeconds, type RepairAction, type RepairView, type StepView } from "@/lib/maintenance/model";
+import { applyLocal, fmtDay, fmtHm, fmtMin, stepLook, stepSeconds, type RepairAction, type RepairView, type StepView } from "@/lib/maintenance/model";
 import { Banner, Btn, Dot, Info, Logo, Panel, Tick, cx } from "../ui";
 
 type ClientRepair = RepairView;
@@ -598,20 +598,43 @@ export function RepairApp({ initial }: { initial: ClientRepair }) {
     if (v.status !== "complete") say(`Step ${cur.n}. ${cur.title}.`);
   }, [cur.n, cur.title, v.status, say]);
 
-  const act = async (a: RepairAction) => {
-    setSaving(true);
+  // Optimistic: the screen shows the action's result at once; saves go to the server one after another in the
+  // background. If one fails, the screen reloads the repair as the server has it and says so.
+  const viewRef = useRef(v);
+  const queue = useRef<Promise<void>>(Promise.resolve());
+  const pending = useRef(0);
+  const show = (next: ClientRepair) => {
+    viewRef.current = next;
+    setV(next);
+  };
+  const reload = async () => {
+    const res = await fetch(`/api/maintenance/repairs/${v.id}`, { cache: "no-store" }).catch(() => null);
+    const body = res?.ok ? ((await res.json().catch(() => null)) as ClientRepair | null) : null;
+    if (body) show(body);
+  };
+  const act = (a: RepairAction) => {
+    const next = applyLocal(viewRef.current, a, Date.now());
+    if (typeof next === "string") return setError(next);
     setError(null);
-    try {
-      const res = await fetch(`/api/maintenance/repairs/${v.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(a) });
-      const body = (await res.json().catch(() => null)) as (ClientRepair & { error?: string }) | null;
-      if (!res.ok || !body || body.error) throw new Error(body?.error ?? "Could not save. Try again.");
-      setV(body);
-      if (a.type === "discrepancy") setLodged(true);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save. Try again.");
-    } finally {
-      setSaving(false);
-    }
+    show(next);
+    if (a.type === "discrepancy") setLodged(true);
+    pending.current += 1;
+    setSaving(true);
+    queue.current = queue.current.then(async () => {
+      try {
+        const res = await fetch(`/api/maintenance/repairs/${v.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(a) });
+        const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
+        if (!res.ok || !body?.ok) throw new Error(body?.error ?? "Could not save. Try again.");
+        // Closed: the finished repair (cause, clips, times) comes from the server.
+        if (next.status === "complete" && a.type === "next") await reload();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Could not save. Try again.");
+        await reload();
+      } finally {
+        pending.current -= 1;
+        if (!pending.current) setSaving(false);
+      }
+    });
   };
 
   const paused = v.status === "paused";
