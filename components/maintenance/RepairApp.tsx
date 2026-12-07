@@ -12,7 +12,7 @@ import { NavItem } from "@/components/ds";
 import { CountUp } from "@/components/ds/CountUp";
 import { MenuDrawer } from "@/components/tasks/MenuDrawer";
 import { fmtClock, useNow, useSpeech } from "@/lib/client/hooks";
-import { applyLocal, fmtDay, fmtHm, fmtMin, stepLook, stepSeconds, type RepairAction, type RepairView, type StepView } from "@/lib/maintenance/model";
+import { applyLocal, fmtDay, fmtHm, fmtMin, fmtTime, stepLook, stepSeconds, type RepairAction, type RepairView, type StepView } from "@/lib/maintenance/model";
 import { Banner, Btn, Dot, Info, Logo, Panel, Tick, cx } from "../ui";
 
 type ClientRepair = RepairView;
@@ -441,7 +441,193 @@ function LodgeDialog({ onSend, onClose }: { onSend: (text: string) => void; onCl
 
 // ---------- Repair complete ----------
 
+/** "3 min under target", "over by 5 min", "on target". */
+function vsTarget(secs: number, target: number): { text: string; over: boolean } {
+  const d = Math.round((secs - target) / 60);
+  if (d > 0) return { text: `over by ${d} min`, over: true };
+  if (d < 0) return { text: `${-d} min under target`, over: false };
+  return { text: "on target", over: false };
+}
+
+/** One step's time against its target: the bar fills to the time, the dashed mark is the target. */
+function TargetBar({ secs, target }: { secs: number; target: number }) {
+  const scale = Math.max(secs, target, 1);
+  const over = secs > target;
+  return (
+    <span className="relative block h-2 w-full rounded-full bg-surface-2" aria-hidden>
+      <span className={cx("bar-grow absolute inset-y-0 left-0 rounded-full", over ? "bg-amber" : "bg-primary")} style={{ width: `${Math.max(2, (secs / scale) * 100)}%` }} />
+      <span className="absolute -inset-y-1 border-l-2 border-dashed border-ink-2" style={{ left: `${(target / scale) * 100}%` }} />
+    </span>
+  );
+}
+
+function EverySteps({ v }: { v: ClientRepair }) {
+  const spent = v.steps.reduce((a, s) => a + s.activeSeconds, 0);
+  const target = v.steps.reduce((a, s) => a + s.targetSeconds, 0);
+  const all = vsTarget(spent, target);
+  return (
+    <section className="flex min-w-0 flex-[0.55] flex-col rounded-[14px] bg-surface px-4 py-5" data-testid="every-step">
+      <div className="flex items-baseline justify-between px-3.5 pb-2">
+        <h2 className="text-[22px] font-semibold">Every step, in order</h2>
+        <span className="text-[14px] text-muted">time / target (h:mm)</span>
+      </div>
+      <ol className="flex flex-1 flex-col justify-between">
+        {v.steps.map((s) => {
+          const vs = vsTarget(s.activeSeconds, s.targetSeconds);
+          return (
+            <li key={s.n} className="flex flex-col gap-1.5 px-3.5 py-2" data-testid={`result-step-${s.n}`}>
+              <span className="flex items-center gap-3.5">
+                <Tick tone={s.redone ? "amber" : "green"} />
+                <span className="min-w-0 flex-1 text-[17px]">{s.title}</span>
+                <span className="text-[15px] tabular-nums">
+                  <b className={vs.over ? "text-amber-ink" : "text-primary-ink"}>{fmtHm(s.activeSeconds)}</b>
+                  <span className="text-muted"> / {fmtHm(s.targetSeconds)}</span>
+                </span>
+              </span>
+              <span className="flex items-center gap-3 pl-[43px]">
+                <TargetBar secs={s.activeSeconds} target={s.targetSeconds} />
+                <span className={cx("w-[150px] flex-none text-right text-[13px]", vs.over ? "font-semibold text-amber-ink" : "text-muted")} data-testid={`result-vs-${s.n}`}>
+                  {vs.text}
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="mt-2 flex items-center gap-3.5 border-t border-line px-3.5 pt-3" data-testid="result-total">
+        <span className="flex-1 text-[17px] font-bold">Total</span>
+        <span className={cx("text-[13px]", all.over ? "font-semibold text-amber-ink" : "text-muted")}>{all.text}</span>
+        <span className="text-[15px] tabular-nums">
+          <b className={all.over ? "text-amber-ink" : "text-primary-ink"}>{fmtHm(spent)}</b>
+          <span className="text-muted"> / {fmtHm(target)}</span>
+        </span>
+      </div>
+    </section>
+  );
+}
+
+/** Bars of each step's minutes, a dashed line at each step's target; amber when over. */
+function StepChart({ v }: { v: ClientRepair }) {
+  const max = Math.max(60, ...v.steps.map((s) => Math.max(s.activeSeconds, s.targetSeconds)));
+  return (
+    <Panel className="min-w-0 py-4">
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <h2 className="flex-1 text-[17px] font-semibold">Step time vs target</h2>
+        <span className="flex gap-3 text-[13px] text-muted">
+          <span>
+            <i className="mr-1 inline-block size-2.5 rounded-sm bg-primary" />
+            under
+          </span>
+          <span>
+            <i className="mr-1 inline-block size-2.5 rounded-sm bg-amber" />
+            over
+          </span>
+          <span>
+            <i className="mr-1 inline-block w-3 border-t-2 border-dashed border-ink-2 align-middle" />
+            target
+          </span>
+        </span>
+      </div>
+      <div className="flex min-h-[170px] flex-1 items-end gap-2" data-testid="step-chart">
+        {v.steps.map((s) => {
+          const over = s.activeSeconds > s.targetSeconds;
+          return (
+            <span key={s.n} className="flex h-full min-w-0 flex-1 flex-col items-center gap-1" data-step={s.n} title={`Step ${s.n}: ${fmtMin(s.activeSeconds)} / ${fmtMin(s.targetSeconds)}`}>
+              <span className="relative w-full flex-1">
+                <span
+                  className={cx("bar-grow absolute inset-x-1 bottom-0 rounded-t-[4px]", over ? "bg-amber" : "bg-primary")}
+                  style={{ height: `${Math.max(2, (s.activeSeconds / max) * 100)}%` }}
+                />
+                <span className="absolute -inset-x-0.5 border-t-2 border-dashed border-ink-2" style={{ bottom: `${(s.targetSeconds / max) * 100}%` }} />
+              </span>
+              <span className={cx("text-[13px] font-semibold tabular-nums", over ? "text-amber-ink" : "text-ink-2")}>{Math.round(s.activeSeconds / 60)}</span>
+              <span className="text-[12px] text-muted">step {s.n}</span>
+            </span>
+          );
+        })}
+      </div>
+      <span className="text-[13px] text-muted">minutes per step · dashed line: target</span>
+    </Panel>
+  );
+}
+
+function WhatWasDone({ v }: { v: ClientRepair }) {
+  const locked = v.lockout.filter((p) => p.confirmedAt !== null);
+  const lastLock = locked.length ? Math.max(...locked.map((p) => p.confirmedAt!)) : null;
+  const read = v.steps.find((s) => s.readings)?.readings ?? null;
+  const hintStep = v.steps.find((s) => s.kind === "readings" && v.stepHints[s.n]) ?? v.steps.find((s) => v.stepHints[s.n]);
+  const hint = hintStep ? v.stepHints[hintStep.n] : null;
+  const rows: [string, ReactNode, string][] = [
+    ["Cause", v.cause ?? "—", "done-cause"],
+    ["Part used", v.partUsed ?? "—", "done-part"],
+    ["Lock-out", v.lockout.length ? `${locked.length}/${v.lockout.length}${lastLock !== null ? ` · confirmed ${fmtTime(lastLock)}` : ""}` : "—", "done-lockout"],
+    ["Readings saved", read ? `PS-3 ${read.ps3} bar · gauge ${read.gauge} bar · ${read.match ? "matches the PS-3 failure pattern" : "no PS-3 pattern"}` : "—", "done-readings"],
+    [
+      "AI hint used",
+      hint ? (
+        <>
+          <b className="text-primary-ink">{hint.lead}</b> {hint.text}
+        </>
+      ) : (
+        "—"
+      ),
+      "done-hint",
+    ],
+  ];
+  return (
+    <Panel className="min-w-0 py-4">
+      <h2 className="text-[17px] font-semibold">What was done</h2>
+      <dl className="flex flex-col divide-y divide-line" data-testid="what-done">
+        {rows.map(([k, val, id]) => (
+          <div key={k} className="grid grid-cols-[130px_minmax(0,1fr)] gap-3 py-2">
+            <dt className="text-[15px] text-muted">{k}</dt>
+            <dd className="text-[15px] font-semibold" data-testid={id}>
+              {val}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </Panel>
+  );
+}
+
+function Clips({ v, onOpen }: { v: ClientRepair; onOpen: (s: StepView) => void }) {
+  const steps = v.steps.slice(0, v.clips);
+  return (
+    <Panel className="py-4">
+      <div className="flex items-baseline gap-3">
+        <h2 className="flex-1 text-[17px] font-semibold">Clips · one per step</h2>
+        <span className="text-[13px] text-muted">added to the {v.guide.name}</span>
+      </div>
+      {steps.length === 0 ? (
+        <p className="text-[15px] text-muted">No clips saved.</p>
+      ) : (
+        <div className="grid grid-cols-8 gap-3" data-testid="clips">
+          {steps.map((s) => (
+            <button
+              key={s.n}
+              type="button"
+              onClick={() => onOpen(s)}
+              data-testid={`clip-${s.n}`}
+              className="flex min-w-0 flex-col gap-1.5 rounded-[12px] border border-line bg-surface p-2 text-left hover:bg-surface-2"
+            >
+              <span className="flex aspect-video w-full items-center justify-center rounded-[8px] bg-ink text-[18px] text-on-strong" aria-hidden>
+                ▶
+              </span>
+              <span className="truncate text-[14px] font-semibold" title={s.title}>
+                {s.n}. {s.title}
+              </span>
+              <span className="text-[13px] text-muted tabular-nums">{fmtMin(s.activeSeconds)}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </Panel>
+  );
+}
+
 function Complete({ v, onLodge }: { v: ClientRepair; onLodge: () => void }) {
+  const [clip, setClip] = useState<StepView | null>(null);
   const total = v.steps.length;
   const redone = v.steps.filter((s) => s.redone);
   const right = total - redone.length;
@@ -452,120 +638,109 @@ function Complete({ v, onLodge }: { v: ClientRepair; onLodge: () => void }) {
   return (
     <>
       <Banner tone="green" title="Repair complete" sub="Close the work order in the CMMS to release the line" chip="Repair saved ✓" />
-      <div className="flex min-h-0 flex-1 gap-6 overflow-y-auto px-5 py-4">
-        <section className="flex min-w-0 flex-[0.55] flex-col gap-0.5 self-start rounded-[14px] bg-surface px-4 py-5" data-testid="every-step">
-          <div className="flex items-baseline justify-between px-3.5 pb-3">
-            <h2 className="text-[22px] font-semibold">Every step, in order</h2>
-            <span className="text-[14px] text-muted">time / target (h:mm)</span>
-          </div>
-          {v.steps.map((s) => {
-            const secs = s.activeSeconds;
-            const over = secs > s.targetSeconds;
-            return (
-              <div key={s.n} className="flex min-h-[50px] items-center gap-3.5 px-3.5" data-testid={`result-step-${s.n}`}>
-                <Tick tone={s.redone ? "amber" : "green"} />
-                <span className="flex-1 text-[17px]">{s.title}</span>
-                <span className="text-[15px] tabular-nums">
-                  <b className={over ? "text-amber-ink" : "text-primary-ink"}>{fmtHm(secs)}</b>
-                  <span className="text-muted"> / {fmtHm(s.targetSeconds)}</span>
+      <div className="flex flex-col gap-4 px-5 py-4">
+        {/* The step card stretches to the right column's height. */}
+        <div className="flex gap-6">
+          <EverySteps v={v} />
+
+          <div className="flex min-w-0 flex-1 flex-col gap-4">
+            <div className="grid grid-cols-3 gap-3">
+              <div className={cx(CARD, "flex-row items-center gap-5")}>
+                <BigRing value={total} of={total} testId="steps-ring" />
+                <span className="flex min-w-0 flex-col">
+                  <span className={LABEL}>Steps done</span>
+                  <span className="text-[28px] leading-tight font-bold">All done</span>
+                  <span className="text-[15px] text-muted">{redone.length ? `${redone.length} done again` : "In order"}</span>
                 </span>
               </div>
-            );
-          })}
-        </section>
-
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <div className="grid grid-cols-3 gap-3">
-            <div className={cx(CARD, "flex-row items-center gap-5 py-8")}>
-              <BigRing value={total} of={total} testId="steps-ring" />
-              <span className="flex min-w-0 flex-col">
-                <span className={LABEL}>Steps done</span>
-                <span className="text-[28px] leading-tight font-bold">All done</span>
-                <span className="text-[15px] text-muted">{redone.length ? `${redone.length} done again` : "In order"}</span>
-              </span>
-            </div>
-            <div className={cx(CARD, "flex-row items-center gap-5 py-8")} data-testid="ftf-card">
-              <BigRing value={first ? 1 : 0} of={1} label={`${v.visits}×`} tone={first ? "green" : "amber"} />
-              <span className="flex min-w-0 flex-col">
-                <span className={LABEL}>First-time fix</span>
-                <span className="text-[28px] leading-tight font-bold">{first ? "Yes" : "No"}</span>
-                <span className="text-[15px] text-muted">{first ? "no second visit" : `${v.visits} visits`}</span>
-              </span>
-            </div>
-            <div className={CARD} data-testid="line-down-card">
-              <div className="flex items-start justify-between gap-3">
-                <span className="flex flex-col">
-                  <span className={LABEL}>Line down</span>
-                  <span className="text-[52px] leading-none font-bold tabular-nums" data-testid="line-down">
-                    {fmtHm(v.lineDownSeconds ?? 0)}
-                  </span>
-                </span>
-                <span className="flex flex-col items-end">
-                  <span className={LABEL}>Repair</span>
-                  <span className="text-[28px] font-bold text-ink-2 tabular-nums" data-testid="repair-time">
-                    {repair === null ? "—" : fmtMin(repair)}
-                  </span>
+              <div className={cx(CARD, "flex-row items-center gap-5")} data-testid="ftf-card">
+                <BigRing value={first ? 1 : 0} of={1} label={`${v.visits}×`} tone={first ? "green" : "amber"} />
+                <span className="flex min-w-0 flex-col">
+                  <span className={LABEL}>First-time fix</span>
+                  <span className="text-[28px] leading-tight font-bold">{first ? "Yes" : "No"}</span>
+                  <span className="text-[15px] text-muted">{first ? "no second visit" : `${v.visits} visits`}</span>
                 </span>
               </div>
-              <span className="pt-3 text-[14px] text-muted" data-testid="vs-median">
-                {v.medianSeconds === null
-                  ? "No earlier repairs of this fault to compare with"
-                  : `${v.fault.code} median ${fmtMin(v.medianSeconds)} · ${faster === null ? "" : faster > 0 ? `this repair ${faster} min faster` : faster < 0 ? `this repair ${-faster} min slower` : "same as the median"}`}
-              </span>
+              <div className={CARD} data-testid="line-down-card">
+                <div className="flex items-start justify-between gap-3">
+                  <span className="flex flex-col">
+                    <span className={LABEL}>Line down</span>
+                    <span className="text-[52px] leading-none font-bold tabular-nums" data-testid="line-down">
+                      {v.lineDownSeconds === null ? "—" : fmtHm(v.lineDownSeconds)}
+                    </span>
+                  </span>
+                  <span className="flex flex-col items-end">
+                    <span className={LABEL}>Repair</span>
+                    <span className="text-[28px] font-bold text-ink-2 tabular-nums" data-testid="repair-time">
+                      {repair === null ? "—" : fmtMin(repair)}
+                    </span>
+                  </span>
+                </div>
+                <span className="pt-2 text-[14px] text-muted" data-testid="vs-median">
+                  {v.medianSeconds === null
+                    ? "No earlier repairs of this fault to compare with"
+                    : `${v.fault.code} median ${fmtMin(v.medianSeconds)} · ${faster === null ? "—" : faster > 0 ? `this repair ${faster} min faster` : faster < 0 ? `this repair ${-faster} min slower` : "same as the median"}`}
+                </span>
+              </div>
+              <div className={CARD} data-testid="deviations-card">
+                <span className={LABEL}>Deviations</span>
+                <span className={cx("text-[52px] leading-none font-bold", redone.length ? "text-amber-ink" : "text-primary-ink")} data-testid="deviation-count">
+                  {redone.length}
+                </span>
+                {redone.length === 0 ? (
+                  <p className="rounded-[10px] border-l-4 border-primary bg-primary-soft px-3 py-1.5 text-[14px]">
+                    <b className="text-primary-ink">Clean run</b> · lock-out and restart in order
+                  </p>
+                ) : (
+                  <p className="rounded-[10px] border-l-4 border-amber bg-amber-soft px-3 py-1.5 text-[14px]">Steps done again: {redone.map((s) => s.n).join(", ")}</p>
+                )}
+              </div>
+              <div className={CARD} data-testid="conformance-card">
+                <span className={LABEL}>Conformance · right first time</span>
+                <span className={cx("text-[52px] leading-none font-bold", conf === 100 ? "text-primary-ink" : "text-amber-ink")} data-testid="conformance-value">
+                  {conf}%
+                </span>
+                <StepSquares looks={v.steps.map((s) => stepLook(s, v.currentStep, true))} testId="step-squares" />
+              </div>
+              <div className={cx(CARD, "flex-row items-center gap-5")} data-testid="clips-card">
+                <span aria-hidden className="flex size-[76px] flex-none items-center justify-center rounded-[16px] bg-primary-soft text-[32px] text-primary">
+                  ▶
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className={LABEL}>Clips saved</span>
+                  <span className="text-[52px] leading-none font-bold">{v.clips}</span>
+                  <span className="text-[15px] text-muted">added to the {v.guide.name}</span>
+                </span>
+              </div>
             </div>
-            <div className={CARD} data-testid="deviations-card">
-              <span className={LABEL}>Deviations</span>
-              <span className={cx("text-[52px] leading-none font-bold", redone.length ? "text-amber-ink" : "text-primary-ink")} data-testid="deviation-count">
-                {redone.length}
-              </span>
-              {redone.length === 0 ? (
-                <p className="rounded-[10px] border-l-4 border-primary bg-primary-soft px-3 py-1.5 text-[14px]">
-                  <b className="text-primary-ink">Clean run</b> · lock-out and restart in order
+
+            {v.causeHint && (
+              <div className="flex items-center gap-4 rounded-[18px] border border-primary-line bg-primary-soft px-5 py-3" data-testid="cause-hint">
+                <span className="flex size-10 flex-none items-center justify-center rounded-[10px] bg-primary text-[15px] font-bold text-on-strong">AI</span>
+                <p className="text-[17px]">
+                  <b className="text-primary-ink">{v.causeHint.lead}</b> {v.causeHint.text}
                 </p>
-              ) : (
-                <p className="rounded-[10px] border-l-4 border-amber bg-amber-soft px-3 py-1.5 text-[14px]">
-                  Steps done again: {redone.map((s) => s.n).join(", ")}
-                </p>
-              )}
-            </div>
-            <div className={CARD} data-testid="conformance-card">
-              <span className={LABEL}>Conformance · right first time</span>
-              <span className={cx("text-[52px] leading-none font-bold", conf === 100 ? "text-primary-ink" : "text-amber-ink")} data-testid="conformance-value">
-                {conf}%
-              </span>
-              <StepSquares looks={v.steps.map((s) => stepLook(s, v.currentStep, true))} testId="step-squares" />
-            </div>
-            <div className={cx(CARD, "flex-row items-center gap-5")} data-testid="clips-card">
-              <span aria-hidden className="flex size-[76px] flex-none items-center justify-center rounded-[16px] bg-primary-soft text-[32px] text-primary">
-                ▶
-              </span>
-              <span className="flex min-w-0 flex-col">
-                <span className={LABEL}>Clips saved</span>
-                <span className="text-[52px] leading-none font-bold">{v.clips}</span>
-                <span className="text-[15px] text-muted">added to the {v.guide.name}</span>
-              </span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-2 gap-4">
+              <StepChart v={v} />
+              <WhatWasDone v={v} />
             </div>
           </div>
+        </div>
 
-          {v.causeHint && (
-            <div className="flex items-center gap-4 rounded-[18px] border border-primary-line bg-primary-soft px-5 py-4" data-testid="cause-hint">
-              <span className="flex size-10 flex-none items-center justify-center rounded-[10px] bg-primary text-[15px] font-bold text-on-strong">AI</span>
-              <p className="text-[17px]">
-                <b className="text-primary-ink">{v.causeHint.lead}</b> {v.causeHint.text}
+        <Clips v={v} onOpen={setClip} />
+
+        <Panel className="py-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="flex min-w-[280px] flex-1 flex-col">
+              <h2 className="text-[17px] font-semibold">Next, in the CMMS</h2>
+              <p className="text-[15px] text-ink-2" data-testid="cmms">
+                The work order is filled from the repair: cause{v.partUsed ? `, part used (${v.partUsed})` : ""} and times. Check it and close it. FactoryLens AI does not release the line.
               </p>
-            </div>
-          )}
-
-          <Panel className="py-3">
-            <h2 className="text-[17px] font-semibold">Next, in the CMMS</h2>
-            <p className="text-[15px] text-ink-2" data-testid="cmms">
-              The work order is filled from the repair: cause{v.partUsed ? `, part used (${v.partUsed})` : ""} and times. Check it and close it. FactoryLens AI does not release the line.
-            </p>
-          </Panel>
-
-          <div className="flex flex-wrap gap-3">
+            </span>
             <LodgeButton onClick={onLodge} />
-            <span className="flex-1" />
             <Link href="/maintenance" className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-primary bg-primary px-6 text-[17px] font-semibold text-on-strong shadow-card hover:bg-primary-hover">
               Back to Repairs
             </Link>
@@ -573,8 +748,18 @@ function Complete({ v, onLodge }: { v: ClientRepair; onLodge: () => void }) {
               Past repairs
             </Link>
           </div>
-        </div>
+        </Panel>
       </div>
+      {clip && (
+        <Modal title={`Step ${clip.n}: ${clip.title}`} onClose={() => setClip(null)}>
+          <p className="text-[17px]" data-testid="replay-soon">
+            Replay coming soon.
+          </p>
+          <div className="flex justify-end">
+            <Btn onClick={() => setClip(null)}>Close</Btn>
+          </div>
+        </Modal>
+      )}
     </>
   );
 }

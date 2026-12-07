@@ -44,6 +44,20 @@ test("Repair complete for WO-DEMO-000 matches screen 04", async ({ page }) => {
   await expect(page.getByTestId("conformance-value")).toHaveText("100%");
   await expect(page.getByTestId("cause-hint")).toContainText("Cause confirmed: pressure sensor PS-3.");
   await expect(page.getByTestId("cmms")).toContainText("part used (1 × PS-3 from B-14)");
+  await expect(page.getByTestId("result-vs-1")).toHaveText("3 min under target");
+  await expect(page.getByTestId("result-vs-6")).toHaveText("over by 5 min");
+  await expect(page.getByTestId("result-total")).toContainText("1:13 / 1:28");
+  await expect(page.getByTestId("result-total")).toContainText("15 min under target");
+  await expect(page.getByTestId("step-chart").locator("[data-step]")).toHaveCount(8);
+  await expect(page.getByTestId("done-cause")).toHaveText("Pressure sensor PS-3");
+  await expect(page.getByTestId("done-part")).toHaveText("1 × PS-3 from B-14");
+  await expect(page.getByTestId("done-lockout")).toContainText(/^4\/4 · confirmed \d\d:\d\d$/);
+  await expect(page.getByTestId("done-readings")).toContainText("matches the PS-3 failure pattern");
+  await expect(page.getByTestId("done-hint")).not.toHaveText("—");
+  await expect(page.getByTestId("clips").getByRole("button")).toHaveCount(8);
+  await expect(page.getByTestId("clip-6")).toContainText("35 min");
+  await page.getByTestId("clip-6").click();
+  await expect(page.getByTestId("replay-soon")).toHaveText("Replay coming soon.");
 });
 
 test("WO-DEMO-001 opens at step 4, Find the cause, with lock-out verified", async ({ page }) => {
