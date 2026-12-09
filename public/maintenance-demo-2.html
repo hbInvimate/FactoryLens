@@ -1,0 +1,259 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FactoryLens Maintenance Demo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+:root{--g:#10B981;--gd:#047857;--lime:#E8FF3A;color-scheme:light}
+html,body{height:100%;overflow:hidden;background:#DCDCD8}
+body{font-family:"DM Sans","Inter",Arial,sans-serif;color:#141414}
+.stage{position:absolute;left:50%;top:50%;width:1760px;height:900px;transform:translate(-50%,-50%) scale(var(--s,1))}
+.dev{position:absolute;inset:26px;background:#EDEDEA;border-radius:28px;box-shadow:0 1px 0 #fff inset,0 18px 40px -20px rgba(0,0,0,.35);display:grid;grid-template-columns:220px 1fr;gap:18px;padding:22px}
+.work{display:grid;grid-template-columns:300px 1fr 290px;gap:18px;min-height:0}.work[hidden]{display:none}
+.col{display:flex;flex-direction:column;gap:18px;min-height:0}
+.mod{background:#F7F7F4;border-radius:18px;padding:18px;position:relative}
+.lab{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:#7A7A75;font-weight:700;display:flex;align-items:center;gap:8px}
+.lab::before{content:"";width:3px;height:12px;background:var(--g)}
+.logo{display:flex;align-items:center;gap:12px;font-size:24px;font-weight:700;letter-spacing:-.02em}.logo b{color:var(--g)}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
+td{padding:9px 6px;border-bottom:1px dashed #D8D8D3;color:#A2A29C;cursor:pointer;transition:background .3s,color .3s}
+td:first-child{width:30px;font-weight:700}td:nth-child(3){width:52px;font-variant-numeric:tabular-nums}
+td:last-child{width:58px;text-align:right;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+tr.d td{color:#141414}tr.on td{background:var(--g);color:#fff;font-weight:700}
+tr.on td:first-child{border-radius:6px 0 0 6px}tr.on td:last-child{border-radius:0 6px 6px 0}
+tr.rp td{background:#F3FAD0;color:#141414}
+.kv{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:14px;font-size:13px}.kv span{color:#7A7A75}.kv b{text-align:right}
+.vw{display:flex;flex-direction:column;min-height:0}
+.view{flex:1;border-radius:18px;position:relative;overflow:hidden;background:radial-gradient(900px 600px at 45% 40%,#0E6B4C,#063826 75%)}
+.view::before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.08) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:80px 80px,80px 80px,16px 16px,16px 16px}
+.view::after{content:"";position:absolute;inset:10px;border:1px solid rgba(234,243,255,.35);border-radius:10px;pointer-events:none}
+.sc{position:absolute;inset:60px 40px 200px}
+.sc svg{width:100%;height:100%;overflow:visible}
+.chip{position:absolute;left:24px;right:24px;top:22px;display:flex;gap:8px;z-index:3;align-items:center}
+.chip span{background:rgba(234,243,255,.12);color:#EAF3FF;border:1px solid rgba(234,243,255,.3);border-radius:999px;font-size:11px;letter-spacing:.12em;padding:6px 10px;font-weight:700}
+.chip span.r{background:#E5484D;border-color:#E5484D;color:#fff}
+.chip span.r::first-letter{animation:blink 1.2s infinite}
+@keyframes blink{50%{opacity:.2}}
+.chip button{margin-left:auto;font:700 12px "DM Sans",sans-serif;letter-spacing:.08em;background:var(--lime);color:#1A1F00;border:0;border-radius:999px;padding:8px 14px;cursor:pointer;box-shadow:0 0 0 0 rgba(232,255,58,.6);animation:glow 2.4s infinite}
+.chip button:hover{filter:brightness(1.05)}
+@keyframes glow{60%{box-shadow:0 0 0 8px rgba(232,255,58,0)}}
+.ans{position:absolute;left:22px;right:22px;bottom:22px;background:#EDEDEA;border-radius:14px;padding:16px 18px;font-size:18px;line-height:1.45;z-index:2}
+.ans b{background:var(--g);color:#fff;border-radius:4px;padding:0 5px;font-weight:600;white-space:nowrap}
+.q{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#7A7A75;margin-bottom:6px;font-weight:700}
+.ans.in{animation:up .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:14px}
+.keys button{font:700 14px "DM Sans",sans-serif;background:#F7F7F4;border:0;border-radius:12px;padding:16px 0;box-shadow:0 3px 0 #C9C9C4;cursor:pointer;color:#141414}
+.keys button:active{transform:translateY(2px);box-shadow:0 1px 0 #C9C9C4}
+.keys button.p{background:var(--g);color:#fff;box-shadow:0 3px 0 var(--gd)}
+.big{font-size:84px;font-weight:700;letter-spacing:-.04em;line-height:1;color:var(--gd);margin-top:10px;font-variant-numeric:tabular-nums}
+.cap{margin-top:12px;font-size:14px}.cap div{display:flex;gap:10px;padding:7px 0;border-bottom:1px dashed #D8D8D3;transition:color .3s}
+.cap span{font-weight:700;color:var(--g);width:26px}.cap div.o{color:#B0B0AA}.cap div.o span{color:#C9C9C4}
+.cap div.new{animation:flash .9s}
+@keyframes flash{0%{background:#E8FF3A}100%{background:transparent}}
+button:focus-visible,td:focus-visible{outline:2px solid var(--gd);outline-offset:2px}
+/* svg animation */
+.ln{stroke-dasharray:1400;stroke-dashoffset:1400;animation:draw 1.4s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.pop{transform-box:fill-box;transform-origin:center;animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes pop{from{opacity:0;transform:scale(1.35)}}
+.fade{animation:fd .5s ease both}@keyframes fd{from{opacity:0}}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pl 1.8s ease-out infinite}
+@keyframes pl{from{opacity:.9;transform:scale(.6)}to{opacity:0;transform:scale(1.6)}}
+.spin{transform-box:fill-box;transform-origin:center;animation:sp 6s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.scan{animation:scan 1.8s ease-in-out infinite alternate}@keyframes scan{from{transform:translateY(0)}to{transform:translateY(200px)}}
+.turn{transform-box:view-box;transform-origin:745px 275px;animation:turn 1.6s ease-in-out infinite alternate}@keyframes turn{from{transform:rotate(-35deg)}to{transform:rotate(25deg)}}
+.ram{animation:ram 1.2s ease-in-out infinite alternate}@keyframes ram{to{transform:translateY(60px)}}
+.needle{transform-box:view-box;transform-origin:120px 300px;animation:needle 1.6s cubic-bezier(.3,1.4,.5,1) forwards}@keyframes needle{from{transform:rotate(-120deg)}to{transform:rotate(30deg)}}
+.beacon{animation:bc .7s steps(2) infinite}@keyframes bc{50%{opacity:.15}}
+/* replay */
+.view.replay .sc{animation:sway 4s ease-in-out infinite}
+@keyframes sway{0%,100%{transform:translate(0,0) rotate(0)}30%{transform:translate(-6px,3px) rotate(-.3deg)}70%{transform:translate(5px,-2px) rotate(.25deg)}}
+.grain{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;z-index:1;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.45));}
+.view.replay .grain{opacity:1}
+.rbar{position:absolute;left:24px;right:24px;bottom:168px;z-index:3;display:none;align-items:center;gap:12px;color:#fff}
+.view.replay .rbar{display:flex}
+.rbar button{font:700 12px "DM Sans",sans-serif;background:rgba(0,0,0,.45);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 12px;cursor:pointer}
+.segs{flex:1;display:flex;gap:4px}.segs i{flex:1;height:6px;border-radius:3px;background:rgba(255,255,255,.22);overflow:hidden;position:relative}
+.segs i b{position:absolute;inset:0;width:0;background:var(--lime)}.segs i.done b{width:100%}.segs i.na{background:rgba(255,255,255,.08)}
+.tc{font:700 12px ui-monospace,monospace;letter-spacing:.06em;background:rgba(0,0,0,.45);padding:6px 10px;border-radius:8px;white-space:nowrap}
+.rtag{position:absolute;right:24px;top:62px;z-index:3;display:none;font:700 11px "DM Sans";letter-spacing:.12em;color:#1A1F00;background:var(--lime);padding:6px 10px;border-radius:6px}
+.view.replay .rtag{display:block}
+.note{font-size:13px;color:#7A7A75;margin-top:10px;line-height:1.6}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-iteration-count:1!important}}
+
+.side{background:#F7F7F4;border-radius:18px;padding:18px 14px;display:flex;flex-direction:column;gap:6px}
+.slogo{display:flex;gap:10px;align-items:center;padding:4px 4px 16px;border-bottom:1px dashed #D8D8D3;margin-bottom:10px}.sl1{font-size:18px;font-weight:700}.sl1 b{color:var(--g)}.sl2{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:#7A7A75;font-weight:700;margin-top:2px}
+.sh{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:#7A7A75;font-weight:700;padding:6px 6px 4px}
+.cc{all:unset;display:flex;align-items:center;gap:8px;padding:11px 10px;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;color:#141414;line-height:1.3}.cc span{flex:1}.cc:hover{background:#EDEDEA}.cc.on{background:var(--g);color:#fff}
+.cc i{font-style:normal;color:#7A7A75}.sub{display:flex;flex-direction:column;gap:2px;margin:0 0 6px 12px;padding-left:10px;border-left:2px solid #D8D8D3}
+.sb{all:unset;padding:9px 10px;border-radius:8px;font-size:13.5px;cursor:pointer;color:#4B4B47}.sb:hover{background:#EDEDEA}.sb.on{background:var(--g);color:#fff;font-weight:700}
+.cc:focus-visible,.sb:focus-visible{outline:2px solid var(--gd)}
+.who{margin-top:auto;display:flex;gap:10px;align-items:center;padding:12px 6px;border-top:1px dashed #D8D8D3}.av{width:36px;height:36px;border-radius:50%;background:#D1FAE5;color:var(--gd);display:grid;place-items:center;font-weight:700;font-size:13px}.who b{display:block;font-size:13.5px}.who span{font-size:12px;color:#7A7A75}
+.out{all:unset;cursor:pointer;text-align:center;font-size:13px;font-weight:700;padding:10px;border-radius:10px;background:#EDEDEA}.out:hover{background:#E2E2DE}
+.mainw{min-height:0;display:flex}.mainw>.work{flex:1}
+.ph .phc{grid-column:1/-1;background:#F7F7F4;border-radius:18px;padding:48px 56px;display:flex;flex-direction:column;gap:16px;align-items:flex-start;justify-content:center;background-image:linear-gradient(rgba(16,185,129,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(16,185,129,.06) 1px,transparent 1px);background-size:40px 40px}
+.phbadge{font-size:11px;letter-spacing:.14em;font-weight:700;background:#E8FF3A;color:#1A1F00;padding:6px 10px;border-radius:6px}
+.ph h2{font-size:44px;letter-spacing:-.02em}.ph p{font-size:17px;color:#5A5A55;max-width:640px;line-height:1.5}
+.phg{display:grid;grid-template-columns:repeat(3,220px);gap:14px;margin-top:8px}.phg div{border:2px dashed #C9C9C4;border-radius:14px;padding:18px;min-height:110px;font-size:15px;font-weight:600;color:#7A7A75;display:flex;align-items:flex-end}
+.phb{all:unset;cursor:pointer;margin-top:10px;font-weight:700;font-size:14px;background:var(--g);color:#fff;padding:12px 18px;border-radius:12px}
+/* login */
+#login{position:fixed;inset:0;z-index:50;display:flex;background:#f1f3f2;font-family:Inter,"DM Sans",system-ui,sans-serif;overflow:auto}
+#login[hidden]{display:none}
+.lp{flex:1 1 520px;background:#ecfdf5;border-right:1px solid #e5e7eb;padding:56px 64px;display:flex;flex-direction:column;justify-content:space-between;gap:48px}
+.lp h1{font-size:42px;line-height:1.15;font-weight:700;letter-spacing:-.02em;max-width:520px}.lp p{font-size:17px;line-height:1.6;color:#374151;margin-top:20px;max-width:500px}
+.tick{display:flex;gap:12px;align-items:center;font-size:15px;color:#1f2937;margin-top:14px}
+.lm{flex:1 1 560px;padding:56px 32px;display:flex;align-items:center;justify-content:center}.lbox{width:100%;max-width:460px;display:flex;flex-direction:column;gap:24px}
+.lbox h2{font-size:30px;font-weight:700}.lbox .s{font-size:15px;color:#4b5563;margin-top:8px}
+.role{all:unset;box-sizing:border-box;width:100%;min-height:80px;display:flex;align-items:center;gap:16px;padding:14px 18px;border-radius:14px;cursor:pointer;background:#fff;border:2px solid #e5e7eb}
+.role:hover{border-color:#10b981}.role.on{background:#ecfdf5;border-color:#10b981}.role .ic{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;background:#f3f4f6;color:#4b5563;flex:none}.role.on .ic{background:#10b981;color:#fff}
+.role b{display:block;font-size:16px;font-weight:600}.role span{font-size:14px;color:#4b5563}.role .dot{margin-left:auto;width:22px;height:22px;border-radius:50%;border:2px solid #d1d5db;flex:none;box-sizing:border-box}.role.on .dot{background:#10b981;border-color:#10b981;box-shadow:inset 0 0 0 4px #10b981,inset 0 0 0 9px #fff}
+.fld{display:flex;flex-direction:column;gap:8px}.fld label{font-size:14px;font-weight:500}.fld input{height:48px;border:1px solid #d1d5db;border-radius:10px;padding:0 14px;font-size:15px;font-family:inherit}.fld input:focus{outline:none;border-color:#10b981;box-shadow:0 0 0 3px #ecfdf5}
+.lgo{height:52px;border:0;border-radius:10px;background:#10b981;color:#fff;font-size:16px;font-weight:600;font-family:inherit;cursor:pointer}.lgo:hover{background:#059669}
+.fine{font-size:13px;color:#6b7280;line-height:1.5}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<div id="login">
+ <section class="lp"><div style="display:flex;align-items:center;gap:12px"><svg width="40" height="40" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lg3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#047857"/></linearGradient></defs><rect width="100" height="100" rx="24" fill="url(#lg3)"/><rect x="20" y="20" width="60" height="60" rx="16" fill="#fff"/><circle cx="50" cy="50" r="19" fill="none" stroke="#10B981" stroke-width="7"/><circle cx="50" cy="50" r="8" fill="#0E2019"/><circle cx="46" cy="46" r="2.6" fill="#fff"/></svg><div style="font-size:20px;font-weight:600">FactoryLens AI <span style="color:#059669">· Maintenance</span></div></div>
+  <div><h1>Every repair your best technician ever did, in the next technician’s glasses.</h1><p>Hands-free guidance on smart glasses. Every repair recorded, so the next one is faster.</p></div>
+  <div><div class="tick"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Guided lock-out and repair steps</div><div class="tick"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Past fixes and parts stock on the spot</div><div class="tick"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Every repair recorded to the platform</div></div></section>
+ <main class="lm"><div class="lbox"><div><h2>Sign in</h2><div class="s">Choose how you’re working today.</div></div>
+  <div role="radiogroup" aria-label="Sign in as" style="display:flex;flex-direction:column;gap:12px" id="roles">
+   <button class="role on" role="radio" aria-checked="true" data-r="Maintenance Technician"><div class="ic"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg></div><div><b>Maintenance Technician</b><span>Guided repairs and PMs on smart glasses.</span></div><div class="dot"></div></button>
+   <button class="role" role="radio" aria-checked="false" data-r="Maintenance Supervisor"><div class="ic"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div><b>Maintenance Supervisor</b><span>Live breakdowns, crew and downtime.</span></div><div class="dot"></div></button>
+   <button class="role" role="radio" aria-checked="false" data-r="Reliability Engineer"><div class="ic"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></div><div><b>Reliability Engineer</b><span>Failure history, repair guides and PM plans.</span></div><div class="dot"></div></button>
+  </div>
+  <form style="display:flex;flex-direction:column;gap:16px" onsubmit="return false">
+   <div class="fld"><label for="em">Work email</label><input id="em" type="email" placeholder="name@company.com" autocomplete="username"></div>
+   <div class="fld"><label for="pw">Password</label><input id="pw" type="password" placeholder="Your password" autocomplete="current-password"></div>
+   <button class="lgo" id="lgo" type="submit">Sign in as Maintenance Technician</button></form>
+  <p class="fine">Demo sign-in: any email and password work. Accounts are created by your admin.</p></div></main>
+</div>
+<div class="stage" id="stage"><div class="dev">
+ <nav class="side" aria-label="Maintenance cost centers">
+  <div class="slogo"><svg width="40" height="40" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34D399"/><stop offset="1" stop-color="#047857"/></linearGradient></defs><rect width="100" height="100" rx="24" fill="url(#lg2)"/><rect x="20" y="20" width="60" height="60" rx="16" fill="#fff"/><circle cx="50" cy="50" r="19" fill="none" stroke="#10B981" stroke-width="7"/><circle cx="50" cy="50" r="8" fill="#0E2019"/><circle cx="46" cy="46" r="2.6" fill="#fff"/></svg><div><div class="sl1">FactoryLens <b>AI</b></div><div class="sl2">Maintenance</div></div></div>
+  <div class="sh">Cost centers</div>
+  <button class="cc open" data-v="labour"><span>Internal labour &amp; overtime</span><i>▾</i></button>
+  <div class="sub"><button class="sb on" data-v="bd">Breakdown repair</button><button class="sb" data-v="pm">Preventive maintenance</button></div>
+  <button class="cc" data-v="parts"><span>Spare parts &amp; MRO inventory</span></button>
+  <button class="cc" data-v="ext"><span>External contractors &amp; OEM services</span></button>
+  <button class="cc" data-v="soft"><span>Software, sensors &amp; compliance</span></button>
+  <div class="who"><div class="av">DT</div><div><b>Demo tech</b><span id="whoRole">Maintenance Technician</span></div></div>
+  <button class="out" id="signout">Sign out</button>
+ </nav>
+ <div class="mainw">
+ <div class="work" id="bdv">
+ <div class="col">
+  
+  <div class="mod" style="flex:1"><div class="lab">Breakdown repair · sequence</div><table id="seq"></table>
+   <div class="kv"><span>Last service</span><b>21 days</b><span>E-217 in 90 days</span><b>3</b><span>Median repair (E-217)</span><b>51 min</b><span>Technician</span><b>Demo tech</b></div></div>
+ </div>
+ <div class="vw">
+  <div class="view" id="view">
+   <div class="chip"><span class="r" id="recChip">● REC</span><span>EDGE</span><span>GLASSES VIEW · COLD PRESS 2 / HU-2</span><button id="watch">▶ WATCH RECORDING</button></div>
+   <div class="rtag" id="rtag">RECORDED · 08:52</div>
+   <div class="sc"><svg id="svg" viewBox="0 0 1000 560" aria-label="Glasses view of Cold press line 2 and hydraulic unit HU-2"></svg></div>
+   <div class="grain"></div>
+   <div class="rbar"><button id="rpause">❚❚</button><div class="segs" id="segs"></div><span class="tc" id="tc">STEP 01 · 00:00</span><button id="rexit">✕ EXIT</button></div>
+   <div class="ans" id="ans"></div>
+  </div>
+  <div class="keys"><button id="back">◀ BACK</button><button class="p" id="play">▶ PLAY</button><button id="next">NEXT ▶</button><button id="reset">↺ RESET</button></div>
+ </div>
+ <div class="col">
+  <div class="mod"><div class="lab" id="clkL">Line down</div><div class="big" id="clk">00:00</div><div class="note" style="margin-top:4px" id="clkS"></div></div>
+  <div class="mod" style="flex:1"><div class="lab">Captured → platform</div><div class="cap" id="cap"></div></div>
+  <div class="mod"><div class="lab">Status</div><div class="note">Clickable demo · sample data<br>Voice: “next”, “back”, “help”</div></div>
+ </div>
+ </div>
+ <div class="work ph" id="phv" hidden><div class="phc"><div class="phbadge">DEMO · NOT BUILT YET</div><h2 id="phT"></h2><p id="phP"></p><div class="phg" id="phG"></div><button class="phb" id="phBack">← Back to Breakdown repair</button></div></div>
+ </div>
+</div></div>
+<script>
+const W="#EAF3FF",L="#E8FF3A";
+const STEPS=["Andon call","Machine recognised","Lock-out","Diagnose","Part reserved","Guided repair","Test & restart","Close & learn"];
+const TIMES=["08:42","08:45","08:48","08:52","08:58","09:05","09:40","09:55"];
+const CLK=["00:00","00:03","00:06","00:10","00:16","00:23","00:58","01:13"];
+const CAP=["Stop time + fault code","Asset ID + arrival","Lock-out confirmations","Question + answer + reading","Part + stock change","Repair steps timed + clip","Restart time + check sent","Repair → E-217 guide"];
+const TXT=[
+ ["Incoming call","Cold press line 2 has stopped. Fault <b>E-217, hydraulic pressure low</b>. You are the nearest free technician, 2 minutes away."],
+ ["Asset recognised · history","12 Oct: <b>PS-3 replaced</b>, 38 min · 27 Sep: hose leak at F-6, 64 min · 02 Sep: <b>PS-3 replaced</b>, 51 min."],
+ ["Lock-out / tag-out · 3 of 4","Main power, hydraulic valve and stored pressure are locked. Verify zero energy and say <b>“confirmed”</b> to continue."],
+ ["You asked · “What usually causes E-217 here?”","In 2 of the last 3 repairs on this unit it was <b>pressure sensor PS-3</b>. Check its reading first: zero while the gauge shows pressure means replace the sensor."],
+ ["Stores","PS-3 is in stock: <b>2 in bin B-14</b>. One is reserved on WO-DEMO-001 and the stores runner is arriving in about 6 minutes."],
+ ["Guided repair · step 2 of 5 · from the fastest past repair (12 Oct, 38 min)","✓ Unplug the sensor cable · <b>Unscrew PS-3 with a 19 mm spanner</b> · Fit new PS-3 with a new seal · Torque and reconnect · Check for leaks."],
+ ["Restart","Locks removed in reverse order, pressure back to <b>180 bar</b>, test strokes OK. <b>First-off check sent to FactoryLens Quality</b>."],
+ ["WO-DEMO-001 · filled from the repair · say “confirm”","Cause: <b>pressure sensor PS-3 failed</b> · Part: 1 × PS-3 from B-14 · Down 1 h 13 min, repair 35 min · Clips and step times added to the E-217 guide."]];
+const $=id=>document.getElementById(id);
+let i=0,timer=null,rp=null; // rp = {k, t0, paused, el}
+function base(drawIn){const c=drawIn?'class="ln"':'';return `<g fill="none" stroke="${W}" stroke-width="1.4" opacity=".95">
+<rect ${c} x="230" y="40" width="400" height="44"/><rect ${c} x="250" y="84" width="40" height="330"/><rect ${c} x="570" y="84" width="40" height="330"/>
+<g id="ram"><rect ${c} x="320" y="110" width="220" height="96"/><rect ${c} x="365" y="206" width="130" height="62"/></g>
+<rect ${c} x="290" y="330" width="280" height="40"/><rect ${c} x="230" y="370" width="400" height="60"/>
+<rect ${c} x="680" y="210" width="240" height="220"/><circle ${c} cx="745" cy="275" r="24"/><rect ${c} x="795" y="255" width="95" height="40"/><rect ${c} x="840" y="320" width="50" height="78"/>
+<path ${c} d="M700 380 C640 380 640 290 612 290" stroke-width="5"/><line ${c} x1="-20" y1="430" x2="1020" y2="430" opacity=".5"/></g>`}
+function corners(x,y,w,h){const l=Math.min(24,w/3,h/3);return `<path class="pop" d="M${x} ${y+l}V${y}H${x+l} M${x+w-l} ${y}H${x+w}V${y+l} M${x+w} ${y+h-l}V${y+h}H${x+w-l} M${x+l} ${y+h}H${x}V${y+h-l}" fill="none" stroke="${L}" stroke-width="4" stroke-linecap="round"/>`}
+function mask(x,y,w,h){const p=6;return `<path class="fade" fill-rule="evenodd" fill="#021A10" opacity=".22" d="M-500 -500H1500V1500H-500Z M${x-p} ${y-p}h${w+2*p}v${h+2*p}h${-w-2*p}Z"/>`}
+function tag(x,y,t,anc="middle",d=.25){const w=t.length*10.2+28,x0=anc==="start"?x:anc==="end"?x-w:x-w/2;return `<g class="fade" style="animation-delay:${d}s"><rect x="${x0}" y="${y-24}" width="${w}" height="34" rx="17" fill="${L}"/><text x="${x0+w/2}" y="${y-1}" fill="#1A1F00" font-size="17" font-weight="700" text-anchor="middle" font-family="DM Sans">${t}</text></g>`}
+function hl(x,y,w,h){return mask(x,y,w,h)+corners(x,y,w,h)}
+function lock(x,y,ok,d){const c=ok?L:"#fff";return `<g class="pop" style="animation-delay:${d}s"><rect x="${x-12}" y="${y-14}" width="24" height="28" rx="4" fill="${ok?L:'none'}" fill-opacity="${ok?.25:0}" stroke="${c}" stroke-width="2.5"/><path d="M${x-7} ${y-14}v-7a7 7 0 0 1 14 0v7" fill="none" stroke="${c}" stroke-width="2.5"/></g>`}
+const OV=[
+ ()=>hl(230,40,400,390)+`<circle class="beacon" cx="430" cy="28" r="9" fill="#E5484D"/><circle class="pulse" cx="430" cy="235" r="150" fill="none" stroke="${L}" stroke-width="2"/><circle class="pulse" style="animation-delay:.9s" cx="430" cy="235" r="150" fill="none" stroke="${L}" stroke-width="2"/>`+tag(650,70,"Cold press line 2 · stopped","start"),
+ ()=>hl(680,210,240,220)+`<g class="scan"><line x1="680" y1="215" x2="920" y2="215" stroke="${L}" stroke-width="2.5"/><rect x="680" y="215" width="240" height="14" fill="${L}" opacity=".15"/></g>`+tag(800,196,"HU-2 · 3 × E-217 in 90 days"),
+ ()=>hl(696,226,208,188)+lock(745,330,1,.1)+lock(800,345,1,.35)+lock(855,330,1,.6)+lock(865,240,0,.85)+`<circle class="pulse" cx="865" cy="240" r="28" fill="none" stroke="#fff" stroke-width="2" style="animation-delay:1s"/>`+tag(800,458,"Lock point 4 of 4 · say “confirmed”"),
+ ()=>hl(712,242,66,66)+`<circle class="spin" cx="745" cy="275" r="44" fill="none" stroke="${L}" stroke-width="2" stroke-dasharray="6 8"/><g class="fade" style="animation-delay:.6s"><rect x="560" y="470" width="150" height="56" rx="10" fill="rgba(2,26,16,.7)" stroke="${L}"/><text x="575" y="494" fill="#fff" font-size="13" font-family="DM Sans">PS-3 reading</text><text x="575" y="516" fill="${L}" font-size="18" font-weight="700" font-family="DM Sans">0 bar</text><rect x="720" y="470" width="150" height="56" rx="10" fill="rgba(2,26,16,.7)" stroke="rgba(255,255,255,.4)"/><text x="735" y="494" fill="#fff" font-size="13" font-family="DM Sans">Gauge</text><text x="735" y="516" fill="#fff" font-size="18" font-weight="700" font-family="DM Sans">180 bar</text></g>`+tag(745,224,"PS-3 · check first"),
+ ()=>hl(712,242,66,66)+`<g class="fade"><rect x="900" y="60" width="90" height="70" rx="8" fill="none" stroke="${W}" stroke-dasharray="4 5"/><text x="945" y="152" fill="${W}" font-size="13" text-anchor="middle" font-family="DM Sans">Stores B-14</text></g><path d="M945 130 C 930 220, 820 250, 778 268" fill="none" stroke="${L}" stroke-width="2" stroke-dasharray="6 6"/><circle r="9" fill="${L}"><animateMotion dur="1.8s" repeatCount="indefinite" path="M945 130 C 930 220, 820 250, 778 268"/></circle>`+tag(745,224,"PS-3 · bin B-14 · reserved"),
+ ()=>hl(712,242,66,66)+`<g class="turn"><rect x="745" y="266" width="150" height="18" rx="9" fill="none" stroke="${L}" stroke-width="2.5"/><circle cx="745" cy="275" r="20" fill="none" stroke="${L}" stroke-width="2.5"/></g><path d="M700 320 A55 55 0 0 0 790 320" fill="none" stroke="#fff" stroke-width="2"/><path d="M790 320 l-12 -2 l6 12z" fill="#fff"/>`+tag(745,224,"Unscrew PS-3 · 19 mm"),
+ ()=>hl(230,40,400,390)+`<g class="fade"><circle cx="120" cy="300" r="70" fill="rgba(2,26,16,.55)" stroke="${W}" stroke-width="1.5"/><path d="M71 349 A70 70 0 1 1 169 349" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="6"/><path d="M155 240 A70 70 0 0 1 169 349" fill="none" stroke="${L}" stroke-width="6"/><line class="needle" x1="120" y1="300" x2="120" y2="246" stroke="${L}" stroke-width="3.5" stroke-linecap="round"/><circle cx="120" cy="300" r="6" fill="${L}"/><text x="120" y="400" fill="#fff" font-size="22" font-weight="700" text-anchor="middle" font-family="DM Sans">180 bar</text></g>`+tag(650,70,"Test strokes · pressure OK","start"),
+ ()=>`<g class="fade"><circle cx="930" cy="70" r="46" fill="rgba(2,26,16,.6)" stroke="${L}" stroke-width="2"/><text x="930" y="66" fill="${L}" font-size="12" font-weight="700" text-anchor="middle" font-family="DM Sans" letter-spacing="1">PLATFORM</text><text x="930" y="84" fill="#fff" font-size="12" text-anchor="middle" font-family="DM Sans">E-217 guide</text></g>`+[0,.45,.9,1.35].map(d=>`<circle r="6" fill="${L}"><animateMotion begin="${d}s" dur="1.8s" repeatCount="indefinite" path="M800 300 C 860 240, 900 160, 930 116"/></circle>`).join('')+`<path class="ln" d="M800 300 C 860 240, 900 160, 930 116" fill="none" stroke="${L}" stroke-width="2" stroke-dasharray="5 6"/>`+tag(700,470,"Repair saved · guide updated")
+];
+let first=true;
+function render(k,mode){
+ const recIdx=rp?rp.k:i, showK=rp?rp.k:i;
+ $('seq').innerHTML=STEPS.map((s,j)=>{let c=j<i?'d':j===i?'on':'';if(rp&&j===rp.k)c='rp';return `<tr class="${c}" data-k="${j}" tabindex="0"><td>${String(j+1).padStart(2,'0')}</td><td>${s}</td><td>${TIMES[j]}</td><td>${rp&&j===rp.k?'▶ Clip':j<i?'Done':j===i?'Active':'—'}</td></tr>`}).join('');
+ $('seq').querySelectorAll('tr').forEach(r=>r.onclick=()=>{if(rp)exitReplay();go(+r.dataset.k)});
+ const svg=$('svg');svg.innerHTML=base(first)+`<g id="ov">${OV[showK]()}</g>`;first=false;
+ if(showK===6){const r=svg.querySelector('#ram');r.classList.add('ram')}
+ const a=$('ans');a.classList.remove('in');void a.offsetWidth;a.classList.add('in');a.innerHTML=`<div class="q">${rp?'Recording · ':''}${TXT[showK][0]}</div>${TXT[showK][1]}`;
+ $('clk').textContent=CLK[i];$('clkL').textContent=i===7?'Line was down':'Line down';
+ $('clkS').textContent=i===7?'stopped 08:42 · running again 09:55':`since 08:42 · step ${String(i+1).padStart(2,'0')}/08 · E-217`;
+ const prev=$('cap').dataset.n|0;
+ $('cap').innerHTML=CAP.map((c,j)=>`<div class="${j<=i?'':'o'} ${j<=i&&j>=prev&&!rp&&prev?'new':''}"><span>${j<=i?'[x]':'[ ]'}</span>${c}</div>`).join('');$('cap').dataset.n=i+1;
+ $('watch').textContent=i===0?'▶ WATCH RECORDING (STEP 1)':`▶ WATCH RECORDING (STEPS 1–${i+1})`;
+ $('play').textContent=timer?'❚❚ PAUSE':'▶ PLAY';
+}
+function go(k){i=Math.max(0,Math.min(7,k));render()}
+function stopPlay(){clearInterval(timer);timer=null}
+$('next').onclick=()=>{if(rp)exitReplay();go(i+1)};$('back').onclick=()=>{if(rp)exitReplay();go(i-1)};
+$('reset').onclick=()=>{if(rp)exitReplay();stopPlay();$('cap').dataset.n=0;go(0)};
+$('play').onclick=()=>{if(rp)exitReplay();if(timer){stopPlay();render();return}if(i===7)go(0);timer=setInterval(()=>{if(i>=7){stopPlay();render();return}go(i+1)},4200);render()};
+/* replay: one chunk per completed step, moving forward with the sequence */
+const CLIP=4500;
+function segs(){$('segs').innerHTML=STEPS.map((_,j)=>`<i class="${j>i?'na':''} ${rp&&j<rp.k?'done':''}"><b id="sb${j}"></b></i>`).join('')}
+function startReplay(){stopPlay();rp={k:0,t0:performance.now(),paused:false,acc:0};$('view').classList.add('replay');$('recChip').textContent='● REPLAY';segs();render();tick()}
+function exitReplay(){rp=null;$('view').classList.remove('replay');$('recChip').textContent='● REC';$('rpause').textContent='❚❚';render()}
+function tick(){if(!rp)return;const now=performance.now();if(!rp.paused){const el=rp.acc+(now-rp.t0),f=Math.min(1,el/CLIP);const b=$('sb'+rp.k);if(b)b.style.width=(f*100)+'%';
+ const sec=Math.floor(el/1000);$('tc').textContent=`STEP ${String(rp.k+1).padStart(2,'0')} · ${TIMES[rp.k]} · 00:0${Math.min(sec,4)} / 00:04`;$('rtag').textContent='RECORDED · '+TIMES[rp.k];
+ if(f>=1){if(rp.k>=i){rp.paused=true;rp.acc=CLIP;$('rpause').textContent='↺';segs();$('sb'+rp.k).style.width='100%'}else{rp.k++;rp.t0=now;rp.acc=0;segs();render()}}}
+ requestAnimationFrame(tick)}
+$('watch').onclick=startReplay;$('rexit').onclick=exitReplay;
+$('rpause').onclick=()=>{if(!rp)return;if(rp.paused&&rp.acc>=CLIP){rp={k:0,t0:performance.now(),paused:false,acc:0};$('rpause').textContent='❚❚';segs();render();return}
+ if(rp.paused){rp.paused=false;rp.t0=performance.now();$('rpause').textContent='❚❚'}else{rp.acc+=performance.now()-rp.t0;rp.paused=true;$('rpause').textContent='▶'}};
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')$('next').click();if(e.key==='ArrowLeft')$('back').click()});
+
+/* login + navigation */
+let role="Maintenance Technician";
+document.querySelectorAll('.role').forEach(b=>b.onclick=()=>{document.querySelectorAll('.role').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-checked','false')});b.classList.add('on');b.setAttribute('aria-checked','true');role=b.dataset.r;$('lgo').textContent='Sign in as '+role});
+$('lgo').onclick=()=>{$('login').hidden=true;$('whoRole').textContent=role;fit()};
+$('signout').onclick=()=>{if(rp)exitReplay();stopPlay();render();$('login').hidden=false};
+const PH={pm:["Preventive maintenance","Part of Internal labour & overtime. Planned PMs and daily operator checks, guided on the glasses.",["PM schedule","Guided PM checklist","Daily operator checks"]],
+ parts:["Spare parts & MRO inventory","Stock, reservations and rush orders for maintenance parts.",["Parts stock","Reservations","Rush orders"]],
+ ext:["External contractors & OEM services","OEM repairs, calibration contracts and remote expert help.",["Contractor jobs","Calibration","Remote expert"]],
+ soft:["Software, sensors & compliance","CMMS link, condition sensors and audit records.",["CMMS link","Sensor alerts","Audit records"]]};
+function nav(v){document.querySelectorAll('.cc,.sb').forEach(x=>x.classList.toggle('on',x.dataset.v===v));
+ if(v==='labour'){document.querySelector('.cc[data-v=labour]').classList.add('open');v='bd';document.querySelector('.sb[data-v=bd]').classList.add('on')}
+ const bd=v==='bd';$('bdv').hidden=!bd;$('phv').hidden=bd;
+ if(!bd){if(rp)exitReplay();stopPlay();render();const p=PH[v];$('phT').textContent=p[0];$('phP').textContent=p[1]+' This module is shown for the demo only; Breakdown repair is the module with content.';$('phG').innerHTML=p[2].map(t=>`<div>${t}</div>`).join('')}}
+document.querySelectorAll('.cc,.sb').forEach(b=>b.onclick=()=>nav(b.dataset.v));$('phBack').onclick=()=>nav('bd');
+function fit(){$('stage').style.setProperty('--s',Math.min(innerWidth/1760,innerHeight/900))}fit();addEventListener('resize',fit);
+render();
+</script>
