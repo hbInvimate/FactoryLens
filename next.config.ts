@@ -18,7 +18,12 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // The old scripted demo lived here.
-    return [{ source: "/monitor", destination: "/", permanent: false }];
+    const signInConfigured = Boolean(process.env.AUTH_SECRET ?? process.env.BETTER_AUTH_SECRET);
+    return [
+      { source: "/monitor", destination: "/", permanent: false },
+      // Without sign-in (e.g. a preview with no AUTH_SECRET), / goes straight to the department chooser.
+      ...(signInConfigured ? [] : [{ source: "/", destination: "/departments", permanent: false }]),
+    ];
   },
   async rewrites() {
     // Clean links for the standalone demo pages in /public.

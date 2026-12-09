@@ -43,6 +43,8 @@ async function Check({ area, next, signedOutTo, children }: { area: Area; next: 
     user = await currentUser();
   } catch (e) {
     if (e instanceof AuthNotConfigured || e instanceof NotConfigured) {
+      // Pages with a signed-out home (/ → /departments) send visitors there when sign-in isn't set up.
+      if (signedOutTo) redirect(signedOutTo);
       return (
         <Centered logo={area === "check"}>
           <h1 className="text-[24px] font-bold">Sign-in is not set up</h1>
