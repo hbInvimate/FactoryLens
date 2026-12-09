@@ -1,48 +1,176 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=1920"><title>Laptop repair · demo</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Laptop Repair · FactoryLens AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}body{margin:0;min-width:1920px;min-height:1080px;background:#F1F3F2;font-family:Inter;color:#111827;display:flex}
-.side{width:260px;background:#fff;border-right:1px solid #E5E7EB;padding:22px 16px;display:flex;flex-direction:column;gap:4px}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:#F1F3F2;font-family:Inter,system-ui,sans-serif;color:#111827;display:flex}
+button,input,textarea,select{font:inherit}
+.side{width:250px;flex:none;background:#fff;border-right:1px solid #E5E7EB;padding:22px 16px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px;margin-bottom:22px}.logo i{width:34px;height:34px;border-radius:9px;background:#10B981;color:#fff;font-style:normal;font-size:13px;display:flex;align-items:center;justify-content:center}
 .sec{font-size:11px;font-weight:700;letter-spacing:1.2px;color:#9CA3AF;margin:14px 10px 6px}
-.nav{padding:11px 12px;border-radius:12px;font-size:15px;font-weight:600;color:#374151;display:flex;justify-content:space-between}
-.nav.on{background:#ECFDF5;color:#065F46;border:1px solid #A7F3D0}.badge{font-size:12px;background:#FEF3C7;color:#92400E;border-radius:10px;padding:1px 8px}
-.main{flex:1;padding:24px 28px;display:flex;flex-direction:column;gap:18px}
-.card{background:#fff;border-radius:22px;padding:22px 24px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
-.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:5px 11px;border-radius:999px}
+.nav{padding:11px 12px;border-radius:12px;font-size:15px;font-weight:600;color:#374151;display:flex;justify-content:space-between;cursor:pointer;border:1px solid transparent}
+.nav:hover{background:#F9FAFB}.nav.on{background:#ECFDF5;color:#065F46;border-color:#A7F3D0}
+.badge{font-size:12px;background:#E0F2FE;color:#0369A1;border-radius:10px;padding:1px 8px}
+.main{flex:1;min-width:0;padding:24px 28px;display:flex;flex-direction:column;gap:18px}
+.card{background:#fff;border-radius:22px;padding:22px 24px}
+h1{margin:0;font-size:27px;letter-spacing:-.4px}h3{margin:0;font-size:17px}
 .mut{color:#6B7280}.sm{font-size:13px}
-h1{margin:0;font-size:28px;letter-spacing:-.4px}h3{margin:0;font-size:17px}
-.steps{display:grid;grid-template-columns:repeat(8,1fr);position:relative;margin-top:22px}
-.line{position:absolute;top:26px;left:7%;right:7%;height:4px;background:#E5E7EB;border-radius:2px}
-.line i{position:absolute;left:0;top:0;height:4px;width:50%;background:#10B981;border-radius:2px}
-.st{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 8px}
-.dot{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;background:#fff;border:3px solid #E5E7EB;color:#9CA3AF;z-index:1}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:5px 11px;border-radius:999px;background:#fff;border:1px solid #E5E7EB}
+.steps{display:grid;grid-template-columns:repeat(8,1fr);position:relative;margin-top:20px}
+.line{position:absolute;top:24px;left:6%;right:6%;height:4px;background:#E5E7EB;border-radius:2px}.line i{position:absolute;left:0;top:0;height:4px;background:#10B981;border-radius:2px;transition:width .3s}
+.st{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 4px;gap:6px}
+.st.click{cursor:pointer}.st.click:hover b{color:#059669}
+.dot{width:50px;height:50px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px;background:#fff;border:3px solid #E5E7EB;color:#9CA3AF;z-index:1}
 .dot.done{background:#10B981;border-color:#10B981;color:#fff}.dot.now{border-color:#10B981;color:#065F46;box-shadow:0 0 0 8px rgba(16,185,129,.18)}
-.st b{margin-top:12px;font-size:15px}.st .r{margin-top:6px;font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:7px}
-.st .t{margin-top:6px;font-size:13px;color:#6B7280;line-height:17px}
-.E{background:#EEF2FF;color:#4338CA}.F{background:#F3E8FF;color:#7E22CE}.T{background:#E0F2FE;color:#0369A1}.A{background:#ECFDF5;color:#065F46}.O{background:#FEF3C7;color:#92400E}.S{background:#F3E8FF;color:#7E22CE}.M{background:#E0F2FE;color:#0369A1}
-.states{display:flex;gap:6px;margin-top:10px}.states span{font-size:11px;font-weight:800;padding:4px 7px;border-radius:6px}
-.row{display:grid;gap:18px}
-.bcard{border-radius:20px;padding:20px 22px;border:2px solid}
-.big{font-size:42px;font-weight:800;line-height:1}
-.mini{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:12.5px;font-weight:700}
-.mini span{padding:6px 10px;border-radius:9px;background:#fff;border:1px solid #FCD34D}
-.chk{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #F1F3F2;font-size:14.5px}
-.ok{color:#047857;font-weight:700}.pend{color:#9CA3AF;font-weight:600}
-.bar{height:8px;background:#EEF0EF;border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:#10B981}
+.st b{font-size:14px;margin-top:4px}
+.r{font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px}.F{background:#F3E8FF;color:#7E22CE}.T{background:#E0F2FE;color:#0369A1}.A{background:#ECFDF5;color:#065F46}
+.grid{display:grid;grid-template-columns:1.6fr 1fr;gap:18px;align-items:start}
+.form{display:flex;flex-direction:column;gap:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.fld{display:flex;flex-direction:column;gap:6px}.fld>label{font-size:12.5px;font-weight:700;color:#6B7280}
+.req{color:#DC2626}
+input[type=text],input[type=number],input[type=date],textarea,select{border:1px solid #D1D5DB;border-radius:12px;padding:11px 13px;font-size:15px;background:#fff;width:100%;outline:none}
+input:focus,textarea:focus{border-color:#10B981;box-shadow:0 0 0 3px rgba(16,185,129,.15)}
+input.auto{background:#ECFDF5;border-color:#A7F3D0;color:#065F46;font-weight:600}
+textarea{min-height:84px;resize:vertical}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.o{font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;border:1px solid #D1D5DB;background:#fff;color:#374151;cursor:pointer}
+.o:hover{border-color:#10B981}.o.sel{background:#10B981;border-color:#10B981;color:#fff}.o.bad.sel{background:#DC2626;border-color:#DC2626}
+.grp{font-size:12px;font-weight:800;letter-spacing:1px;color:#9CA3AF;margin-top:4px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #F1F3F2;font-size:14.5px}
+.row:last-child{border-bottom:0}
+.ok{color:#047857;font-weight:700}.pend{color:#9CA3AF;font-weight:600}.warn{color:#B45309;font-weight:700}
+.bar{height:8px;background:#EEF0EF;border-radius:4px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:#10B981;transition:width .3s}
+.btn{border:0;border-radius:12px;padding:13px 18px;font-weight:700;font-size:14px;cursor:pointer}
+.btnp{background:#10B981;color:#fff}.btnp:disabled{background:#D1D5DB;cursor:not-allowed}.btns{background:#fff;border:1px solid #E5E7EB;color:#111827}.btnw{background:#FFFBEB;border:1.5px solid #F59E0B;color:#92400E}
+.lock{background:#FEF2F2;color:#B91C1C;border-radius:10px;padding:10px 12px;font-weight:700;font-size:13px}
+.photos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ph{border:1.5px dashed #D1D5DB;border-radius:12px;height:96px;display:flex;align-items:flex-end;padding:8px;font-size:12.5px;font-weight:700;color:#6B7280;cursor:pointer;background-size:cover;background-position:center;position:relative}
+.ph.has{border:2px solid #10B981;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.ph span{background:rgba(255,255,255,.9);color:#374151;border-radius:6px;padding:2px 6px;text-shadow:none}
+.ph.has span{background:#10B981;color:#fff}
+.tc{border:1px solid #E5E7EB;border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tag{font-size:11px;font-weight:800;padding:3px 8px;border-radius:7px;background:#ECFDF5;color:#065F46;white-space:nowrap}
+.q{border:1px solid #E5E7EB;border-radius:14px;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.q.need{border:2px solid #F59E0B;background:#FFFBEB}
+.vid{border-radius:16px;background:radial-gradient(circle at 50% 45%,#0E6B4C,#063826);height:150px;position:relative;overflow:hidden;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.vid:before{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px}
+.vid span{position:relative}
+canvas{border:1.5px dashed #D1D5DB;border-radius:12px;width:100%;height:110px;touch-action:none;background:#fff;cursor:crosshair}
+table{width:100%;border-collapse:collapse}th{font-size:12px;letter-spacing:.8px;color:#9CA3AF;text-align:left;padding:8px 6px}td{padding:12px 6px;border-top:1px solid #F1F3F2;font-size:14.5px}
+tr.click{cursor:pointer}tr.click:hover td{background:#F9FAFB}
+.empty{text-align:center;padding:48px 20px;color:#6B7280}
+@media(max-width:1100px){.grid{grid-template-columns:1fr}.steps{grid-template-columns:repeat(4,1fr);row-gap:22px}.line{display:none}.side{display:none}}
 </style></head><body>
-<div class="side"><div class="logo"><i>FL</i>FactoryLens AI</div><div class="sec">REPAIR SHOP</div><div class="nav">Home </div><div class="nav on">Repair tickets <span class="badge" style="background:#E0F2FE;color:#0369A1">4 open</span></div><div class="nav">My bench </div><div class="nav">Parts stock </div><div class="nav">Customers </div><div class="sec">ON THE BENCH</div><div class="nav" style="border:1px solid #E5E7EB">RT-1042 · SSD</div><div class="nav">RT-1039 · Screen</div><div class="nav">RT-1044 · Battery</div><div style="margin-top:auto;border:1px solid #E5E7EB;border-radius:16px;padding:14px;display:flex;gap:10px;align-items:center"><i style="width:36px;height:36px;border-radius:50%;background:#10B981;color:#fff;font-style:normal;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px">FD</i><div><b style="font-size:14px">Front desk</b><div class="sm" style="color:#059669">Front counter</div></div></div></div><div class="main"><div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div class="sm mut" style="font-weight:700;letter-spacing:1px">REPAIR TICKET RT-1042 · FRONT DESK & TECHNICIAN VIEW</div><h1>14" business laptop · SSD replacement</h1></div><div style="display:flex;gap:10px"><span class="chip" style="background:#ECFDF5;color:#065F46">● Testing</span><span class="chip" style="background:#fff;border:1px solid #E5E7EB">Approved by customer</span><span class="chip" style="background:#fff;border:1px solid #E5E7EB">Promised: today 17:00</span></div></div><div class="card"><div style="display:flex;justify-content:space-between"><h3>Workflow steps from the repair video</h3><span class="sm mut">Step 6 of 8</span></div><div class="steps"><div class="line"><i style="width:61%"></i></div><div class="st"><div class="dot done">✓</div><b>Intake</b><span class="r F">Front desk</span><span class="t">photos · ticket</span></div><div class="st"><div class="dot done">✓</div><b>Diagnose</b><span class="r T">Technician</span><span class="t">SSD failed</span></div><div class="st"><div class="dot done">✓</div><b>Customer approval</b><span class="r F">Front desk</span><span class="t">approved</span></div><div class="st"><div class="dot done">✓</div><b>Pick the part</b><span class="r T">Technician</span><span class="t">scanned</span></div><div class="st"><div class="dot done">✓</div><b>Replace the part</b><span class="r T">Technician</span><div class="states" style="gap:4px;white-space:nowrap"><span style="font-size:10px;padding:3px 5px;background:#ECFDF5;color:#065F46">Make safe ✓</span><span style="font-size:10px;padding:3px 5px;background:#ECFDF5;color:#065F46">Open ✓</span><span style="font-size:10px;padding:3px 5px;background:#ECFDF5;color:#065F46">Swap ✓</span><span style="font-size:10px;padding:3px 5px;background:#ECFDF5;color:#065F46">Close ✓</span></div></div><div class="st"><div class="dot now">6</div><b>Test</b><span class="r T">Technician</span><span class="t">6 of 8 passed</span></div><div class="st"><div class="dot ">7</div><b>Close record</b><span class="r T">Technician</span><span class="t">after test passes</span></div><div class="st"><div class="dot ">8</div><b>Customer pickup</b><span class="r F">Front desk</span><span class="t">invoice · warranty</span></div></div></div><div class="row" style="grid-template-columns:2.1fr 1fr;flex:1"><div style="display:flex;flex-direction:column;gap:18px"><div class="row" style="grid-template-columns:repeat(3,1fr)"><div class="bcard" style="background:#ECFDF5;border-color:#A7F3D0"><div class="sm" style="font-weight:800;color:#065F46">MADE SAFE</div><div class="big" style="margin-top:12px;color:#065F46">3 / 3</div><div class="sm mut" style="margin-top:10px">Shut down · battery disconnected · anti-static strap on</div></div><div class="bcard" style="background:#ECFDF5;border-color:#A7F3D0"><div class="sm" style="font-weight:800;color:#065F46">SCREWS OUT · IN</div><div class="big" style="margin-top:12px;color:#065F46">12 · 12</div><div class="sm mut" style="margin-top:10px">Counted by camera · all refitted, none left over</div></div><div class="bcard" style="background:#FFFBEB;border-color:#FCD34D"><div class="sm" style="font-weight:800;color:#B45309">TEST GATE</div><div class="big" style="margin-top:12px;color:#B45309">6 / 8</div><div class="sm mut" style="margin-top:10px">The record can't close until all 8 pass</div><div class="mini"><span style="background:#F59E0B;color:#fff;border-color:#F59E0B">Testing</span>→<span style="border-color:#E5E7EB;color:#9CA3AF">Close record</span>→<span style="border-color:#E5E7EB;color:#9CA3AF">Customer pickup</span></div></div></div><div class="card"><div style="display:flex;justify-content:space-between"><h3>What happens next</h3><span class="sm mut">based on the ticket so far</span></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px"><div style="border:1px solid #E5E7EB;border-radius:16px;padding:16px"><span class="r T chip" style="font-size:11.5px">Technician</span><b style="display:block;margin-top:10px">Finish the last 2 tests</b><div class="sm mut" style="margin-top:6px">USB ports and charging. A fail sends the job back to the swap or to diagnosis.</div></div><div style="border:1px solid #E5E7EB;border-radius:16px;padding:16px"><span class="r F chip" style="font-size:11.5px">Front desk</span><b style="display:block;margin-top:10px">Tell the customer</b><div class="sm mut" style="margin-top:6px">Send "ready for pickup" once the record is closed.</div></div><div style="border:1px solid #E5E7EB;border-radius:16px;padding:16px"><span class="r A chip" style="font-size:11.5px">App</span><b style="display:block;margin-top:10px">Fill the repair record</b><div class="sm mut" style="margin-top:6px">Part, time, photos and test results saved. No paper form.</div></div></div></div><div class="card" style="flex:1"><div style="display:flex;justify-content:space-between"><h3>Open tickets today</h3><span class="sm mut">4 open</span></div><div style="display:grid;grid-template-columns:1fr 1.5fr 1.6fr 1fr;gap:10px;margin-top:14px;font-size:12px;font-weight:700;letter-spacing:.8px;color:#9CA3AF"><span>TICKET</span><span>JOB</span><span>PROGRESS</span><span style="text-align:right">STATUS</span></div><div style="display:grid;grid-template-columns:1fr 1.5fr 1.6fr 1fr;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #F1F3F2;font-size:14.5px"><b>RT-1042</b><span>SSD replacement</span><div class="bar" style="margin:0"><i style="width:72%;"></i></div><span style="text-align:right"><span class="chip" style="font-size:12px;background:#ECFDF5;color:#065F46">Testing</span></span></div><div style="display:grid;grid-template-columns:1fr 1.5fr 1.6fr 1fr;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #F1F3F2;font-size:14.5px"><b>RT-1039</b><span>Screen replacement</span><div class="bar" style="margin:0"><i style="width:45%;"></i></div><span style="text-align:right"><span class="chip" style="font-size:12px;background:#ECFDF5;color:#065F46">Swapping part</span></span></div><div style="display:grid;grid-template-columns:1fr 1.5fr 1.6fr 1fr;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #F1F3F2;font-size:14.5px"><b>RT-1044</b><span>Battery replacement</span><div class="bar" style="margin:0"><i style="width:30%;background:#F59E0B"></i></div><span style="text-align:right"><span class="chip" style="font-size:12px;background:#FFFBEB;color:#B45309">Awaiting approval</span></span></div><div style="display:grid;grid-template-columns:1fr 1.5fr 1.6fr 1fr;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #F1F3F2;font-size:14.5px"><b>RT-1037</b><span>Keyboard replacement</span><div class="bar" style="margin:0"><i style="width:100%;"></i></div><span style="text-align:right"><span class="chip" style="font-size:12px;background:#10B981;color:#fff">Ready for pickup</span></span></div></div></div><div class="card"><div style="display:flex;justify-content:space-between"><h3>Repair checklist</h3><span class="sm mut">10 of 12 done</span></div><div class="bar"><i style="width:83%"></i></div><div class="sm mut" style="margin:14px 0 2px;font-weight:700;letter-spacing:.8px">INTAKE</div><div class="chk">Serial scanned · 4 photos<span class="ok">Done</span></div><div class="chk">Data backed up<span class="ok">Yes</span></div><div class="sm mut" style="margin:14px 0 2px;font-weight:700;letter-spacing:.8px">DIAGNOSE</div><div class="chk">Fault confirmed: SSD<span class="ok">Diagnostic test</span></div><div class="sm mut" style="margin:14px 0 2px;font-weight:700;letter-spacing:.8px">REPLACE</div><div class="chk">Part # matches model<span class="ok">Scanned ✓</span></div><div class="chk">Old SSD out · new seated<span class="ok">Photo ✓</span></div><div class="chk">Cables & battery reconnected<span class="ok">Done</span></div><div class="sm mut" style="margin:14px 0 2px;font-weight:700;letter-spacing:.8px">TEST</div><div class="chk">Boots · new SSD detected<span class="ok">Pass</span></div><div class="chk">Screen · keyboard · trackpad<span class="ok">Pass</span></div><div class="chk">Wi-Fi · camera · audio<span class="ok">Pass</span></div><div class="chk">USB ports<span class="pend">Running</span></div><div class="chk">Charging, battery rising<span class="pend">Not started</span></div></div></div></div><style>.st{cursor:pointer}.st:hover b{color:#059669}[data-go]{cursor:pointer}
-#demobar{position:fixed;right:18px;bottom:14px;display:flex;gap:8px;align-items:center;background:#111827;color:#fff;border-radius:999px;padding:6px 8px 6px 14px;font:600 13px Inter,sans-serif;z-index:9;box-shadow:0 4px 14px rgba(0,0,0,.2)}
-#demobar a{color:#fff;text-decoration:none;background:#374151;border-radius:999px;padding:5px 11px}#demobar a:hover{background:#10B981}</style>
-<div id="demobar">Demo · ticket overview <a href="step1.html">‹ Back</a><a href="step1.html">Next ›</a></div>
+<div class="side">
+ <div class="logo"><i>FL</i>FactoryLens AI</div>
+ <div class="sec">REPAIR SHOP</div>
+ <div class="nav" id="navT" onclick="go('list')">Repair tickets <span class="badge" id="openCount">0 open</span></div>
+ <div class="sec">TICKETS</div><div id="sideList"></div>
+ <div style="margin-top:auto" class="sm mut">Demo prototype · data is kept only in this browser tab.</div>
+</div>
+<div class="main" id="main"></div>
 <script>
-(function(){var n=0;
-document.querySelectorAll('.st').forEach(function(el,i){el.onclick=function(){location.href='step'+(i+1)+'.html'}});
-document.querySelectorAll('span,div').forEach(function(el){if(el.children.length)return;var t=el.textContent.trim();
- if(/→$/.test(t)){el.setAttribute('data-go','');el.onclick=function(){location.href=n<8?'step'+(n+1)+'.html':'index.html'}}
- else if(/^← Back$/.test(t)){el.setAttribute('data-go','');el.onclick=function(){location.href='step'+Math.max(1,n-1)+'.html'}}});
-document.querySelectorAll('.nav').forEach(function(el){var t=el.textContent.trim();
- if(t.indexOf('Repair tickets')==0){el.setAttribute('data-go','');el.onclick=function(){location.href='index.html'}}
- if(t.indexOf('RT-1042')==0){el.setAttribute('data-go','');el.onclick=function(){location.href='step1.html'}}});
-document.addEventListener('keydown',function(e){if(e.key==='ArrowRight'&&n<8)location.href='step'+(n+1)+'.html';if(e.key==='ArrowLeft'&&n>1)location.href='step'+(n-1)+'.html'});
-})();
+const STEPS=[["Intake","F","Front desk"],["Diagnose","T","Technician"],["Customer approval","F","Front desk"],["Pick the part","T","Technician"],["Replace the part","T","Technician"],["Test","T","Technician"],["Close record","T","Technician"],["Customer pickup","F","Front desk"]];
+const TESTS=["Boots · new part detected","Diagnostics on new part","Screen · no dead pixels","Keyboard & trackpad","Wi-Fi · camera · audio","USB ports","Charging · battery rising","Restart & sleep / wake"];
+const DIAG=["Memory (RAM) test","Storage health","Battery health","Display & graphics","Keyboard & trackpad"];
+const PARTS=["SSD / storage","Screen","Battery","Keyboard","Memory (RAM)","Charging port","Fan","Other"];
+let tickets=[],cur=null,view='list',seq=0;
+const T=()=>tickets.find(t=>t.id===cur);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function newTicket(){const d=new Date();const t={id:'new',num:null,step:1,max:1,status:'Intake',v:{date:d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+' · '+d.toTimeString().slice(0,5),handed:[],photos:{}},closed:false};tickets.push(t);cur='new';view='ticket';render()}
+function go(v){view=v;if(v==='list')cur=null;render()}
+function open(id){cur=id;view='ticket';render()}
+function set(k,val){T().v[k]=val;render()}
+function tog(k,val){const a=T().v[k]||(T().v[k]=[]);const i=a.indexOf(val);i<0?a.push(val):a.splice(i,1);render()}
+function inp(k,el){T().v[k]=el.value;refreshSide()}
+function chips(k,opts,bad){const v=T().v[k];return '<div class="opts">'+opts.map(o=>`<button class="o${v===o?' sel':''}${bad&&bad.includes(o)?' bad':''}" onclick="set('${k}','${o.replace(/'/g,"\\'")}')">${esc(o)}</button>`).join('')+'</div>'}
+function multi(k,opts){const v=T().v[k]||[];return '<div class="opts">'+opts.map(o=>`<button class="o${v.includes(o)?' sel':''}" onclick="tog('${k}','${o}')">${esc(o)}</button>`).join('')+'</div>'}
+function txt(k,label,req,ph,type,cls){return `<div class="fld"><label>${label}${req?' <span class=req>*</span>':''}</label><input type="${type||'text'}" class="${cls||''}" value="${esc(T().v[k])}" placeholder="${ph||''}" oninput="inp('${k}',this)"></div>`}
+function fld(label,inner,req){return `<div class="fld"><label>${label}${req?' <span class=req>*</span>':''}</label>${inner}</div>`}
+const has=k=>{const x=T().v[k];return Array.isArray(x)?x.length>0:!!(x&&String(x).trim())};
+// ---- gates: list of [label, done]
+function checks(n){const v=T().v;switch(n){
+ case 1:return[["Customer name",has('cust')],["Phone / email",has('phone')],["Make / model",has('model')],["Serial #",has('serial')],["Problem described",has('problem')],["Data backed up answered",has('backup')],["4 condition photos",['Lid','Base','Screen','Keyboard'].every(p=>v.photos[p])]];
+ case 2:return[["Fault reproduced",has('repro')],["Power / boot state",has('boot')],["All diagnostics run",DIAG.every((d,i)=>v['dg'+i])],["Faulty part chosen",has('part')],["How it was confirmed",has('conf')]];
+ case 3:return[["Part cost",has('cPart')],["Labour cost",has('cLab')],["Customer answer",has('ans')],["Approved via",has('via')]];
+ case 4:return[["Part # scanned",has('pnum')],["Matches this model",v.pm==='Yes'],["New and sealed",v.ps==='Yes'],["Spec as quoted",v.pq==='Yes']];
+ case 5:return[["Shut down, charger unplugged",!!v.s1],["Battery disconnected",!!v.s2],["Anti-static strap on",!!v.s3],["Screws removed counted",has('sOut')],["Old part removed",!!v.w1],["New part seated & secured",!!v.w2],["Pads / brackets moved over",!!v.w3],["Cables & battery reconnected",!!v.w4],["Screws refitted = removed",has('sIn')&&v.sIn===v.sOut]];
+ case 6:return TESTS.map((t,i)=>[t,v['t'+i]==='Pass']);
+ case 7:return[["Old part: returned or recycled",has('old')],["Notes for the customer",has('notes')]];
+ case 8:return[["Laptop cleaned",v.k1==='Yes'],["Condition matches intake",v.k2==='Yes'],["Shown working",v.k3==='Yes'],["Payment",has('pay')],["Customer signature",!!v.sig]];}}
+function gateOk(n){return checks(n).every(c=>c[1])}
+// ---- step bodies
+function body(n){const v=T().v;
+ if(n===1)return `<div class="two">${fld('Date received',`<input type="text" class="auto" value="${esc(v.date)}" readonly>`)}${txt('model','Laptop make / model',1,'e.g. brand and model')}${txt('cust','Customer',1,'Full name')}${txt('serial','Serial #',1,'Scan or type')}${txt('phone','Phone / email',1,'')}${txt('promised','Promised date',0,'e.g. tomorrow 17:00')}</div>
+ ${fld('Problem (as reported)',`<textarea placeholder="What the customer says is wrong" oninput="inp('problem',this)">${esc(v.problem)}</textarea>`,1)}
+ <div class="three">${fld('Data backed up',chips('backup',['Yes','No, risk OK']),1)}${fld('Password given',chips('pw',['Yes','No']))}${fld('Handed in',multi('handed',['Laptop','Charger','Bag']))}</div>
+ ${fld('Condition photos',`<div class="photos" style="grid-template-columns:repeat(4,1fr)">${['Lid','Base','Screen','Keyboard'].map(p=>`<label class="ph${v.photos[p]?' has':''}" style="${v.photos[p]?`background-image:url(${v.photos[p]})`:''}"><span>${p}${v.photos[p]?' ✓':' · tap to add'}</span><input type="file" accept="image/*" capture="environment" hidden onchange="photo('${p}',this)"></label>`).join('')}</div>`,1)}
+ ${txt('damage','Damage noted',0,'e.g. scratch on lid')}`;
+ if(n===2)return `<div class="two">${fld('Fault reproduced?',chips('repro',['Yes','No']),1)}${fld('Does it power on and boot?',chips('boot',['No power','Powers on, no boot','Boots']),1)}</div>
+ ${fld('Diagnostics',`<div style="border:1px solid #E5E7EB;border-radius:14px;padding:4px 14px">${DIAG.map((d,i)=>`<div class="row"><span>${d}</span>${chips('dg'+i,['Pass','Fail'],['Fail'])}</div>`).join('')}</div>`,1)}
+ ${fld('Faulty part',chips('part',PARTS),1)}${fld('Confirmed by',chips('conf',['Diagnostic test','Known-good swap','Visual damage']),1)}
+ <div class="two">${fld('Other issues found',chips('other',['None','Yes, add to quote']))}${txt('est','Estimated repair time',0,'e.g. 30 min')}</div>`;
+ if(n===3){const tot=(+v.cPart||0)+(+v.cLab||0);return `<div class="two">${txt('cPart','Part cost',1,'0.00','number')}${txt('cLab','Labour cost',1,'0.00','number')}</div>
+ <div class="row" style="font-size:17px;border:1px solid #E5E7EB;border-radius:14px;padding:12px 16px"><b>Total</b><b id="tot" style="color:#065F46">${tot.toFixed(2)}</b></div>
+ ${fld('Message to the customer',`<textarea readonly style="background:#F9FAFB">Hi ${esc(v.cust||'')}, your laptop ${esc(T().num||'')} needs a new ${esc((v.part||'part').toLowerCase())}. Total ${tot.toFixed(2)}${v.promised?', ready by '+esc(v.promised):''}. Reply YES to approve.</textarea>`)}
+ <div class="two">${fld('Customer answer',chips('ans',['Approved','Declined'],['Declined']),1)}${fld('Approved / declined via',chips('via',['SMS','Call','Email','In person']),1)}</div>`}
+ if(n===4)return `${txt('pnum','Part number',1,'Scan the barcode or type')}<div class="three">${fld('Matches this model?',chips('pm',['Yes','No'],['No']),1)}${fld('New and sealed, no damage?',chips('ps',['Yes','No'],['No']),1)}${fld('Spec as quoted?',chips('pq',['Yes','No'],['No']),1)}</div>${txt('loc','Stock location',0,'e.g. shelf B3')}`;
+ if(n===5){const cb=(k,l)=>`<div class="row"><span>${l}</span>${chips(k,['Done'])}</div>`;return `<div class="grp">MAKE SAFE</div><div>${cb('s1','Shut down (not asleep) and charger unplugged')}${cb('s2','Battery disconnected inside')}${cb('s3','Anti-static strap on and grounded')}</div>
+ <div class="grp">OPEN</div>${txt('sOut','Screws removed (count)',1,'0','number')}
+ <div class="grp">SWAP</div><div>${cb('w1','Old part removed')}${cb('w2','New part seated and secured')}${cb('w3','Thermal pads / brackets moved over (or not needed)')}${cb('w4','All cables and battery reconnected')}</div>
+ <div class="grp">CLOSE</div>${txt('sIn','Screws refitted (count) · must match removed',1,'0','number')}`}
+ if(n===6)return `<div class="two">${TESTS.map((t,i)=>`<div class="tc"><b style="font-size:14px">${t}</b>${chips('t'+i,['Pass','Fail'],['Fail'])}</div>`).join('')}</div>
+ ${TESTS.some((t,i)=>v['t'+i]==='Fail')?`<div class="q need"><div><b>A test failed.</b> Send the job back:</div><div class="opts"><button class="btn btns" onclick="back(5)">Redo the swap (step 5)</button><button class="btn btns" onclick="back(2)">Diagnose again (step 2)</button></div></div>`:''}`;
+ if(n===7){const a=(q,val)=>`<div class="q"><div><b style="font-size:14.5px">${q}</b><div class="sm" style="margin-top:4px;color:#065F46;font-weight:600">${esc(val)}</div></div><span class="tag">From repair video</span></div>`;
+  return `<div class="grp">FILLED BY AI FROM THE REPAIR VIDEO</div>${a('Battery disconnected before opening?',v.s2?'Yes':'—')}${a('Anti-static strap worn?',v.s3?'Yes':'—')}${a('Part fitted',(v.part||'—')+(v.pnum?' · '+v.pnum:''))}${a('Screws out vs back in',(v.sOut||'—')+' out · '+(v.sIn||'—')+' in')}${a('All 8 tests passed?',gateOk(6)?'Yes':'No')}
+  <div class="grp">NEEDS YOU</div><div class="q need"><b>Old part</b>${chips('old',['Returned to customer','Recycled'])}</div>${fld('Notes for the customer',`<textarea placeholder="Type, or say it out loud" oninput="inp('notes',this)">${esc(v.notes)}</textarea>`,1)}`}
+ if(n===8){const w=new Date(Date.now()+90*864e5).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});v.warranty=w;const tot=(+v.cPart||0)+(+v.cLab||0);
+  return `${v.ans==='Declined'?'<div class="q need"><b>Customer declined the quote · returned unrepaired</b></div>':''}
+  <div class="three">${fld('Laptop cleaned?',chips('k1',['Yes','No']),1)}${fld('Condition matches intake?',chips('k2',['Yes','No'],['No']),1)}${fld('Shown working to the customer?',chips('k3',['Yes','No']),1)}</div>
+  <div class="two">${fld('Warranty until',`<input type="text" class="auto" value="${v.ans==='Declined'?'No repair · no warranty':w+' · 90 days'}" readonly>`)}${fld('Payment · total '+tot.toFixed(2),chips('pay',['Card','Cash','Invoice','No charge']),1)}</div>
+  ${fld('Customer signature',`<canvas id="sig"></canvas><div><button class="btn btns" style="padding:7px 12px;margin-top:6px" onclick="clearSig()">Clear</button></div>`,1)}`}
+}
+function photo(p,el){const f=el.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{T().v.photos[p]=r.result;render()};r.readAsDataURL(f)}
+// ---- actions
+function primary(n){const t=T();
+ if(n===1&&!t.num){seq++;t.num='RT-'+String(seq).padStart(4,'0');t.id=t.num;cur=t.id}
+ if(n===3&&t.v.ans==='Declined'){t.declined=true;advance(8);return}
+ if(n===8){t.closed=true;t.status=t.v.ans==='Declined'?'Returned, not repaired':'Picked up';go('list');return}
+ advance(n+1)}
+function advance(n){const t=T();t.step=n;t.max=Math.max(t.max,n);t.status=STEPS[n-1][0];render();window.scrollTo(0,0)}
+function back(n){const t=T();for(let i=0;i<TESTS.length;i++)delete t.v['t'+i];if(n===2){['repro','boot','part','conf'].forEach(k=>delete t.v[k])}t.step=n;t.status=STEPS[n-1][0]+' (again)';render()}
+const BTN=['Create ticket →','Send for approval →','Release to bench →','Start the repair →','Go to test →','Go to close record →','Confirm & close record →','Release & close ticket →'];
+function sideHTML(n){const c=checks(n),d=c.filter(x=>x[1]).length,ok=d===c.length;let b=BTN[n-1];if(n===3&&T().v.ans==='Declined')b='Return unrepaired →';
+ return `<div class="card"><div style="display:flex;justify-content:space-between"><h3>Step checklist</h3><span class="sm mut">${d} of ${c.length}</span></div><div class="bar"><i style="width:${c.length?d/c.length*100:0}%"></i></div>
+ <div style="margin-top:8px">${c.map(x=>`<div class="row"><span>${x[0]}</span><span class="${x[1]?'ok':'pend'}">${x[1]?'✓':'—'}</span></div>`).join('')}</div>
+ <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">${ok?'':`<div class="lock">🔒 ${n===6?'All 8 tests must pass before the record can close':'Complete the checklist to continue'}</div>`}
+ <button class="btn btnp" ${ok?'':'disabled'} onclick="primary(${n})">${b}</button></div></div>
+ ${n===7?`<div class="card"><h3>Repair video</h3><div class="vid" style="margin-top:12px"><span>Uploaded from the glasses · read by FactoryLens AI</span></div><div class="sm mut" style="margin-top:10px">In the prototype, the AI answers are taken from what was entered in steps 5 and 6.</div></div>`:''}`}
+function refreshSide(){const n=T().step;document.getElementById('sidePanel').innerHTML=sideHTML(n);if(n===3){const tot=(+T().v.cPart||0)+(+T().v.cLab||0);const e=document.getElementById('tot');if(e)e.textContent=tot.toFixed(2)}}
+// ---- render
+function render(){
+ const open=tickets.filter(t=>!t.closed&&t.num);document.getElementById('openCount').textContent=open.length+' open';
+ document.getElementById('navT').classList.toggle('on',view==='list');
+ document.getElementById('sideList').innerHTML=tickets.filter(t=>t.num).map(t=>`<div class="nav${t.id===cur?' on':''}" onclick="open('${t.id}')">${t.num} <span class="sm mut">${t.closed?'done':t.step+'/8'}</span></div>`).join('')||'<div class="sm mut" style="padding:0 12px">No tickets yet</div>';
+ const M=document.getElementById('main');
+ if(view==='list'){M.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div class="sm mut" style="font-weight:700;letter-spacing:1px">REPAIR SHOP</div><h1>Repair tickets</h1></div><button class="btn btnp" onclick="newTicket()">+ New ticket</button></div>
+ <div class="card">${tickets.filter(t=>t.num).length?`<table><tr><th>TICKET</th><th>CUSTOMER</th><th>LAPTOP</th><th>STEP</th><th>STATUS</th></tr>${tickets.filter(t=>t.num).map(t=>`<tr class="click" onclick="open('${t.id}')"><td><b>${t.num}</b></td><td>${esc(t.v.cust)}</td><td>${esc(t.v.model)}</td><td>${t.closed?'—':t.step+' of 8'}</td><td><span class="chip" style="${t.closed?'background:#10B981;color:#fff;border:0':''}">${esc(t.status)}</span></td></tr>`).join('')}</table>`:`<div class="empty"><h3 style="color:#111827">No repair tickets yet</h3><p>Start with <b>+ New ticket</b> when a laptop comes in.</p></div>`}</div>`;return}
+ const t=T(),n=t.step,v=t.v,[nm,rc,rn]=STEPS[n-1];
+ const line=(n-1)/7*88;
+ M.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px"><div><div class="sm mut" style="font-weight:700;letter-spacing:1px">${t.num?'REPAIR TICKET '+t.num:'NEW REPAIR TICKET'} · ${rn.toUpperCase()} VIEW</div><h1>${esc(v.model||'New laptop')}${v.part?' · '+esc(v.part)+' replacement':''}</h1></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><span class="chip" style="background:#ECFDF5;color:#065F46;border-color:#A7F3D0">● ${esc(t.status)}</span>${v.cust?`<span class="chip">${esc(v.cust)}</span>`:''}${v.promised?`<span class="chip">Promised: ${esc(v.promised)}</span>`:''}</div></div>
+ <div class="card"><div style="display:flex;justify-content:space-between"><h3>Workflow steps from the repair video</h3><span class="sm mut">Step ${n} of 8</span></div>
+ <div class="steps"><div class="line"><i style="width:${line}%"></i></div>${STEPS.map((s,i)=>{const k=i+1,cls=k<n||(k<=t.max&&k!==n)?'done':(k===n?'now':''),can=k<=t.max&&t.num;return `<div class="st${can?' click':''}" ${can?`onclick="jump(${k})"`:''}><div class="dot ${cls}">${cls==='done'?'✓':k}</div><b>${s[0]}</b><span class="r ${s[1]}">${s[2]}</span></div>`}).join('')}</div></div>
+ <div class="grid"><div class="card form"><div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div class="sm" style="font-weight:800;color:#059669;letter-spacing:.8px">STEP ${n} · ${nm.toUpperCase()}</div><h3 style="font-size:21px;margin-top:4px">${['Intake form · filled by the person taking in the laptop','Find and confirm the faulty part','Quote and customer approval','Take the right part from stock','Replace the part','All 8 tests must pass','Repair record · filled from the repair video','Release the laptop to the customer'][n-1]}</h3></div><span class="r ${rc}" style="font-size:12px">${rn}</span></div>${body(n)}</div>
+ <div style="display:flex;flex-direction:column;gap:18px" id="sidePanel">${sideHTML(n)}</div></div>`;
+ if(n===8)initSig();
+}
+function jump(k){T().step=k;T().status=STEPS[k-1][0];render()}
+function initSig(){const c=document.getElementById('sig');if(!c)return;const r=c.getBoundingClientRect();c.width=r.width*2;c.height=r.height*2;const x=c.getContext('2d');x.scale(2,2);x.lineWidth=2.2;x.lineCap='round';x.strokeStyle='#111827';
+ if(T().v.sig){const im=new Image();im.onload=()=>x.drawImage(im,0,0,r.width,r.height);im.src=T().v.sig}
+ let dn=false;const p=e=>{const b=c.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
+ c.onpointerdown=e=>{dn=true;const[a,b]=p(e);x.beginPath();x.moveTo(a,b)};c.onpointermove=e=>{if(!dn)return;const[a,b]=p(e);x.lineTo(a,b);x.stroke()};
+ c.onpointerup=c.onpointerleave=()=>{if(!dn)return;dn=false;T().v.sig=c.toDataURL();refreshSide()}}
+function clearSig(){T().v.sig=null;render()}
+render();
 </script></body></html>
