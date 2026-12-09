@@ -20,6 +20,13 @@ const nextConfig: NextConfig = {
     // The old scripted demo lived here.
     return [{ source: "/monitor", destination: "/", permanent: false }];
   },
+  async rewrites() {
+    // Clean links for the standalone demo pages in /public.
+    return [
+      { source: "/laptop-repair", destination: "/laptop-repair/index.html" },
+      { source: "/maintenance-demo-2", destination: "/maintenance-demo-2.html" },
+    ];
+  },
 };
 
 export default nextConfig;

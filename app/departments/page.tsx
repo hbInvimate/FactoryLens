@@ -42,8 +42,8 @@ const DEPTS: Dept[] = [
 
 // Standalone demo pages in /public, opened in a new tab. Same size and shape as the "Open …" buttons, but outline.
 const DEMOS = [
-  { label: "Maintenance demo 2", href: "/maintenance-demo-2.html" },
-  { label: "Laptop repair demo", href: "/laptop-repair/index.html" },
+  { label: "Maintenance demo 2", href: "/maintenance-demo-2" },
+  { label: "Laptop repair demo", href: "/laptop-repair" },
 ];
 const DEMO_BUTTON =
   "inline-flex min-h-[56px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-[var(--fl-radius-md)] border border-primary bg-surface px-5 text-[17px] font-semibold text-primary-ink shadow-card transition hover:bg-primary-soft sm:w-[300px]";
