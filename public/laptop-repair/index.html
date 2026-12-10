@@ -59,6 +59,21 @@ canvas{border:1.5px dashed #D1D5DB;border-radius:12px;width:100%;height:110px;to
 table{width:100%;border-collapse:collapse}th{font-size:12px;letter-spacing:.8px;color:#9CA3AF;text-align:left;padding:8px 6px}td{padding:12px 6px;border-top:1px solid #F1F3F2;font-size:14.5px}
 tr.click{cursor:pointer}tr.click:hover td{background:#F9FAFB}
 .empty{text-align:center;padding:48px 20px;color:#6B7280}
+
+.ld{max-width:1100px;margin:30px auto 0;width:100%;display:flex;flex-direction:column;gap:18px}
+.pbar{height:10px;background:#EEF0EF;border-radius:6px;overflow:hidden}.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#10B981,#34D399);border-radius:6px;transition:width .15s linear}
+.stg{display:flex;align-items:center;gap:12px;padding:10px 0;font-size:15px;color:#9CA3AF;font-weight:600}
+.stg .ic{width:24px;height:24px;border-radius:50%;border:2px solid #E5E7EB;flex:none;display:flex;align-items:center;justify-content:center;font-size:13px}
+.stg.run{color:#111827}.stg.run .ic{border-color:#10B981;border-top-color:transparent;animation:spin .8s linear infinite}
+.stg.done{color:#065F46}.stg.done .ic{background:#10B981;border-color:#10B981;color:#fff}
+@keyframes spin{to{transform:rotate(360deg)}}
+.gst{opacity:0;transform:translateY(10px) scale(.9);transition:all .45s cubic-bezier(.2,.8,.2,1)}.gst.on{opacity:1;transform:none}
+.scan{position:absolute;left:0;right:0;height:3px;background:#E8FF3A;box-shadow:0 0 18px #E8FF3A;animation:scan 1.6s ease-in-out infinite}
+@keyframes scan{0%{top:6%}50%{top:90%}100%{top:6%}}
+.frames{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.fr{height:58px;border-radius:9px;background:radial-gradient(circle,#0E6B4C,#063826);opacity:.18;transition:opacity .3s;position:relative}
+.fr.on{opacity:1}.fr.on:after{content:"✓";position:absolute;right:6px;bottom:3px;color:#E8FF3A;font-size:12px;font-weight:800}
+.fadein{animation:fi .5s ease both}@keyframes fi{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media(max-width:1100px){.grid{grid-template-columns:1fr}.steps{grid-template-columns:repeat(4,1fr);row-gap:22px}.line{display:none}.side{display:none}}
 </style></head><body>
 <div class="side">
@@ -77,7 +92,33 @@ const PARTS=["SSD / storage","Screen","Battery","Keyboard","Memory (RAM)","Charg
 let tickets=[],cur=null,view='list',seq=0,browse=false;
 const T=()=>tickets.find(t=>t.id===cur);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function newTicket(){const d=new Date();const t={id:'new',num:null,step:1,max:1,status:'Intake',v:{date:d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+' · '+d.toTimeString().slice(0,5),handed:[],photos:{}},closed:false};tickets.push(t);cur='new';view='ticket';render()}
+function newTicket(){const d=new Date();const t={id:'new',num:null,step:1,max:1,status:'Intake',v:{date:d.toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})+' · '+d.toTimeString().slice(0,5),handed:[],photos:{}},closed:false};tickets.push(t);cur='new';view='loading';render();runLoad()}
+
+const STAGES=["Receiving the repair video from the glasses","Extracting frames and audio","Detecting the laptop, parts and tools","Recognising repair actions","Building the workflow steps","Preparing the step checklists"];
+let ldTimer=null;
+function loadHTML(){return `<div class="ld"><div><div class="sm mut" style="font-weight:700;letter-spacing:1px">NEW REPAIR TICKET</div><h1>Analysing the repair video…</h1><div class="mut" style="margin-top:6px">FactoryLens AI is turning the recording into the workflow for this repair.</div></div>
+<div class="grid" style="grid-template-columns:1.3fr 1fr">
+ <div class="card"><div style="border-radius:16px;height:230px;position:relative;overflow:hidden;background:radial-gradient(circle at 50% 45%,#0E6B4C,#063826)">
+  <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:28px 28px"></div>
+  <div class="scan"></div>
+  <div style="position:absolute;left:16px;top:14px;display:flex;gap:8px"><span style="background:rgba(0,0,0,.35);color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px">Repair video · from glasses</span></div>
+  <div id="ldPct" style="position:absolute;right:18px;bottom:12px;color:#E8FF3A;font-weight:800;font-size:34px">0%</div></div>
+  <div class="pbar" style="margin-top:16px"><i id="ldBar"></i></div>
+  <div class="sm mut" style="margin:14px 0 8px;font-weight:700;letter-spacing:.8px">FRAMES EXTRACTED</div>
+  <div class="frames">${Array.from({length:12},(_,i)=>`<div class="fr" id="fr${i}"></div>`).join('')}</div></div>
+ <div class="card"><h3>What the AI is doing</h3><div style="margin-top:8px">${STAGES.map((x,i)=>`<div class="stg" id="sg${i}"><span class="ic"></span>${x}</div>`).join('')}</div>
+  <button class="btn btns" style="margin-top:12px;width:100%" onclick="finishLoad()">Skip</button></div></div>
+<div class="card"><div style="display:flex;justify-content:space-between"><h3>Workflow steps from the repair video</h3><span class="sm mut" id="ldCount">Generating…</span></div>
+ <div class="steps"><div class="line"><i id="ldLine" style="width:0"></i></div>${STEPS.map((x,i)=>`<div class="st gst" id="gs${i}"><div class="dot">${i+1}</div><b>${x[0]}</b><span class="r ${x[1]}">${x[2]}</span></div>`).join('')}</div></div></div>`}
+function runLoad(){let p=0;clearInterval(ldTimer);const D=8500,t0=Date.now();
+ ldTimer=setInterval(()=>{p=Math.min(100,(Date.now()-t0)/D*100);const e=id=>document.getElementById(id);if(!e('ldBar')){clearInterval(ldTimer);return}
+  e('ldBar').style.width=p+'%';e('ldPct').textContent=Math.floor(p)+'%';
+  for(let i=0;i<12;i++)e('fr'+i).classList.toggle('on',p>8+i*3.5);
+  const sp=100/STAGES.length;STAGES.forEach((x,i)=>{const el=e('sg'+i);el.className='stg'+(p>=(i+1)*sp?' done':(p>=i*sp?' run':''));el.querySelector('.ic').textContent=p>=(i+1)*sp?'✓':''});
+  const shown=Math.max(0,Math.min(8,Math.floor((p-55)/4.5)));for(let i=0;i<8;i++)e('gs'+i).classList.toggle('on',i<shown);
+  e('ldLine').style.width=(shown>1?(shown-1)/7*88:0)+'%';e('ldCount').textContent=shown<8?(shown?shown+' of 8 steps found…':'Generating…'):'8 steps ready';
+  if(p>=100){clearInterval(ldTimer);setTimeout(finishLoad,700)}},60)}
+function finishLoad(){clearInterval(ldTimer);if(view!=='loading')return;view='ticket';render();document.querySelector('.main').classList.add('fadein')}
 function go(v){view=v;if(v==='list')cur=null;render()}
 function open(id){cur=id;view='ticket';render()}
 function set(k,val){T().v[k]=val;render()}
@@ -153,6 +194,7 @@ function render(){
  document.getElementById('navT').classList.toggle('on',view==='list');
  document.getElementById('sideList').innerHTML=tickets.filter(t=>t.num).map(t=>`<div class="nav${t.id===cur?' on':''}" onclick="open('${t.id}')">${t.num} <span class="sm mut">${t.closed?'done':t.step+'/8'}</span></div>`).join('')||'<div class="sm mut" style="padding:0 12px">No tickets yet</div>';
  const M=document.getElementById('main');
+ if(view==='loading'){M.innerHTML=loadHTML();return}
  if(view==='list'){M.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-end"><div><div class="sm mut" style="font-weight:700;letter-spacing:1px">REPAIR SHOP</div><h1>Repair tickets</h1></div><button class="btn btnp" onclick="newTicket()">+ New ticket</button></div>
  <div class="card">${tickets.filter(t=>t.num).length?`<table><tr><th>TICKET</th><th>CUSTOMER</th><th>LAPTOP</th><th>STEP</th><th>STATUS</th></tr>${tickets.filter(t=>t.num).map(t=>`<tr class="click" onclick="open('${t.id}')"><td><b>${t.num}</b></td><td>${esc(t.v.cust)}</td><td>${esc(t.v.model)}</td><td>${t.closed?'—':t.step+' of 8'}</td><td><span class="chip" style="${t.closed?'background:#10B981;color:#fff;border:0':''}">${esc(t.status)}</span></td></tr>`).join('')}</table>`:`<div class="empty"><h3 style="color:#111827">No repair tickets yet</h3><p>Start with <b>+ New ticket</b> when a laptop comes in.</p></div>`}</div>`;return}
  const t=T(),n=t.step,v=t.v,[nm,rc,rn]=STEPS[n-1];
