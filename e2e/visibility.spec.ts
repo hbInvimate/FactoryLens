@@ -30,10 +30,10 @@ test("a check finished by a Quality Technician appears at once for a Quality Eng
   const res = await techCtx.request.post(`/api/sessions/${sampleId}/actions`, { data: { meta, actions }, headers: { "x-fl-sample": "1" } });
   expect(res.ok(), await res.text()).toBeTruthy();
 
-  // 2. A Quality Engineer signs in at /dashboard/signin and sees both, with sample data on.
+  // 2. A Quality Engineer signs in at /signin and sees both, with sample data on.
   const engCtx = await browser.newContext();
   const eng = await engCtx.newPage();
-  await signInAs(eng, "engineer", "/dashboard/signin");
+  await signInAs(eng, "engineer", "/signin");
   await expect(eng).toHaveURL(/\/dashboard$/);
   const q = (sample: 0 | 1) => `/dashboard?station=${encodeURIComponent(station)}&sample=${sample}`;
   await eng.goto(q(1));

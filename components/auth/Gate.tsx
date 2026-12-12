@@ -1,20 +1,10 @@
 // Server-side page guard. Nothing inside renders (and no data is read) unless the signed-in person's
-// role may use this area. Nobody signed in: off to the area's sign-in page.
+// role may use this area. Nobody signed in: off to the sign-in page.
 import { redirect } from "next/navigation";
 import { Suspense, type ReactNode } from "react";
 import { ButtonLink, Card } from "@/components/ds";
 import { signOut } from "@/app/auth-actions";
-import { AREA_FOR, AREA_HOME, AREA_NEEDS as NEEDS, ROLE_LABEL, SIGN_IN_PATH, canUse, ownArea, type Area } from "@/lib/auth/roles";
-
-const HOME_TEXT: Record<Area, string> = {
-  check: "Go to the check app",
-  dashboard: "Go to the dashboard",
-  supervisor: "Go to the Supervisor pages",
-  session: "Go to the check app",
-  maint: "Go to Repairs",
-  maint_supervisor: "Go to the Maintenance Supervisor pages",
-  reliability: "Go to the Reliability Engineer pages",
-};
+import { AREA_FOR, AREA_NEEDS as NEEDS, ROLE_HOME, ROLE_HOME_TEXT, ROLE_LABEL, SIGN_IN_PATH, canUse, type Area } from "@/lib/auth/roles";
 import { AuthNotConfigured, currentUser } from "@/lib/auth/server";
 import { NotConfigured } from "@/lib/server/repo";
 import { Logo } from "../ui";
@@ -52,11 +42,8 @@ async function Check({ area, next, signedOutTo, children }: { area: Area; next: 
     }
     throw e;
   }
-  if (!user) redirect(signedOutTo ?? `${SIGN_IN_PATH[area]}?next=${encodeURIComponent(next)}`);
+  if (!user) redirect(signedOutTo ?? `${SIGN_IN_PATH}?next=${encodeURIComponent(next)}`);
   if (!canUse(user.role, area)) {
-    // Their own pages; an admin (who may use every area) gets the other of check and dashboard.
-    const own = ownArea(user.role);
-    const other: Area = own && own !== area ? own : area === "check" ? "dashboard" : "check";
     return (
       <Centered logo={area !== "dashboard"}>
         <h1 className="text-[26px] font-bold" data-testid="wrong-area">
@@ -66,14 +53,13 @@ async function Check({ area, next, signedOutTo, children }: { area: Area; next: 
           You are signed in as {user.name}, {ROLE_LABEL[user.role]}. To open it, sign in with a {NEEDS[area]} account.
         </p>
         <div className="flex flex-wrap gap-3">
-          <ButtonLink variant="primary" href={SIGN_IN_PATH[area]}>
-            Sign in as a {NEEDS[area]}
+          <ButtonLink variant="primary" href={ROLE_HOME[user.role]} data-testid="own-home">
+            {ROLE_HOME_TEXT[user.role]}
           </ButtonLink>
-          <ButtonLink href={AREA_HOME[other]}>{HOME_TEXT[other]}</ButtonLink>
         </div>
         {/* The dashboard's sidebar card has its own Sign out. */}
         {area !== "dashboard" && (
-          <form action={signOut.bind(null, area)}>
+          <form action={signOut}>
             <button type="submit" className="tap text-[16px] font-semibold text-primary-ink hover:underline">
               Sign out
             </button>
@@ -87,7 +73,7 @@ async function Check({ area, next, signedOutTo, children }: { area: Area; next: 
 
 /**
  * Wrap a whole page. `next` is where to come back to after signing in.
- * `signedOutTo`: where nobody signed in goes instead of the area's sign-in page (/ sends them to /departments).
+ * `signedOutTo`: where nobody signed in goes instead of /signin?next=… (/ sends them to plain /signin).
  */
 export function Gate({ area, next, signedOutTo, children }: { area: Area; next: string; signedOutTo?: string; children: ReactNode }) {
   return (

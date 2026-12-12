@@ -13,9 +13,6 @@ export const ROLE_LABEL: Record<Role, string> = {
   reliability_engineer: "Reliability Engineer",
 };
 
-/** The departments on the platform that are built. An admin may use both. */
-export type Department = "quality" | "maintenance";
-
 /**
  * Quality: the check app (/, /check, /sessions and their APIs), the dashboard (/dashboard), the Supervisor pages
  * (/supervisor) and one saved session's page (/sessions/[id]): a Supervisor reads it, never changes it.
@@ -34,25 +31,29 @@ export const AREA_ROLES: Record<Area, Role[]> = {
   reliability: ["reliability_engineer", "admin"],
 };
 
-export const SIGN_IN_PATH: Record<Area, string> = {
-  check: "/signin",
-  dashboard: "/dashboard/signin",
-  supervisor: "/supervisor/signin",
-  session: "/signin",
-  maint: "/maintenance/signin",
-  maint_supervisor: "/maintenance/signin",
-  reliability: "/maintenance/signin",
+/** The one sign-in page for everyone. */
+export const SIGN_IN_PATH = "/signin";
+
+/** Where each person goes after sign-in: their own pages, from their role. */
+export const ROLE_HOME: Record<Role, string> = {
+  technician: "/tasks",
+  supervisor: "/supervisor",
+  engineer: "/dashboard",
+  admin: "/tasks",
+  maint_technician: "/maintenance",
+  maint_supervisor: "/maintenance/supervisor",
+  reliability_engineer: "/maintenance/reliability",
 };
 
-/** Where each area starts after sign-in. */
-export const AREA_HOME: Record<Area, string> = {
-  check: "/tasks",
-  dashboard: "/dashboard",
-  supervisor: "/supervisor",
-  session: "/tasks",
-  maint: "/maintenance",
-  maint_supervisor: "/maintenance/supervisor",
-  reliability: "/maintenance/reliability",
+/** The button to a person's own home, when they open a page that is not theirs. */
+export const ROLE_HOME_TEXT: Record<Role, string> = {
+  technician: "Go to the check app",
+  supervisor: "Go to the Supervisor pages",
+  engineer: "Go to the dashboard",
+  admin: "Go to the check app",
+  maint_technician: "Go to Repairs",
+  maint_supervisor: "Go to the Maintenance Supervisor pages",
+  reliability_engineer: "Go to the Reliability Engineer pages",
 };
 
 /** Who each area is for, in the "This page is for ..." message. */
@@ -77,34 +78,6 @@ export const AREA_NEEDS: Record<Area, string> = {
   reliability: "Reliability Engineer",
 };
 
-/** A sign-in mode card: the role, the area it signs in to, its line, and a shorter label when the card shows one. */
-export interface SignInMode {
-  role: Role;
-  area: Area;
-  text: string;
-  label?: string;
-}
-
-/** The Quality sign-in page's modes, in this order: the role and the area each signs in to. */
-export const SIGN_IN_MODES: SignInMode[] = [
-  { role: "technician", area: "check", text: "Run first-off checks, step by step." },
-  { role: "supervisor", area: "supervisor", text: "Watch checks, the team and first-time right." },
-  { role: "engineer", area: "dashboard", text: "Review sessions and manage the SOP." },
-];
-
-/** The Maintenance sign-in page's modes. */
-export const MAINT_SIGN_IN_MODES: SignInMode[] = [
-  { role: "maint_technician", area: "maint", text: "Breakdowns and PMs, step by step." },
-  { role: "maint_supervisor", area: "maint_supervisor", text: "Jobs, crew, parts and downtime, live.", label: "Supervisor" },
-  { role: "reliability_engineer", area: "reliability", text: "Guides, PM plans and maintenance cost." },
-];
-
-export const DEPARTMENT_MODES: Record<Department, SignInMode[]> = { quality: SIGN_IN_MODES, maintenance: MAINT_SIGN_IN_MODES };
-
-/** The area a person's own pages start in, for the "Go to ..." link when they open someone else's page. Null for an admin. */
-export function ownArea(role: Role): Area | null {
-  return [...SIGN_IN_MODES, ...MAINT_SIGN_IN_MODES].find((m) => m.role === role)?.area ?? null;
-}
 
 /** Session length: a Quality Technician's or Supervisor's shift is longer than a Quality Engineer's sign-in. */
 export const SESSION_HOURS: Record<Role, number> = {
@@ -157,24 +130,26 @@ export function canUse(role: string, area: Area): boolean {
   return isRole(role) && AREA_ROLES[area].includes(role);
 }
 
-/** Only same-site paths inside the area, so ?next= cannot send anyone elsewhere. */
-export function safeNext(next: unknown, area: Area): string {
-  const home = AREA_HOME[area];
+/** The area a same-site path belongs to. */
+function areaOf(path: string): Area {
+  const under = (p: string) => path === p || path.startsWith(`${p}/`) || path.startsWith(`${p}?`);
+  // One saved session's page: a Quality Technician's own, or a Supervisor's read-only view.
+  if (/^\/sessions\/[A-Za-z0-9_-]+$/.test(path)) return "session";
+  if (under("/dashboard")) return "dashboard";
+  if (under("/supervisor")) return "supervisor";
+  if (under("/maintenance/supervisor")) return "maint_supervisor";
+  if (under("/maintenance/reliability")) return "reliability";
+  if (under("/maintenance")) return "maint";
+  return "check";
+}
+
+/**
+ * Where to go after sign-in: `next` when it is a same-site path this role may open, otherwise the role's home.
+ * So ?next= cannot send anyone off the site or onto someone else's pages.
+ */
+export function safeNext(next: unknown, role: Role): string {
+  const home = ROLE_HOME[role];
   if (typeof next !== "string" || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return home;
-  if (next.startsWith("/dashboard/signin") || next.startsWith("/signin") || next.startsWith("/supervisor/signin") || next.startsWith("/maintenance/signin")) return home;
-  const under = (p: string) => next === p || next.startsWith(`${p}/`) || next.startsWith(`${p}?`);
-  const nextArea: Area = under("/dashboard")
-    ? "dashboard"
-    : under("/supervisor")
-      ? "supervisor"
-      : under("/maintenance/supervisor")
-        ? "maint_supervisor"
-        : under("/maintenance/reliability")
-          ? "reliability"
-          : under("/maintenance")
-            ? "maint"
-            : "check";
-  // A Supervisor may come back to a session's page.
-  if (area === "supervisor" && /^\/sessions\/[A-Za-z0-9_-]+$/.test(next)) return next;
-  return nextArea === (area === "session" ? "check" : area) ? next : home;
+  if (next.startsWith("/signin") || next.startsWith("/departments")) return home;
+  return canUse(role, areaOf(next)) ? next : home;
 }

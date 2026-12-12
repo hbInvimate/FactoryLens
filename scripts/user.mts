@@ -7,7 +7,7 @@ import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
 import { neonConnection } from "../db/client";
 import { MIN_PASSWORD_LENGTH, generatePassword } from "../lib/auth/password";
-import { ROLES, ROLE_LABEL, isRole, type Role } from "../lib/auth/roles";
+import { ROLES, ROLE_HOME, ROLE_LABEL, isRole, type Role } from "../lib/auth/roles";
 import { createUser, disableUser, findUser, normalizeEmail, resetPassword } from "../lib/auth/users";
 
 const command = process.argv[2];
@@ -98,16 +98,7 @@ async function create() {
   const { password, generated } = await askPassword();
   await createUser(db, { name, email, role, password });
   console.log(`\nCreated ${name} <${email}>, ${ROLE_LABEL[role]}.`);
-  const WHERE: Record<Role, string> = {
-    engineer: "Signs in at /dashboard/signin (the dashboard).",
-    technician: "Signs in at /signin.",
-    supervisor: "Signs in at /supervisor/signin (read-only on every session).",
-    admin: "Signs in at /signin, /dashboard/signin or /maintenance/signin.",
-    maint_technician: "Signs in at /maintenance/signin as Maintenance Technician.",
-    maint_supervisor: "Signs in at /maintenance/signin as Supervisor.",
-    reliability_engineer: "Signs in at /maintenance/signin as Reliability Engineer.",
-  };
-  console.log(WHERE[role]);
+  console.log(`Signs in at /signin and lands on ${ROLE_HOME[role]}.`);
   if (generated) showOnce(password);
 }
 

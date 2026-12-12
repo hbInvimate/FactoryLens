@@ -18,7 +18,14 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // The old scripted demo lived here.
-    return [{ source: "/monitor", destination: "/", permanent: false }];
+    return [
+      { source: "/monitor", destination: "/", permanent: false },
+      // One sign-in page for everyone: the department chooser and the old per-role sign-in pages are gone.
+      { source: "/departments", destination: "/signin", permanent: false },
+      { source: "/dashboard/signin", destination: "/signin", permanent: false },
+      { source: "/supervisor/signin", destination: "/signin", permanent: false },
+      { source: "/maintenance/signin", destination: "/signin", permanent: false },
+    ];
   },
 };
 

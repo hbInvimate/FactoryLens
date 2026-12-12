@@ -209,7 +209,7 @@ test("access: a Quality Technician gets the access message and 403; signed out g
 
   const eng = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const ep = await eng.newPage();
-  await signInAs(ep, "engineer", "/dashboard/signin");
+  await signInAs(ep, "engineer", "/signin");
   await expect(ep).toHaveURL(/\/dashboard$/);
   await ep.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "SOP history" }).click();
   await expect(ep.getByRole("heading", { name: "SOP history" })).toBeVisible();

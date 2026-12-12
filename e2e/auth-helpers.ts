@@ -27,7 +27,7 @@ export function testUser(who: Who) {
 }
 
 /** Fills in a sign-in page and submits. `password` overrides the right one. */
-export async function signInAs(page: Page, role: Who, path: "/signin" | "/dashboard/signin" | "/supervisor/signin" | "/maintenance/signin", password?: string) {
+export async function signInAs(page: Page, role: Who, path: "/signin", password?: string) {
   const u = testUser(role);
   if (new URL(page.url()).pathname !== path) await page.goto(path);
   await page.getByLabel("Email").fill(u.email);

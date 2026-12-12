@@ -1,4 +1,4 @@
-// Sign-in: two sign-in pages, roles enforced on the server, generic errors, the rate limit, sign out.
+// Sign-in: one sign-in page, each role lands on its own home, roles enforced on the server, generic errors, the rate limit, sign out.
 import { expect, test } from "@playwright/test";
 import { GENERIC_SIGN_IN_ERROR } from "../lib/auth/roles";
 import { signInAs, testUser } from "./auth-helpers";
@@ -8,12 +8,11 @@ import { startCheck } from "./helpers";
 test.use({ storageState: { cookies: [], origins: [] } });
 
 test("a Quality Technician signs in at /signin and starts a check from an assigned task", async ({ page }) => {
-  // Signed out, / opens the department chooser; Quality goes on to /signin.
+  // Signed out, / goes straight to the one sign-in page: email and password only, no role cards.
   await page.goto("/");
-  await expect(page).toHaveURL(/\/departments$/);
-  await page.getByRole("link", { name: "Open Quality →" }).click();
   await expect(page).toHaveURL(/\/signin$/);
-  await expect(page.getByText("Quality Technician", { exact: true })).toBeVisible();
+  await expect(page.locator("[data-testid^=mode-]")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   await signInAs(page, "technician", "/signin");
   await expect(page).toHaveURL(/localhost:\d+\/tasks$/);
   await expect(page.getByTestId("signed-in-user")).toContainText(testUser("technician").name);
@@ -25,7 +24,8 @@ test("a Quality Technician cannot open the dashboard", async ({ page, context })
   await expect(page).toHaveURL(/localhost:\d+\/tasks$/);
   await page.goto("/dashboard");
   await expect(page.getByRole("heading", { name: "This page is for Quality Engineers" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sign in as a Quality Engineer" })).toHaveAttribute("href", "/dashboard/signin");
+  await expect(page.getByTestId("own-home")).toHaveText("Go to the check app");
+  await expect(page.getByTestId("own-home")).toHaveAttribute("href", "/tasks");
   await expect(page.getByTestId("tile-sessions")).toHaveCount(0);
   // A session report is closed too.
   await page.goto("/dashboard/00000000-0000-4000-8000-000000000000");
@@ -34,11 +34,10 @@ test("a Quality Technician cannot open the dashboard", async ({ page, context })
   expect((await context.request.get("/api/sessions")).status()).toBe(200);
 });
 
-test("a Quality Engineer signs in at /dashboard/signin and sees the dashboard", async ({ page }) => {
+test("a Quality Engineer signs in at /signin and comes back to the dashboard", async ({ page }) => {
   await page.goto("/dashboard");
-  await expect(page).toHaveURL(/\/dashboard\/signin\?next=%2Fdashboard$/);
-  await expect(page.getByText("Quality Engineer", { exact: true })).toBeVisible();
-  await signInAs(page, "engineer", "/dashboard/signin");
+  await expect(page).toHaveURL(/\/signin\?next=%2Fdashboard$/);
+  await signInAs(page, "engineer", "/signin");
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await expect(page.getByTestId("signed-in-user")).toContainText(testUser("engineer").name);
@@ -46,11 +45,12 @@ test("a Quality Engineer signs in at /dashboard/signin and sees the dashboard", 
 });
 
 test("a Quality Engineer cannot start a check, on the page or through the API", async ({ page, context }) => {
-  await signInAs(page, "engineer", "/dashboard/signin");
+  await signInAs(page, "engineer", "/signin");
   await expect(page).toHaveURL(/\/dashboard$/);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "This page is for Quality Technicians" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sign in as a Quality Technician" })).toHaveAttribute("href", "/signin");
+  await expect(page.getByTestId("own-home")).toHaveText("Go to the dashboard");
+  await expect(page.getByTestId("own-home")).toHaveAttribute("href", "/dashboard");
   await expect(page.getByRole("button", { name: "Start the check" })).toHaveCount(0);
   await page.goto("/sessions");
   await expect(page.getByRole("heading", { name: "This page is for Quality Technicians" })).toBeVisible();
@@ -60,19 +60,44 @@ test("a Quality Engineer cannot start a check, on the page or through the API", 
   expect((await context.request.get("/api/sessions")).status()).toBe(403);
 });
 
-test("each sign-in page accepts its own role and the admin only", async ({ page }) => {
-  await signInAs(page, "admin", "/dashboard/signin");
-  await expect(page).toHaveURL(/\/dashboard$/);
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page).toHaveURL(/\/dashboard\/signin$/);
-  // A Quality Technician on the Quality Engineer page: the same message as a wrong password.
-  await signInAs(page, "technician", "/dashboard/signin");
-  await expect(page.getByTestId("signin-error")).toHaveText(GENERIC_SIGN_IN_ERROR);
-  await expect(page).toHaveURL(/\/dashboard\/signin/);
+test("each role lands on its own home after sign-in", async ({ page }) => {
+  const HOME = [
+    ["technician", /localhost:\d+\/tasks$/],
+    ["supervisor", /localhost:\d+\/supervisor$/],
+    ["engineer", /localhost:\d+\/dashboard$/],
+    ["admin", /localhost:\d+\/tasks$/],
+    ["maint_technician", /localhost:\d+\/maintenance$/],
+    ["maint_supervisor", /localhost:\d+\/maintenance\/supervisor$/],
+    ["reliability_engineer", /localhost:\d+\/maintenance\/reliability$/],
+  ] as const;
+  for (const [who, home] of HOME) {
+    await signInAs(page, who, "/signin");
+    await expect(page).toHaveURL(home);
+    await page.context().clearCookies();
+  }
+});
+
+test("?next= is followed only to the person's own pages", async ({ page }) => {
+  // A Quality Technician sent to the dashboard after sign-in goes to their own home instead.
+  await page.goto("/signin?next=%2Fdashboard");
+  await signInAs(page, "technician", "/signin");
+  await expect(page).toHaveURL(/localhost:\d+\/tasks$/);
+  await page.context().clearCookies();
+  // Off-site: home.
+  await page.goto("/signin?next=%2F%2Fexample.com");
+  await signInAs(page, "engineer", "/signin");
+  await expect(page).toHaveURL(/localhost:\d+\/dashboard$/);
+});
+
+test("the department chooser and the old sign-in pages go to /signin", async ({ page }) => {
+  for (const old of ["/departments", "/dashboard/signin", "/supervisor/signin", "/maintenance/signin"]) {
+    await page.goto(old);
+    await expect(page).toHaveURL(/localhost:\d+\/signin$/);
+  }
 });
 
 test("a wrong password or an unknown email gives the same generic message", async ({ page }) => {
-  await signInAs(page, "engineer", "/dashboard/signin", "not-the-password");
+  await signInAs(page, "engineer", "/signin", "not-the-password");
   await expect(page.getByTestId("signin-error")).toHaveText(GENERIC_SIGN_IN_ERROR);
   await page.getByLabel("Email").fill("nobody@test.local");
   await page.getByLabel("Password").fill("whatever-password");

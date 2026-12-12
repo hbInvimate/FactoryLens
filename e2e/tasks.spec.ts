@@ -150,7 +150,7 @@ test("a Quality Technician sees only their own tasks and cannot start another's;
 
   const eng = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const ep = await eng.newPage();
-  await signInAs(ep, "engineer", "/dashboard/signin");
+  await signInAs(ep, "engineer", "/signin");
   await expect(ep).toHaveURL(/\/dashboard$/);
   await ep.goto("/tasks");
   await expect(ep.getByTestId("wrong-area")).toHaveText("This page is for Quality Technicians");

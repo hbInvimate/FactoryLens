@@ -6,7 +6,7 @@ import { signInAs } from "./auth-helpers";
 test.use({ storageState: { cookies: [], origins: [] } });
 
 async function asTechnician(page: Page, who: "maint_technician" | "maint_technician2" = "maint_technician") {
-  await signInAs(page, who, "/maintenance/signin");
+  await signInAs(page, who, "/signin");
   await expect(page).toHaveURL(/\/maintenance$/);
 }
 

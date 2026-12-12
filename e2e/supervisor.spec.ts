@@ -1,17 +1,15 @@
-// Supervisor mode: the sign-in mode cards, the four Supervisor pages, Watch opening a session read-only, and Analytics from real rows.
+// Supervisor mode: the one sign-in page, the four Supervisor pages, Watch opening a session read-only, and Analytics from real rows.
 import { expect, test, type Page } from "@playwright/test";
 import { signInAs } from "./auth-helpers";
 import { decideHold, doSteps, lodge, recordValues, startAt, startCheck, tap, unique, waitSaved } from "./helpers";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 
-test("sign-in shows the 3 mode cards; the picked mode names the button", async ({ page }) => {
+test("sign-in has no role cards: email, password and one Sign in button", async ({ page }) => {
   await page.goto("/signin");
-  for (const m of ["technician", "supervisor", "engineer"]) await expect(page.getByTestId(`mode-${m}`)).toBeVisible();
-  await expect(page.getByRole("radio", { name: /Quality Technician/ })).toBeChecked();
-  await expect(page.getByRole("button", { name: "Sign in as Quality Technician" })).toBeVisible();
-  await page.getByTestId("mode-supervisor").click();
-  await expect(page.getByRole("button", { name: "Sign in as Supervisor" })).toBeVisible();
+  await expect(page.locator("[data-testid^=mode-]")).toHaveCount(0);
+  await expect(page.getByRole("radio")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
   await expect(page.getByTestId("signin-ticks").locator("li")).toHaveCount(3);
 });
 
@@ -28,8 +26,6 @@ test("a Supervisor watches a check read-only from Home, Tasks, Team and Analytic
 
   const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const page = await ctx.newPage();
-  await page.goto("/signin");
-  await page.getByTestId("mode-supervisor").click();
   await signInAs(page, "supervisor", "/signin");
   await expect(page).toHaveURL(/\/supervisor$/);
   await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
@@ -150,8 +146,6 @@ test("Analytics shows real deviations and discrepancies; each row opens Tasks fi
 
   const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const page = await ctx.newPage();
-  await page.goto("/signin");
-  await page.getByTestId("mode-supervisor").click();
   await signInAs(page, "supervisor", "/signin");
   await expect(page).toHaveURL(/\/supervisor$/);
   await page.goto(`/supervisor/analytics?weeks=8&station=${encodeURIComponent(station)}`);
