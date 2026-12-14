@@ -1,6 +1,7 @@
 // /maintenance/tpm: the Maintenance Technician's TPM page (screens 01 and 02 in docs/maintenance/tpm/screens).
 // Left: every closed ticket, newest first, scrolling inside its box. Right: their open tickets, newest on top.
 // On a wide screen the page is one screen tall.
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Gate } from "@/components/auth/Gate";
@@ -67,7 +68,9 @@ function OpenCard({ r, newest }: { r: TpmOpen; newest: boolean }) {
           </Chip>
         </span>
       </div>
-      <b className="text-[17px] leading-snug break-words">{r.machine}</b>
+      <Link href={`/maintenance/tpm/${r.id}`} className="text-[17px] leading-snug font-bold break-words hover:underline" data-testid="open-ticket-link">
+        {r.machine}
+      </Link>
       <span className="text-[14px] text-ink-2">{r.when}</span>
       <span className="text-[14px] text-ink-2">{r.detail}</span>
       {newest && (

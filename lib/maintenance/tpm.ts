@@ -44,7 +44,8 @@ export interface TpmPage {
 /** How many closed tickets the page lists; the count shows them all. */
 const CLOSED_LIMIT = 120;
 
-function dayWord(at: Date, now: number): string {
+/** "Today 06:02", "Yesterday 22:05" or "13 Dec, 22:00". */
+export function dayWord(at: Date, now = Date.now()): string {
   const d = plantDay(at);
   if (d === plantDay(now)) return `Today ${fmtTime(at.getTime())}`;
   if (d === plantDay(now - 86_400_000)) return `Yesterday ${fmtTime(at.getTime())}`;

@@ -126,12 +126,12 @@ test("TPM: closed tickets on the left, the technician's open tickets on the righ
   await expect(open.nth(3)).toContainText("paused at step 3");
   await expect(open.getByTestId("open-ticket-button")).toHaveCount(1);
 
-  await expect(page.getByTestId("closed-count")).toHaveText("60 closed · scroll for more");
-  const closed = page.getByTestId("closed-ticket");
-  await expect(closed.first().getByTestId("ticket-no")).toHaveText("TPM-1180");
-  await expect(closed.first()).toContainText("No abnormalities");
-  await expect(closed.nth(2)).toContainText("1 tag · loose guard bolt");
-  await expect(closed.nth(5)).toContainText("2 tags · filter + lube line");
+  // 60 demo tickets closed (one more when the whole-ticket test below has closed TPM-1185).
+  await expect(page.getByTestId("closed-count")).toHaveText(/^6[01] closed · scroll for more$/);
+  const closed = (no: number) => page.locator(`[data-testid=closed-ticket][data-ticket="tpm-demo-${no}"]`);
+  await expect(closed(1180)).toContainText("No abnormalities");
+  await expect(closed(1178)).toContainText("1 tag · loose guard bolt");
+  await expect(closed(1175)).toContainText("2 tags · filter + lube line");
   // The closed list scrolls inside its box; the page is one screen tall.
   const list = page.getByTestId("closed-list");
   expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
@@ -140,11 +140,133 @@ test("TPM: closed tickets on the left, the technician's open tickets on the righ
 });
 
 test("TPM with no open tickets: the empty state, and no TPM badge", async ({ page }) => {
-  await signInAs(page, "maint_technician2", "/signin");
-  await expect(page).toHaveURL(/\/maintenance$/);
+  // The admin has no TPM tickets of their own.
+  await signInAs(page, "admin", "/signin");
+  await expect(page).toHaveURL(/\/tasks$/);
   await page.goto("/maintenance/tpm");
   await expect(page.getByTestId("no-open-tickets")).toContainText("No open TPM tickets.");
   await expect(page.getByTestId("open-count")).toHaveText("0 open");
   await expect(page.getByTestId("badge-tpm")).toHaveCount(0);
   await expect(page.getByTestId("closed-ticket").first()).toBeVisible();
+});
+
+/** A 1 × 1 PNG, as a photo from the camera. */
+const PHOTO = { name: "hose.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64") };
+
+test("a whole TPM ticket: the PDF checks, SAFETY stops, a leak with photo and tag, a repair ticket, pause, close", async ({ page }) => {
+  await signInAs(page, "maint_technician2", "/signin");
+  await expect(page).toHaveURL(/\/maintenance$/);
+  await page.goto("/maintenance/tpm");
+  await page.getByTestId("open-ticket-button").click();
+  await expect(page).toHaveURL(/\/maintenance\/tpm\/tpm-demo-1185$/);
+  await expect(page.getByRole("heading", { name: "Hydraulic press HU-2 (Cold press 2) · Daily TPM" })).toBeVisible();
+  await expect(page.getByTestId("ticket-sub")).toHaveText("Press shop · 7 steps · 4 lock-out points · guide TPM-HU-2 rev B");
+  await expect(page.getByTestId("tpm-status")).toHaveText("Not started");
+  await expect(page.getByTestId("glasses")).toContainText("Glasses not connected");
+
+  const q = (id: string) => page.getByTestId(`question-${id}`);
+  const pick = (id: string, answer: string) => q(id).getByRole("button", { name: answer, exact: true }).click();
+  const read = async (id: string, value: string) => {
+    await q(id).getByRole("textbox").fill(value);
+    await q(id).getByRole("textbox").press("Enter");
+  };
+  const next = page.getByTestId("next-step");
+  const at = (n: number) => expect(page.getByTestId("step-of")).toHaveText(`Step ${n} of 7 · click any step to open it`);
+
+  // Step 1: 5 checks from the PDF, 4 marked SAFETY. A SAFETY "No" stops the step.
+  await at(1);
+  await expect(page.getByTestId("step-card").locator("li[data-testid^=question-]")).toHaveCount(5);
+  await expect(page.getByTestId("step-card").getByTestId("safety")).toHaveCount(4);
+  await expect(next).toBeDisabled();
+  await expect(next).toHaveText("Finish the checklist to continue");
+  await pick("1.1", "No");
+  await expect(q("1.1").getByTestId("safety-stop")).toBeVisible();
+  await expect(page.getByTestId("tpm-status")).toHaveText("In progress");
+  for (const id of ["1.1", "1.2", "1.3", "1.4", "1.5"]) await pick(id, "Yes");
+  await expect(page.getByTestId("checklist-count")).toHaveText("5 of 5");
+  await next.click();
+
+  // Step 2: lock-out; the accumulator must read 0 bar.
+  await at(2);
+  for (const id of ["2.1", "2.2", "2.4", "2.5"]) await pick(id, "Yes");
+  await read("2.3", "5");
+  await expect(q("2.3").getByTestId("safety-stop")).toBeVisible();
+  await expect(next).toBeDisabled();
+  await read("2.3", "0");
+  await expect(next).toHaveText("Next step →");
+  await next.click();
+
+  // Step 3: a leak asks for a photo and adds a tag.
+  await at(3);
+  await pick("3.1", "Done");
+  await pick("3.2", "Done");
+  await pick("3.3", "Leak found");
+  await pick("3.4", "Yes");
+  await pick("3.5", "No");
+  const editor = page.getByTestId("tag-editor-3.3");
+  await expect(editor).toContainText("A photo is needed for this finding.");
+  await expect(next).toBeDisabled();
+  await editor.getByLabel("What was found and where").fill("Oil weeping at hose H-7");
+  await editor.getByLabel("What was found and where").blur();
+  await editor.getByTestId("tag-photo-input").setInputFiles(PHOTO);
+  await expect(editor.getByTestId("tag-photo")).toHaveCount(1);
+  await expect(next).toBeEnabled();
+  await next.click();
+  await at(4);
+
+  // Pause, leave, come back: the ticket continues where it stopped, with the answers kept.
+  await page.getByRole("button", { name: "Pause" }).click();
+  await expect(page.getByTestId("paused")).toContainText("Paused at step 4");
+  await page.reload();
+  await expect(page.getByTestId("paused")).toBeVisible();
+  await at(4);
+  await expect(page.getByTestId("tracker-step-3")).toHaveAttribute("data-done", "true");
+  await page.getByTestId("paused").getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByTestId("tpm-status")).toHaveText("In progress");
+
+  // Step 4: hydraulic checks; tank temperature limit 20–55 °C.
+  await pick("4.1", "Between min and max");
+  await pick("4.2", "Clear amber");
+  await pick("4.3", "Green");
+  await read("4.4", "31");
+  await expect(q("4.4")).toContainText("limit 20–55 °C");
+  await pick("4.5", "Yes");
+  await next.click();
+
+  await at(5);
+  await pick("5.1", "Done");
+  await pick("5.2", "OK");
+  await pick("5.3", "Yes");
+  await pick("5.4", "Done");
+  await next.click();
+
+  await at(6);
+  await pick("6.1", "Yes");
+  await pick("6.2", "Yes");
+  await read("6.3", "180");
+  for (const id of ["6.4", "6.5", "6.6"]) await pick(id, "Pass");
+  await pick("6.7", "No");
+  await next.click();
+
+  // Step 7: the tag, a repair ticket for it, then close. No signature.
+  await at(7);
+  await expect(page.getByTestId("tag-1")).toContainText("Tag 1 · Red · Oil weeping at hose H-7");
+  await expect(page.getByTestId("tag-1")).toContainText("Found in step 3 · 1 photo");
+  for (const id of ["7.1", "7.2", "7.3", "7.4"]) await pick(id, "Yes");
+  const close = page.getByTestId("close-ticket");
+  await expect(close).toHaveText("Create a repair ticket for each red tag");
+  await page.getByTestId("create-repair-1").click();
+  await expect(page.getByTestId("repair-no-1")).toHaveText(/^BR-\d{4}$/);
+  const br = (await page.getByTestId("repair-no-1").textContent())!;
+  await expect(close).toHaveText("Close ticket ✓");
+  await close.click();
+  await expect(page.getByTestId("tpm-status")).toHaveText("Closed");
+  await expect(page.getByTestId("ticket-closed")).toBeVisible();
+
+  // The repair ticket is in their Breakdown queue.
+  await page.goto("/maintenance");
+  const ticket = page.getByTestId("ticket").filter({ hasText: br });
+  await expect(ticket.getByTestId("ticket-machine")).toHaveText("HU-2");
+  await expect(ticket.getByTestId("ticket-fault")).toHaveText("TPM · TPM tag");
+  await expect(ticket.getByTestId("repair-status")).toHaveText("Not started");
 });

@@ -48,7 +48,7 @@ function memoryDemo(db: AnyDb): Promise<void> {
     const [u, u2] = await Promise.all([findUser(db, MEMORY_DEMO_EMAIL), findUser(db, MEMORY_DEMO_EMAIL_2)]);
     if (u) {
       await seedMaintenanceDemo(db, { id: u.id, name: u.name }, Date.now(), u2 ? { id: u2.id, name: u2.name } : undefined);
-      await seedTpmDemo(db, { id: u.id, name: u.name });
+      await seedTpmDemo(db, { id: u.id, name: u.name }, Date.now(), u2 ? { id: u2.id, name: u2.name } : undefined);
     }
   })();
   g.__flMaintDemo.catch(() => delete g.__flMaintDemo);
@@ -322,7 +322,7 @@ export async function maintTechHome(user: CurrentUser, now = Date.now()): Promis
         return {
           id: r.id,
           workOrder: r.workOrder,
-          machine: [a?.shortName ?? r.assetId, a?.unit].filter(Boolean).join(" · "),
+          machine: [...new Set([a?.shortName ?? r.assetId, a?.unit].filter(Boolean))].join(" · "),
           fault: f ? `${f.code} · ${f.shortLabel}` : r.faultCode,
           priority: PRIORITIES[rank(r.priority)],
           andonAt: r.andonAt.getTime(),

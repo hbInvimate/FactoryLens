@@ -44,30 +44,106 @@ const checklistFor = (asset: AssetId) =>
   asset.startsWith("hu") ? "tpm-hu" : asset.startsWith("mp") || asset.startsWith("tp") ? "tpm-press" : asset.startsWith("wc") ? "tpm-weld" : asset.startsWith("lc") ? "tpm-laser" : "tpm-assembly";
 const stepCount = (checklistId: string) => CHECKLISTS.find((c) => c.id === checklistId)!.steps.length;
 
-/** Tags found on closed tickets, cycled through: none, or one or two with a colour. */
-const TAGS: { colour: "red" | "yellow"; text: string; step: number }[][] = [
-  [],
-  [],
-  [{ colour: "yellow", text: "loose guard bolt", step: 3 }],
-  [],
-  [{ colour: "red", text: "light curtain fault", step: 6 }],
-  [{ colour: "yellow", text: "filter", step: 4 }, { colour: "yellow", text: "lube line", step: 5 }],
-  [],
-  [{ colour: "yellow", text: "coolant low", step: 4 }],
-  [{ colour: "yellow", text: "lens dirty", step: 3 }],
-  [{ colour: "yellow", text: "oil weep at hose", step: 3 }],
-  [],
-  [],
+type Q = Omit<typeof t.mntTpmChecklistQuestions.$inferInsert, "checklistId" | "step" | "n">;
+const yesNo = (label: string, shortLabel: string, o: Partial<Q> = {}): Q => ({ label, shortLabel, kind: "yes_no", options: ["Yes", "No"], ...o });
+const done = (label: string, shortLabel: string, o: Partial<Q> = {}): Q => ({ label, shortLabel, kind: "done", options: ["Done"], ...o });
+const choice = (label: string, shortLabel: string, options: string[], o: Partial<Q> = {}): Q => ({ label, shortLabel, kind: "choice", options, ...o });
+const reading = (label: string, shortLabel: string, unit: string, min: number, max: number, o: Partial<Q> = {}): Q => ({ label, shortLabel, kind: "number", unit, min, max, ...o });
+const SAFETY = { safety: true };
+
+/**
+ * The Daily TPM checklist for the hydraulic stamping press HU-2, guide TPM-HU-2 rev B: exactly the PDF checklist
+ * (TPM_Checklist_Hydraulic_Press_HU-2.pdf). `abnormal`: the answers that ask for a photo and add a tag.
+ */
+const HU_STEPS: { phase: string; title: string; intro: string; questions: Q[] }[] = [
+  {
+    phase: "Prepare & safety",
+    title: "Prepare the press and the area",
+    intro: "Check the area before touching the press.",
+    questions: [
+      yesNo("PPE on: safety glasses, gloves, safety shoes", "PPE", SAFETY),
+      yesNo("Press operator and shift lead told TPM is starting", "Operator told"),
+      yesNo("Die area clear, no parts left in the die", "Die area clear", SAFETY),
+      yesNo("Ram stopped at top dead centre", "Ram at TDC", SAFETY),
+      yesNo("Ram safety blocks fitted under the slide", "Safety blocks", { ...SAFETY, hint: "Stops the ram from coming down while you work" }),
+    ],
+  },
+  {
+    phase: "Lock-out",
+    title: "Lock out all energy",
+    intro: "4 lock-out points. Every point confirmed before cleaning.",
+    questions: [
+      yesNo("Main electrical isolator off · lock + tag fitted", "Electrical", { ...SAFETY, hint: "Point 1 · cabinet E1" }),
+      yesNo("Hydraulic pump motor isolated · lock + tag", "Pump", { ...SAFETY, hint: "Point 2" }),
+      reading("Accumulator pressure bled down", "Accumulator 0 bar", "bar", 0, 0, { ...SAFETY, hint: "Point 3 · must read 0 bar" }),
+      yesNo("Pneumatic supply valve closed · lock + tag", "Air", { ...SAFETY, hint: "Point 4 · cushion air" }),
+      yesNo("Try-start done: press does not move", "Try-start", SAFETY),
+    ],
+  },
+  {
+    phase: "Clean & inspect",
+    title: "Clean and inspect while cleaning",
+    intro: "Look for leaks, cracks and loose parts. Photo every finding.",
+    questions: [
+      done("Bolster and die area cleaned", "Bolster", { hint: "Remove slugs and scrap" }),
+      done("Slide guides / gibs cleaned", "Guides"),
+      choice("Hydraulic hoses: any leak or weeping?", "Hoses", ["No leak", "Leak found"], { hint: "If leak: photo + abnormality tag", abnormal: ["Leak found"] }),
+      yesNo("Bolts on die clamps tight", "Clamp bolts"),
+      yesNo("Any cracks on bolster or slide?", "Cracks", { hint: "If yes: photo + tag", abnormal: ["Yes"] }),
+    ],
+  },
+  {
+    phase: "Hydraulic checks",
+    title: "Hydraulic checks (machine off)",
+    intro: "Read the gauges and sight glass while locked out.",
+    questions: [
+      choice("Oil level in sight glass", "Oil level", ["Between min and max", "Low"]),
+      choice("Oil colour", "Oil colour", ["Clear amber", "Milky", "Dark"]),
+      choice("Return filter indicator", "Filter", ["Green", "Red"]),
+      reading("Oil tank temperature", "Tank temp", "°C", 20, 55, { hint: "Limit 20–55 °C" }),
+      yesNo("Cooler fins clean", "Cooler"),
+    ],
+  },
+  {
+    phase: "Lubricate",
+    title: "Lubricate",
+    intro: "Follow the lube chart. Use the grease named on each point.",
+    questions: [
+      done("Slide guide points (8) greased", "Slide guides", { hint: "Grease type on the chart" }),
+      choice("Central lube reservoir level", "Reservoir", ["OK", "Topped up", "Empty"]),
+      yesNo("Lube lines: none broken or blocked", "Lube lines"),
+      done("Excess grease wiped off", "Wiped"),
+    ],
+  },
+  {
+    phase: "Restart & run checks",
+    title: "Remove lock-out and run checks",
+    intro: "Remove locks in reverse order, remove blocks, run with no part.",
+    questions: [
+      yesNo("Safety blocks removed, area clear of people", "Blocks removed", SAFETY),
+      yesNo("All locks and tags removed by the person who fitted them", "Locks removed", SAFETY),
+      reading("System pressure at idle", "Pressure", "bar", 170, 190, { hint: "Range 170–190 bar" }),
+      choice("E-stop test: press stops", "E-stop", ["Pass", "Fail"], SAFETY),
+      choice("Light curtain test: press stops", "Light curtain", ["Pass", "Fail"], SAFETY),
+      choice("Two-hand control test", "Two-hand", ["Pass", "Fail"], SAFETY),
+      yesNo("Unusual noise or vibration?", "Noise"),
+    ],
+  },
+  {
+    phase: "Tags & close",
+    title: "Tags and close",
+    intro: "Red tag = maintenance repair needed.",
+    questions: [
+      yesNo("All abnormality tags written in the table below", "Tags written"),
+      yesNo("Repair ticket created for each red tag", "Repair tickets", { hint: "Ticket no. shown on each tag" }),
+      yesNo("Press safe to run until repair?", "Safe to run", { ...SAFETY, hint: "If No: stop the press and tell the shift lead" }),
+      yesNo("Press handed back to operator", "Handed back"),
+    ],
+  },
 ];
 
-const MACHINES: AssetId[] = ["mp-3", "as-1", "wc-4", "mp-5", "as-2", "hu-1", "tp-1", "as-4", "hu-2", "lc-1", "as-6", "hu-3", "lc-2", "wc-2", "mp-3", "as-1", "wc-4", "mp-5"];
-const PEOPLE = ["A. Kumar", "R. Okafor", "S. Haddad", "J. Silva", "L. Chen", "P. Ramos", "M. Novak", "D. Weber"];
-const area = (id: AssetId) => ASSETS.find((a) => a.id === id)!.area;
-
-export async function seedTpmDemo(db: AnyDb, tech: { id: string; name: string }, now = Date.now()): Promise<{ added: number; skipped: boolean }> {
-  const [has] = await db.select({ id: t.mntTpmTickets.id }).from(t.mntTpmTickets).where(eq(t.mntTpmTickets.isSample, true)).limit(1);
-  if (has) return { added: 0, skipped: true };
-
+/** The checklists, their steps and (for HU-2) their questions. Reference data: safe to run twice. */
+export async function ensureTpmChecklists(db: AnyDb): Promise<void> {
   await db.insert(t.mntAssets).values(ASSETS.map((a) => ({ ...a }))).onConflictDoNothing();
   await db
     .insert(t.mntTpmChecklists)
@@ -77,10 +153,45 @@ export async function seedTpmDemo(db: AnyDb, tech: { id: string; name: string },
     .insert(t.mntTpmChecklistSteps)
     .values(
       CHECKLISTS.flatMap((c) =>
-        c.steps.map((s, i) => ({ checklistId: c.id, n: i + 1, phase: STEPS[s], title: STEPS[s], kind: s === 1 ? "lockout" : "questions", points: s === 1 ? LOCKOUT : [] })),
+        c.steps.map((s, i) => {
+          const hu = c.id === "tpm-hu" ? HU_STEPS[s] : null;
+          return { checklistId: c.id, n: i + 1, phase: STEPS[s], title: hu?.title ?? STEPS[s], intro: hu?.intro ?? "", kind: s === 1 ? "lockout" : "questions", points: s === 1 ? LOCKOUT : [] };
+        }),
       ),
     )
     .onConflictDoNothing();
+  await db
+    .insert(t.mntTpmChecklistQuestions)
+    .values(HU_STEPS.flatMap((st, i) => st.questions.map((q, j) => ({ ...q, checklistId: "tpm-hu", step: i + 1, n: j + 1 }))))
+    .onConflictDoNothing();
+}
+
+/** Tags found on closed tickets, cycled through: none, or one or two. Red = repair by maintenance, white = fixed in TPM. */
+const TAGS: { colour: "red" | "white"; text: string; step: number }[][] = [
+  [],
+  [],
+  [{ colour: "white", text: "loose guard bolt", step: 3 }],
+  [],
+  [{ colour: "red", text: "light curtain fault", step: 6 }],
+  [{ colour: "white", text: "filter", step: 4 }, { colour: "white", text: "lube line", step: 5 }],
+  [],
+  [{ colour: "white", text: "coolant low", step: 4 }],
+  [{ colour: "white", text: "lens dirty", step: 3 }],
+  [{ colour: "white", text: "oil weep at hose", step: 3 }],
+  [],
+  [],
+];
+
+const MACHINES: AssetId[] = ["mp-3", "as-1", "wc-4", "mp-5", "as-2", "hu-1", "tp-1", "as-4", "hu-2", "lc-1", "as-6", "hu-3", "lc-2", "wc-2", "mp-3", "as-1", "wc-4", "mp-5"];
+const PEOPLE = ["A. Kumar", "R. Okafor", "S. Haddad", "J. Silva", "L. Chen", "P. Ramos", "M. Novak", "D. Weber"];
+const area = (id: AssetId) => ASSETS.find((a) => a.id === id)!.area;
+
+/** `second`: another Maintenance Technician, who gets one open HU-2 ticket (TPM-1185). */
+export async function seedTpmDemo(db: AnyDb, tech: { id: string; name: string }, now = Date.now(), second?: { id: string; name: string }): Promise<{ added: number; skipped: boolean }> {
+  const [has] = await db.select({ id: t.mntTpmTickets.id }).from(t.mntTpmTickets).where(eq(t.mntTpmTickets.isSample, true)).limit(1);
+  if (has) return { added: 0, skipped: true };
+
+  await ensureTpmChecklists(db);
 
   type Ticket = typeof t.mntTpmTickets.$inferInsert;
   type Tag = typeof t.mntTpmTags.$inferInsert;
@@ -123,7 +234,8 @@ export async function seedTpmDemo(db: AnyDb, tech: { id: string; name: string },
   }
 
   // 4 open tickets for this technician: three from this shift's start, one paused at step 3 since last night.
-  const open: { no: number; asset: AssetId; ago: number; paused?: boolean }[] = [
+  const open: { no: number; asset: AssetId; ago: number; paused?: boolean; who?: { id: string; name: string } }[] = [
+    ...(second ? [{ no: 1185, asset: "hu-2" as const, ago: 9 * MIN, who: second }] : []),
     { no: 1184, asset: "hu-2", ago: 10 * MIN },
     { no: 1183, asset: "lc-1", ago: 12 * MIN },
     { no: 1182, asset: "as-4", ago: 12 * MIN + 30_000 },
@@ -139,8 +251,8 @@ export async function seedTpmDemo(db: AnyDb, tech: { id: string; name: string },
       area: area(o.asset),
       shift: shiftOf(created),
       checklistId,
-      userId: tech.id,
-      technicianName: tech.name,
+      userId: (o.who ?? tech).id,
+      technicianName: (o.who ?? tech).name,
       status: o.paused ? "paused" : "not_started",
       currentStep: o.paused ? 3 : 1,
       stepsDone: o.paused ? 2 : 0,
