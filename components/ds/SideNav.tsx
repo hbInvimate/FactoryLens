@@ -3,7 +3,8 @@
 // Two sets: the Quality Engineer's (/dashboard) and the Maintenance Engineer's (/maintenance/engineer).
 import { usePathname } from "next/navigation";
 import { NavItem } from ".";
-import { IconChart, IconHistory, IconPlay, IconTarget } from "./icons";
+import { ENGINEER_BASE, MAINT_TYPES, typeHref } from "@/lib/maintenance/engineer";
+import { IconAlert, IconChart, IconChecklist, IconClock, IconHistory, IconHome, IconPlay, IconTarget, IconWrench } from "./icons";
 
 const under = (p: string, base: string) => p === base || p.startsWith(`${base}/`);
 
@@ -15,8 +16,12 @@ const QUALITY = [
   { href: "/dashboard/measurements", label: "Measurements", icon: <IconTarget />, match: (p: string) => under(p, "/dashboard/measurements") },
 ];
 
-/** The Maintenance Engineer's pages: only the dashboard is built. */
-const MAINT_ENGINEER = [{ href: "/maintenance/engineer", label: "Dashboard", icon: <IconChart />, match: (p: string) => under(p, "/maintenance/engineer") }];
+/** The Maintenance Engineer's pages: the Overview, then one page per maintenance type (lib/maintenance/engineer.ts). */
+const TYPE_ICON = { breakdown: <IconWrench />, tpm: <IconChecklist />, predictive: <IconAlert />, preventive: <IconClock /> } as const;
+const MAINT_ENGINEER = [
+  { href: ENGINEER_BASE, label: "Overview", icon: <IconHome />, match: (p: string) => p === ENGINEER_BASE },
+  ...MAINT_TYPES.map((t) => ({ href: typeHref(t.slug), label: t.title, icon: TYPE_ICON[t.slug], match: (p: string) => under(p, typeHref(t.slug)) })),
+];
 
 export type NavSet = "quality" | "maint_engineer";
 const NAVS = { quality: QUALITY, maint_engineer: MAINT_ENGINEER } as const;

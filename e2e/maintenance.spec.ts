@@ -19,11 +19,29 @@ test("each Maintenance role signs in to its own home", async ({ page, context })
   await expect(page.getByTestId("reliability-placeholder")).toBeVisible();
 });
 
-test("the Maintenance Engineer lands on their dashboard: screens only, every number shows —", async ({ page, context }) => {
+test("the Maintenance Engineer lands on the Overview; each side panel item opens its own page, every number shows —", async ({ page, context }) => {
   await signInAs(page, "maint_engineer", "/signin");
   await expect(page).toHaveURL(/localhost:\d+\/maintenance\/engineer$/);
-  await expect(page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
-  for (const k of ["tile-repairs", "tile-mttr", "tile-mtbf", "tile-downtime"]) await expect(page.getByTestId(k)).toHaveText("—");
+  await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
+  await expect(page.getByTestId("empty-note")).toHaveText("Empty screen - numbers fill in once jobs are logged. No demo data.");
+  for (const t of ["breakdown", "tpm", "predictive", "preventive"]) await expect(page.getByTestId(`card-${t}`).getByTestId("tile-value")).toHaveText(Array(6).fill("—"));
+  await expect(page.getByTestId("card-breakdown")).toContainText("Top failing machine");
+  // Each side panel item opens its own page: the same six tiles and No jobs yet.
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("link")).toHaveText(["Overview", "Breakdown repair", "Total productive maintenance (TPM)", "Predictive maintenance", "Preventive maintenance"]);
+  for (const [label, slug, tile] of [
+    ["Breakdown repair", "breakdown", "MTTR"],
+    ["Total productive maintenance (TPM)", "tpm", "OEE"],
+    ["Predictive maintenance", "predictive", "False alarms"],
+    ["Preventive maintenance", "preventive", "Parts waiting"],
+  ] as const) {
+    await nav.getByRole("link", { name: label }).click();
+    await expect(page).toHaveURL(new RegExp(`/maintenance/engineer/${slug}$`));
+    await expect(page.getByRole("heading", { name: label, exact: true })).toBeVisible();
+    await expect(page.getByTestId(`tiles-${slug}`).filter({ visible: true }).getByTestId("tile-value")).toHaveText(Array(6).fill("—"));
+    await expect(page.getByTestId(`tiles-${slug}`).filter({ visible: true })).toContainText(tile);
+    await expect(page.getByTestId("no-jobs").filter({ visible: true })).toContainText("No jobs yet");
+  }
   await expect(page.getByTestId("signed-in-user").filter({ visible: true })).toContainText("Maintenance Engineer");
   // Same gate as the other roles: not the Reliability Engineer's or the Quality Engineer's pages.
   await page.goto("/maintenance/reliability");
