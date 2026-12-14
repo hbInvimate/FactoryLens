@@ -28,13 +28,15 @@ export type SoonSlug = keyof typeof SOON;
 
 export const isSoonSlug = (s: string): s is SoonSlug => Object.hasOwn(SOON, s);
 
-/** The cost centers, in sidebar order. Breakdown repair and Preventive maintenance sit under Internal labour & overtime. */
+/**
+ * The cost centers in the sidebar: only Internal labour & overtime, with Breakdown repair and Preventive maintenance
+ * under it. Spare parts, contractors and software/sensors are no longer linked; their Coming soon pages stay.
+ */
 export const LABOUR_CHILDREN = [
   { key: "breakdown", label: "Breakdown repair" },
   { key: "preventive-maintenance", label: "Preventive maintenance" },
 ] as const;
 
-export const OTHER_COST_CENTERS = ["spare-parts", "contractors", "software-sensors"] as const satisfies readonly SoonSlug[];
 
 /** Each role's own pages, under the "Breakdown repair" heading. `soon` pages open the Coming soon page. */
 export const ROLE_NAV: Record<MaintArea, { key: string; label: string; href: (base: string) => string }[]> = {

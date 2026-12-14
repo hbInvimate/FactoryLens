@@ -6,7 +6,7 @@ import { SignedInUser } from "@/components/auth/SignedInUser";
 import { NavItem } from "@/components/ds";
 import { MenuDrawer } from "@/components/tasks/MenuDrawer";
 import { Brand } from "@/components/tasks/TechShell";
-import { LABOUR_CHILDREN, MAINT_BASE, OTHER_COST_CENTERS, ROLE_NAV, SOON, type MaintArea, type MaintCurrent } from "@/lib/maintenance/nav";
+import { LABOUR_CHILDREN, MAINT_BASE, ROLE_NAV, type MaintArea, type MaintCurrent } from "@/lib/maintenance/nav";
 
 function Heading({ children }: { children: string }) {
   return <p className="px-4 pt-2 text-[12px] font-semibold tracking-[0.12em] text-subtle uppercase">{children}</p>;
@@ -33,11 +33,6 @@ function Items({ area, current, extra }: { area: MaintArea; current: MaintCurren
           ))}
         </div>
       </details>
-      {OTHER_COST_CENTERS.map((k) => (
-        <NavItem key={k} href={cc(k)} active={current.costCenter === k} className="min-h-[52px] py-1.5 font-semibold leading-snug text-ink">
-          {SOON[k].title}
-        </NavItem>
-      ))}
       <Heading>Breakdown repair</Heading>
       {ROLE_NAV[area].map((n) => (
         <NavItem key={n.key} href={n.href(base)} active={current.costCenter === "breakdown" && current.page === n.key} activeTone="gray">

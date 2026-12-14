@@ -86,12 +86,16 @@ test("signed out, Maintenance pages go to the one sign-in and come back after it
   await expect(page).toHaveURL(/localhost:\d+\/maintenance\/supervisor$/);
 });
 
-test("cost centers other than Breakdown repair open Coming soon", async ({ page }) => {
+test("the cost centers list only Internal labour & overtime; Preventive maintenance opens Coming soon", async ({ page }) => {
   await signInAs(page, "maint_technician", "/signin");
   await expect(page).toHaveURL(/\/maintenance$/);
   const nav = page.getByRole("navigation", { name: "Main" });
-  await nav.getByRole("link", { name: "Spare parts & MRO inventory" }).click();
-  await expect(page).toHaveURL(/\/maintenance\/soon\/spare-parts$/);
+  // Only Internal labour & overtime is listed; the other cost centers are not linked, but their pages remain.
+  for (const gone of ["Spare parts & MRO inventory", "External contractors & OEM services", "Software, sensors & compliance"]) {
+    await expect(nav.getByRole("link", { name: gone })).toHaveCount(0);
+  }
+  await expect(nav.getByText("Internal labour & overtime")).toBeVisible();
+  await page.goto("/maintenance/soon/spare-parts");
   await expect(page.getByTestId("coming-soon").filter({ visible: true })).toContainText("Spare parts & MRO inventory is coming soon");
   await nav.getByRole("link", { name: "Preventive maintenance" }).click();
   await expect(page.getByTestId("coming-soon").filter({ visible: true })).toContainText("Preventive maintenance is coming soon");
