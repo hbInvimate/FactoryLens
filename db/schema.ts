@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, doublePrecision, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, doublePrecision, foreignKey, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
@@ -599,4 +599,140 @@ export const mntHints = pgTable(
     text: text("text").notNull(),
   },
   (t) => [index("mnt_hints_key_idx").on(t.assetId, t.faultCode, t.kind)],
+);
+
+// ---------- TPM (docs/maintenance/tpm/screens) ----------
+
+/**
+ * A TPM checklist at one revision ("TPM-HU-2", rev B, "Daily TPM"). Written by the Engineer's checklist builder.
+ * cadence: daily or shift.
+ */
+export const mntTpmChecklists = pgTable("mnt_tpm_checklists", {
+  id: text("id").primaryKey(),
+  code: text("code").notNull(),
+  revision: text("revision").notNull(),
+  name: text("name").notNull(),
+  /** Null: for any machine. */
+  assetId: text("asset_id"),
+  cadence: text("cadence").notNull().default("daily"),
+  updatedAt: ts("updated_at").notNull().defaultNow(),
+});
+
+/** The steps of a checklist. kind: questions, or lockout (points in `points`). */
+export const mntTpmChecklistSteps = pgTable(
+  "mnt_tpm_checklist_steps",
+  {
+    checklistId: text("checklist_id").notNull().references(() => mntTpmChecklists.id, { onDelete: "cascade" }),
+    n: integer("n").notNull(),
+    /** "Clean & inspect" */
+    phase: text("phase").notNull(),
+    /** "Clean and inspect while cleaning" */
+    title: text("title").notNull(),
+    intro: text("intro").notNull().default(""),
+    kind: text("kind").notNull().default("questions"),
+    points: jsonb("points").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+  },
+  (t) => [primaryKey({ name: "mnt_tpm_checklist_steps_pk", columns: [t.checklistId, t.n] })],
+);
+
+/**
+ * One question of a step. kind: done, yes_no, choice (`options`) or number (`min` to `max` `unit`).
+ * `abnormal`: the answers that raise an abnormality tag ("Leak found", "No"); a number outside min to max does too.
+ */
+export const mntTpmChecklistQuestions = pgTable(
+  "mnt_tpm_checklist_questions",
+  {
+    checklistId: text("checklist_id").notNull(),
+    step: integer("step").notNull(),
+    n: integer("n").notNull(),
+    label: text("label").notNull(),
+    /** For the Step checklist card: "Hoses". */
+    shortLabel: text("short_label").notNull(),
+    hint: text("hint").notNull().default(""),
+    kind: text("kind").notNull(),
+    options: jsonb("options").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    abnormal: jsonb("abnormal").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    min: doublePrecision("min"),
+    max: doublePrecision("max"),
+    unit: text("unit"),
+    safety: boolean("safety").notNull().default(false),
+  },
+  (t) => [
+    primaryKey({ name: "mnt_tpm_checklist_questions_pk", columns: [t.checklistId, t.step, t.n] }),
+    foreignKey({ name: "mnt_tpm_checklist_questions_step_fk", columns: [t.checklistId, t.step], foreignColumns: [mntTpmChecklistSteps.checklistId, mntTpmChecklistSteps.n] }).onDelete("cascade"),
+  ],
+);
+
+/** One TPM ticket ("TPM-1184"): a checklist run on one machine. status: not_started, in_progress, paused or closed. */
+export const mntTpmTickets = pgTable(
+  "mnt_tpm_tickets",
+  {
+    id: text("id").primaryKey(),
+    ticketNo: text("ticket_no").notNull(),
+    assetId: text("asset_id").notNull(),
+    area: text("area").notNull(),
+    /** "A", "B" or "C". */
+    shift: text("shift").notNull(),
+    checklistId: text("checklist_id").notNull().references(() => mntTpmChecklists.id),
+    /** users.id of the assigned Maintenance Technician. Null until assigned. */
+    userId: text("user_id"),
+    technicianName: text("technician_name"),
+    status: text("status").notNull().default("not_started"),
+    currentStep: integer("current_step").notNull().default(1),
+    stepsDone: integer("steps_done").notNull().default(0),
+    /** Paused spans: [{ from, to }] in ms; `to` null while paused. */
+    pauses: jsonb("pauses").$type<{ from: number; to: number | null }[]>().notNull().default(sql`'[]'::jsonb`),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    startedAt: ts("started_at"),
+    closedAt: ts("closed_at"),
+    /** Started to closed, less pauses. Null until closed. */
+    durationSeconds: integer("duration_seconds"),
+    isSample: boolean("is_sample").notNull().default(false),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("mnt_tpm_tickets_no_idx").on(t.ticketNo),
+    index("mnt_tpm_tickets_queue_idx").on(t.userId, t.status, t.createdAt),
+    index("mnt_tpm_tickets_closed_idx").on(t.status, t.closedAt),
+  ],
+);
+
+/** One answer per ticket, step and question. `value` for done, yes_no and choice; `number` for number. */
+export const mntTpmAnswers = pgTable(
+  "mnt_tpm_answers",
+  {
+    ticketId: text("ticket_id").notNull().references(() => mntTpmTickets.id, { onDelete: "cascade" }),
+    step: integer("step").notNull(),
+    question: integer("question").notNull(),
+    value: text("value"),
+    number: doublePrecision("number"),
+    abnormal: boolean("abnormal").notNull().default(false),
+    answeredAt: ts("answered_at").notNull().defaultNow(),
+    userId: text("user_id"),
+  },
+  (t) => [primaryKey({ name: "mnt_tpm_answers_pk", columns: [t.ticketId, t.step, t.question] })],
+);
+
+/**
+ * An abnormality tag raised during a TPM ticket. colour: red (maintenance repair needed) or yellow.
+ * `photos`: [{ label, url }]. `repairId` and `repairWorkOrder`: the breakdown ticket created from it ("BR-0412").
+ */
+export const mntTpmTags = pgTable(
+  "mnt_tpm_tags",
+  {
+    id: text("id").primaryKey(),
+    ticketId: text("ticket_id").notNull().references(() => mntTpmTickets.id, { onDelete: "cascade" }),
+    /** Tag 1, Tag 2, … on this ticket. */
+    n: integer("n").notNull(),
+    colour: text("colour").notNull(),
+    text: text("text").notNull(),
+    step: integer("step").notNull(),
+    question: integer("question"),
+    immediateStop: boolean("immediate_stop").notNull().default(false),
+    photos: jsonb("photos").$type<{ label: string; url: string | null }[]>().notNull().default(sql`'[]'::jsonb`),
+    repairId: text("repair_id").references(() => mntRepairs.id, { onDelete: "set null" }),
+    repairWorkOrder: text("repair_work_order"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("mnt_tpm_tags_ticket_n_idx").on(t.ticketId, t.n)],
 );
