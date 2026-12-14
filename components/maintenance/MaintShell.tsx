@@ -1,12 +1,54 @@
 // The Maintenance sidebar shell, for all three Maintenance roles: same layout as the Quality shells (TechShell,
-// SupervisorShell). On top the cost centers (only Breakdown repair is built), then the role's own pages.
+// SupervisorShell). On top the cost centers (for the Maintenance Technician with a red badge of their open tickets
+// on each), then the role's own pages.
 // Below 1024 px the sidebar is behind the ☰ menu.
-import type { ReactNode } from "react";
+import { Suspense, cache, type ReactNode } from "react";
+import { connection } from "next/server";
 import { SignedInUser } from "@/components/auth/SignedInUser";
 import { NavItem } from "@/components/ds";
 import { MenuDrawer } from "@/components/tasks/MenuDrawer";
 import { Brand } from "@/components/tasks/TechShell";
-import { LABOUR_CHILDREN, MAINT_BASE, ROLE_NAV, type MaintArea, type MaintCurrent } from "@/lib/maintenance/nav";
+import { currentUser } from "@/lib/auth/server";
+import { LABOUR_CHILDREN, MAINT_BASE, ROLE_NAV, TECH_LABOUR_CHILDREN, type MaintArea, type MaintCurrent } from "@/lib/maintenance/nav";
+import { openCounts, type OpenCounts } from "@/lib/maintenance/tpm";
+
+/** Once per request: the side panel is drawn twice (the menu and the sidebar). */
+const techCounts = cache(async (): Promise<OpenCounts | null> => {
+  await connection();
+  try {
+    const user = await currentUser();
+    return user ? await openCounts(user) : null;
+  } catch {
+    return null;
+  }
+});
+
+/** A red number that pulses: the technician's open tickets. Nothing when there are none. */
+function Badge({ n, name }: { n: number; name: string }) {
+  if (n <= 0) return null;
+  return (
+    <span
+      className="ml-auto inline-flex h-6 min-w-6 flex-none animate-pulse items-center justify-center rounded-full bg-red px-1.5 text-[13px] font-bold text-on-strong motion-reduce:animate-none"
+      aria-label={`${n} open`}
+      data-testid={`badge-${name}`}
+    >
+      {n}
+    </span>
+  );
+}
+
+function TechLinks({ base, current, counts }: { base: string; current: MaintCurrent; counts: OpenCounts | null }) {
+  return TECH_LABOUR_CHILDREN.map((c) => (
+    <NavItem key={c.key} href={c.href(base)} active={current.costCenter === c.key} className="min-h-[44px] text-[15px]">
+      <span className="min-w-0">{c.label}</span>
+      {counts && <Badge n={counts[c.badge]} name={c.badge} />}
+    </NavItem>
+  ));
+}
+
+async function TechLinksWithCounts({ base, current }: { base: string; current: MaintCurrent }) {
+  return <TechLinks base={base} current={current} counts={await techCounts()} />;
+}
 
 function Heading({ children }: { children: string }) {
   return <p className="px-4 pt-2 text-[12px] font-semibold tracking-[0.12em] text-subtle uppercase">{children}</p>;
@@ -26,11 +68,17 @@ function Items({ area, current, extra }: { area: MaintArea; current: MaintCurren
           </span>
         </summary>
         <div className="ml-4 flex flex-col gap-1 border-l border-line pl-2">
-          {LABOUR_CHILDREN.map((c) => (
-            <NavItem key={c.key} href={cc(c.key)} active={current.costCenter === c.key} className="min-h-[44px] text-[15px]">
-              {c.label}
-            </NavItem>
-          ))}
+          {area === "maint" ? (
+            <Suspense fallback={<TechLinks base={base} current={current} counts={null} />}>
+              <TechLinksWithCounts base={base} current={current} />
+            </Suspense>
+          ) : (
+            LABOUR_CHILDREN.map((c) => (
+              <NavItem key={c.key} href={cc(c.key)} active={current.costCenter === c.key} className="min-h-[44px] text-[15px]">
+                {c.label}
+              </NavItem>
+            ))
+          )}
         </div>
       </details>
       <Heading>Breakdown repair</Heading>

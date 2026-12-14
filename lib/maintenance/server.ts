@@ -14,6 +14,7 @@ import {
   REPAIR_STEP, activeMs, median, ps3Pattern, type Hint, type Pause, type RepairAction, type RepairStatus, type RepairView, type StepKind, type StepView,
 } from "./model";
 import { seedMaintenanceDemo } from "./seed";
+import { seedTpmDemo } from "./tpmSeed";
 
 const DAY = 86_400_000;
 /** The one guided scenario: Cold press 2, E-217, the E-217 guide. */
@@ -45,7 +46,10 @@ function memoryDemo(db: AnyDb): Promise<void> {
     const { getAuth } = await import("@/lib/auth/server");
     await getAuth();
     const [u, u2] = await Promise.all([findUser(db, MEMORY_DEMO_EMAIL), findUser(db, MEMORY_DEMO_EMAIL_2)]);
-    if (u) await seedMaintenanceDemo(db, { id: u.id, name: u.name }, Date.now(), u2 ? { id: u2.id, name: u2.name } : undefined);
+    if (u) {
+      await seedMaintenanceDemo(db, { id: u.id, name: u.name }, Date.now(), u2 ? { id: u2.id, name: u2.name } : undefined);
+      await seedTpmDemo(db, { id: u.id, name: u.name });
+    }
   })();
   g.__flMaintDemo.catch(() => delete g.__flMaintDemo);
   return g.__flMaintDemo;

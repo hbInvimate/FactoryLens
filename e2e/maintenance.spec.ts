@@ -104,3 +104,47 @@ test("the cost centers list only Internal labour & overtime; Preventive maintena
   await page.goto("/maintenance/soon/not-a-page");
   await expect(page.getByText(/could not be found|not found/i).first()).toBeVisible();
 });
+
+test("TPM: closed tickets on the left, the technician's open tickets on the right, badges on the side panel", async ({ page }) => {
+  await signInAs(page, "maint_technician", "/signin");
+  await expect(page).toHaveURL(/\/maintenance$/);
+  const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
+  await expect(nav.getByTestId("badge-tpm")).toHaveText("4");
+  await expect(nav.getByTestId("badge-predictive")).toHaveCount(0);
+  await expect(nav.getByTestId("badge-preventive")).toHaveCount(0);
+  await nav.getByRole("link", { name: "Total productive maintenance (TPM)" }).click();
+  await expect(page).toHaveURL(/\/maintenance\/tpm$/);
+  await expect(page.getByRole("heading", { name: "Total productive maintenance (TPM)" })).toBeVisible();
+
+  const open = page.getByTestId("open-ticket");
+  await expect(page.getByTestId("open-count")).toHaveText("4 open");
+  await expect(open.getByTestId("ticket-no")).toHaveText(["TPM-1184", "TPM-1183", "TPM-1182", "TPM-1181"]);
+  await expect(open.getByTestId("new-label")).toHaveCount(1);
+  await expect(open.first().getByTestId("new-label")).toBeVisible();
+  await expect(open.first()).toContainText("Hydraulic press HU-2 (Cold press 2)");
+  await expect(open.first()).toContainText("Daily TPM · 7 steps · lock-out 4 points");
+  await expect(open.nth(3)).toContainText("paused at step 3");
+  await expect(open.getByTestId("open-ticket-button")).toHaveCount(1);
+
+  await expect(page.getByTestId("closed-count")).toHaveText("60 closed · scroll for more");
+  const closed = page.getByTestId("closed-ticket");
+  await expect(closed.first().getByTestId("ticket-no")).toHaveText("TPM-1180");
+  await expect(closed.first()).toContainText("No abnormalities");
+  await expect(closed.nth(2)).toContainText("1 tag · loose guard bolt");
+  await expect(closed.nth(5)).toContainText("2 tags · filter + lube line");
+  // The closed list scrolls inside its box; the page is one screen tall.
+  const list = page.getByTestId("closed-list");
+  expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  // (In test runs the TEST MODE banner sits above the page.)
+  expect(await page.locator("main").filter({ visible: true }).evaluate((el) => el.scrollHeight <= window.innerHeight)).toBe(true);
+});
+
+test("TPM with no open tickets: the empty state, and no TPM badge", async ({ page }) => {
+  await signInAs(page, "maint_technician2", "/signin");
+  await expect(page).toHaveURL(/\/maintenance$/);
+  await page.goto("/maintenance/tpm");
+  await expect(page.getByTestId("no-open-tickets")).toContainText("No open TPM tickets.");
+  await expect(page.getByTestId("open-count")).toHaveText("0 open");
+  await expect(page.getByTestId("badge-tpm")).toHaveCount(0);
+  await expect(page.getByTestId("closed-ticket").first()).toBeVisible();
+});

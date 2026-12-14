@@ -1,9 +1,10 @@
-// npm run maint:seed -- <email>: the Maintenance demo work orders (WO-DEMO-…), relative to now, assigned to the
+// npm run maint:seed -- <email>: the Maintenance demo work orders (WO-DEMO-…) and TPM tickets, relative to now, assigned to the
 // Maintenance Technician with that email. npm run maint:clear: removes only the demo work orders.
 // Both work on DATABASE_URL (run npm run db:migrate first) and are safe to run twice.
 import { neonConnection } from "../db/client";
 import { findUser, normalizeEmail } from "../lib/auth/users";
 import { clearMaintenanceDemo, seedMaintenanceDemo } from "../lib/maintenance/seed";
+import { clearTpmDemo, seedTpmDemo } from "../lib/maintenance/tpmSeed";
 
 const conn = neonConnection();
 if (!conn) {
@@ -23,8 +24,11 @@ if (cmd === "seed") {
   }
   const r = await seedMaintenanceDemo(conn.db, { id: u.id, name: u.name });
   console.log(r.skipped ? "The demo work orders are there already. Run npm run maint:clear first to start again." : `Added ${r.added} demo work orders for ${u.name}.`);
+  const tpm = await seedTpmDemo(conn.db, { id: u.id, name: u.name });
+  console.log(tpm.skipped ? "The demo TPM tickets are there already." : `Added ${tpm.added} demo TPM tickets (4 open for ${u.name}).`);
 } else if (cmd === "clear") {
   console.log(`Removed ${await clearMaintenanceDemo(conn.db)} demo work orders. Real repairs are untouched.`);
+  console.log(`Removed ${await clearTpmDemo(conn.db)} demo TPM tickets. Real tickets are untouched.`);
 } else {
   console.error("Use npm run maint:seed -- <email> or npm run maint:clear.");
   process.exitCode = 1;

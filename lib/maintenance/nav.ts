@@ -13,6 +13,7 @@ export const MAINT_BASE: Record<MaintArea, string> = {
 
 /** The pages that are not built yet. The title is the page heading; `line` says what it will be for. */
 export const SOON = {
+  "predictive-maintenance": { title: "Predictive maintenance", line: "Sensor alerts that turn into work orders before a machine fails." },
   "preventive-maintenance": { title: "Preventive maintenance", line: "Planned PMs, guided step by step like a breakdown repair." },
   "spare-parts": { title: "Spare parts & MRO inventory", line: "Stock, bins and parts used against each job." },
   contractors: { title: "External contractors & OEM services", line: "Contractor visits and OEM service work, recorded against each asset." },
@@ -37,6 +38,16 @@ export const LABOUR_CHILDREN = [
   { key: "preventive-maintenance", label: "Preventive maintenance" },
 ] as const;
 
+/**
+ * The Maintenance Technician's items under Internal labour & overtime: each shows a red badge with their open tickets.
+ * `badge` is the key in OpenCounts.
+ */
+export const TECH_LABOUR_CHILDREN = [
+  { key: "breakdown", label: "Breakdown repair", href: (b: string) => b, badge: "breakdown" },
+  { key: "tpm", label: "Total productive maintenance (TPM)", href: (b: string) => `${b}/tpm`, badge: "tpm" },
+  { key: "predictive-maintenance", label: "Predictive maintenance", href: (b: string) => `${b}/soon/predictive-maintenance`, badge: "predictive" },
+  { key: "preventive-maintenance", label: "Preventive maintenance", href: (b: string) => `${b}/soon/preventive-maintenance`, badge: "preventive" },
+] as const;
 
 /** Each role's own pages, under the "Breakdown repair" heading. `soon` pages open the Coming soon page. */
 export const ROLE_NAV: Record<MaintArea, { key: string; label: string; href: (base: string) => string }[]> = {
@@ -55,7 +66,7 @@ export const ROLE_NAV: Record<MaintArea, { key: string; label: string; href: (ba
 
 /** Which sidebar items a page marks: the cost center and the role page. */
 export interface MaintCurrent {
-  costCenter: "breakdown" | SoonSlug;
+  costCenter: "breakdown" | "tpm" | SoonSlug;
   page?: string;
 }
 
