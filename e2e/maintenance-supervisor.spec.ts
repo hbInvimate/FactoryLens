@@ -64,7 +64,7 @@ test("Watch live, Open live view, Watch replay and See all in Tasks open Coming 
 
 test("the Supervisor home is the Supervisor's: technicians are sent to their own home, the repair APIs are closed", async ({ page, context }) => {
   await asSupervisor(page);
-  expect((await context.request.post("/api/maintenance/repairs")).status()).toBe(403);
+  expect((await context.request.post("/api/maintenance/repairs/mnt-demo-002/start")).status()).toBe(403);
   expect((await context.request.post("/api/maintenance/repairs/mnt-demo-001", { data: { type: "pause" } })).status()).toBe(403);
   await context.clearCookies();
   await signInAs(page, "maint_technician", "/signin");

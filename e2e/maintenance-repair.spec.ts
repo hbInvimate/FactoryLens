@@ -1,4 +1,4 @@
-// Maintenance: the Technician home, the repair screen and Repair complete, on the demo work orders the in-memory
+// Maintenance: the Technician home (their breakdown tickets), the repair screen and Repair complete, on the demo work orders the in-memory
 // database gets on first use (lib/maintenance/seed.ts), and one full repair by a second technician.
 import { expect, test, type Page } from "@playwright/test";
 import { signInAs } from "./auth-helpers";
@@ -10,24 +10,48 @@ async function asTechnician(page: Page, who: "maint_technician" | "maint_technic
   await expect(page).toHaveURL(/\/maintenance$/);
 }
 
-test("the Technician home shows the demo repairs and numbers computed from them", async ({ page }) => {
+test("the Technician home shows their breakdown tickets, not pickers or stat cards", async ({ page }) => {
   await asTechnician(page);
-  await expect(page.getByTestId("hero-meta")).toHaveText("8 steps · lock-out 4 points · E-217");
-  // Start the repair is only in the top banner, not in the sidebar.
-  await expect(page.getByTestId("start-the-repair")).toBeVisible();
-  await expect(page.getByTestId("sidebar-start-repair")).toHaveCount(0);
-  await expect(page.getByTestId("stat-ftf")).toContainText("3 of 4");
-  await expect(page.getByTestId("stat-ftf")).toContainText("75%");
-  await expect(page.getByTestId("stat-repair-time")).toContainText("40 min");
-  await expect(page.getByTestId("stat-lockout")).toContainText("every point confirmed");
-  const row = page.locator('[data-repair="mnt-demo-001"]');
-  await expect(row).toContainText("WO-DEMO-001 · step 4: Find the cause");
-  await expect(row.getByTestId("repair-status")).toHaveText("In progress");
+  // No asset, fault or guide to pick, and no stat cards.
+  for (const k of ["hero-start", "start-the-repair", "stat-today", "stat-ftf", "stat-repair-time", "stat-lockout", "sidebar-start-repair"]) await expect(page.getByTestId(k)).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Your breakdown tickets" })).toBeVisible();
+  // By priority, then newest first: urgent WO-DEMO-002, high WO-DEMO-001 (running), normal WO-DEMO-003.
+  const tickets = page.getByTestId("ticket");
+  await expect(tickets).toHaveCount(3);
+  await expect(tickets.getByTestId("ticket-no")).toHaveText(["WO-DEMO-002", "WO-DEMO-001", "WO-DEMO-003"]);
+  await expect(tickets.getByTestId("ticket-priority")).toHaveText(["Urgent", "High", "Normal"]);
+  await expect(tickets.getByTestId("repair-status")).toHaveText(["Not started", "In progress", "Not started"]);
+  const first = tickets.nth(0);
+  await expect(first.getByTestId("ticket-machine")).toHaveText("Cold press 2 · HU-2");
+  await expect(first.getByTestId("ticket-fault")).toContainText("E-217");
+  await expect(first.getByTestId("ticket-raised")).toHaveText(/\d\d \w{3}, \d\d:\d\d/);
+  await expect(first.getByRole("button", { name: /^Start / })).toBeVisible();
+  await expect(tickets.nth(1).getByRole("link", { name: /^Continue / })).toBeVisible();
+  // Recent repairs and Before you start are as before.
   const recent = page.getByTestId("recent-repairs");
   await expect(recent).toContainText("Guard switch · Laser cell 3");
   await expect(recent).toContainText("2 visits");
   await expect(page.getByTestId("tip")).toContainText("Check PS-3 first.");
   await expect(page.getByTestId("guide-version")).toContainText("Guide rev C");
+});
+
+test("Start on a ticket opens step 1 with the ticket's machine, fault and guide", async ({ page }) => {
+  await asTechnician(page);
+  const t = page.locator('[data-repair="mnt-demo-003"]');
+  await t.getByRole("button", { name: /^Start / }).click();
+  await expect(page).toHaveURL(/\/maintenance\/repair\/mnt-demo-003$/);
+  await expect(page.getByTestId("step-of")).toHaveText(/^Step 1 of 8/);
+  await expect(page.getByText("Cold press line 1 · HU-1").first()).toBeVisible();
+  await page.goto("/maintenance");
+  await expect(page.locator('[data-repair="mnt-demo-003"]').getByTestId("repair-status")).toHaveText("In progress");
+  await expect(page.locator('[data-repair="mnt-demo-003"]').getByRole("link", { name: /^Continue / })).toBeVisible();
+});
+
+test("a technician with no tickets sees the empty state", async ({ page }) => {
+  await signInAs(page, "admin", "/signin");
+  await expect(page).toHaveURL(/\/tasks$/);
+  await page.goto("/maintenance");
+  await expect(page.getByTestId("no-tickets")).toHaveText("No breakdown tickets assigned to you.");
 });
 
 test("Repair complete for WO-DEMO-000 matches screen 04", async ({ page }) => {
@@ -62,7 +86,7 @@ test("Repair complete for WO-DEMO-000 matches screen 04", async ({ page }) => {
 
 test("WO-DEMO-001 opens at step 4, Find the cause, with lock-out verified", async ({ page }) => {
   await asTechnician(page);
-  await page.locator('[data-repair="mnt-demo-001"]').getByRole("link", { name: /Resume/ }).click();
+  await page.locator('[data-repair="mnt-demo-001"]').getByRole("link", { name: /^Continue / }).click();
   await expect(page).toHaveURL(/\/maintenance\/repair\/mnt-demo-001$/);
   await expect(page.getByTestId("step-of")).toHaveText("Step 4 of 8 · Diagnose");
   await expect(page.locator("li[aria-current=step]")).toContainText("Find the cause");
@@ -76,7 +100,7 @@ test("WO-DEMO-001 opens at step 4, Find the cause, with lock-out verified", asyn
 
 test("a whole repair: lock-out, readings, a step done again, a discrepancy, Repair complete", async ({ page, context }) => {
   await asTechnician(page, "maint_technician2");
-  await page.getByTestId("start-the-repair").click();
+  await page.locator('[data-repair="mnt-demo-201"]').getByRole("button", { name: /^Start / }).click();
   await page.waitForURL(/\/maintenance\/repair\/[A-Za-z0-9-]+$/);
   const id = page.url().split("/").pop()!;
   const next = () => page.getByRole("button", { name: "Next step" }).click();
@@ -138,7 +162,7 @@ test("a whole repair: lock-out, readings, a step done again, a discrepancy, Repa
 
   // It is in their Past repairs, and nobody else can open it.
   await page.getByRole("link", { name: "Past repairs" }).click();
-  await expect(page.locator(`[data-repair="${id}"]`)).toContainText("Pressure sensor PS-3");
+  await expect(page.locator(`tr[data-repair="${id}"]`)).toContainText("Pressure sensor PS-3");
   await context.clearCookies();
   await asTechnician(page);
   expect((await context.request.get(`/api/maintenance/repairs/${id}`)).status()).toBe(404);
@@ -149,6 +173,6 @@ test("a whole repair: lock-out, readings, a step done again, a discrepancy, Repa
 test("only Maintenance Technicians use the repair APIs", async ({ page, context }) => {
   await signInAs(page, "technician", "/signin");
   await expect(page).toHaveURL(/\/tasks$/);
-  expect((await context.request.post("/api/maintenance/repairs")).status()).toBe(403);
+  expect((await context.request.post("/api/maintenance/repairs/mnt-demo-002/start")).status()).toBe(403);
   expect((await context.request.get("/api/maintenance/repairs/mnt-demo-001")).status()).toBe(403);
 });

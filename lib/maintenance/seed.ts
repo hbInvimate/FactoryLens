@@ -3,7 +3,8 @@
 //
 // WO-DEMO-000 is the finished E-217 repair of screen 04: step times 2, 3, 4, 6, 7, 35, 14 and 2 minutes, line down
 // 1:13, repair 35 min, first-time fix, 8 clips. WO-DEMO-001 is the E-217 breakdown in progress at step 4 (screens
-// 02 and 03). The rest is history the homes compute their numbers from.
+// 02 and 03). WO-DEMO-002 and 003 are breakdown tickets assigned to the technician, not started yet; WO-DEMO-201 is
+// one for a second technician, when given. The rest is history the homes compute their numbers from.
 import { eq } from "drizzle-orm";
 import type { AnyDb } from "@/db/client";
 import * as t from "@/db/schema";
@@ -122,6 +123,7 @@ function runningRows(tech: { id: string; name: string }, now: number) {
     userId: tech.id,
     technicianName: tech.name,
     status: "in_progress",
+    priority: "high",
     andonAt: new Date(andon),
     startedAt: new Date(andon),
     currentStep: 4,
@@ -143,12 +145,41 @@ function runningRows(tech: { id: string; name: string }, now: number) {
   return { repair, steps, points };
 }
 
-/** Adds the demo work orders, assigned to `tech` (a Maintenance Technician). Does nothing if they are there. */
-export async function seedMaintenanceDemo(db: AnyDb, tech: { id: string; name: string }, now = Date.now()): Promise<SeedResult> {
+/** A breakdown ticket assigned to `tech`, not started: its steps and lock-out points are added at Start. */
+function ticketRow(id: string, wo: string, asset: string, priority: string, tech: { id: string; name: string }, andon: number): Row {
+  return {
+    id,
+    workOrder: wo,
+    assetId: asset,
+    faultCode: "E-217",
+    guideId: GUIDE,
+    userId: tech.id,
+    technicianName: tech.name,
+    status: "not_started",
+    priority,
+    assignedAt: new Date(andon),
+    andonAt: new Date(andon),
+    currentStep: 1,
+    isSample: true,
+    createdAt: new Date(andon),
+    updatedAt: new Date(andon),
+  };
+}
+
+/**
+ * Adds the demo work orders, assigned to `tech` (a Maintenance Technician), and one ticket for `second` when given.
+ * Does nothing if they are there.
+ */
+export async function seedMaintenanceDemo(db: AnyDb, tech: { id: string; name: string }, now = Date.now(), second?: { id: string; name: string }): Promise<SeedResult> {
   const [has] = await db.select({ id: t.mntRepairs.id }).from(t.mntRepairs).where(eq(t.mntRepairs.isSample, true)).limit(1);
   if (has) return { added: 0, skipped: true };
   const all = [...plan(tech, now).done.map(doneRows), runningRows(tech, now)];
-  await db.insert(t.mntRepairs).values(all.map((x) => x.repair));
+  const tickets = [
+    ticketRow("mnt-demo-002", "WO-DEMO-002", "cold-press-2", "urgent", tech, now - 5 * MIN),
+    ticketRow("mnt-demo-003", "WO-DEMO-003", "cold-press-1", "normal", tech, now - 30 * MIN),
+    ...(second ? [ticketRow("mnt-demo-201", "WO-DEMO-201", "cold-press-2", "urgent", second, now - 3 * MIN)] : []),
+  ];
+  await db.insert(t.mntRepairs).values([...all.map((x) => x.repair), ...tickets]);
   await db.insert(t.mntRepairSteps).values(all.flatMap((x) => x.steps));
   await db.insert(t.mntLockoutPoints).values(all.flatMap((x) => x.points));
   return { added: all.length, skipped: false };

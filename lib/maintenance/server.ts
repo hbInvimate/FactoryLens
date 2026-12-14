@@ -9,7 +9,7 @@ import { ROLE_LABEL } from "@/lib/auth/roles";
 import type { CurrentUser } from "@/lib/auth/server";
 import { findUser } from "@/lib/auth/users";
 import { NotConfigured } from "@/lib/server/repo";
-import { plantDay, plantMinutes, shiftOf } from "@/lib/shifts";
+import { plantMinutes, shiftOf } from "@/lib/shifts";
 import {
   REPAIR_STEP, activeMs, median, ps3Pattern, type Hint, type Pause, type RepairAction, type RepairStatus, type RepairView, type StepKind, type StepView,
 } from "./model";
@@ -20,6 +20,8 @@ const DAY = 86_400_000;
 export const SCENARIO = { assetId: "cold-press-2", faultCode: "E-217", guideId: "guide-e217" } as const;
 /** The test Maintenance Technician the in-memory demo work orders belong to (lib/auth/testUsers.ts). */
 const MEMORY_DEMO_EMAIL = "maint-technician@test.local";
+/** A second test Maintenance Technician, who gets one ticket of their own. */
+const MEMORY_DEMO_EMAIL_2 = "maint-technician2@test.local";
 
 export async function maintConn(): Promise<Conn> {
   if (process.env.FL_STORAGE === "memory") {
@@ -42,8 +44,8 @@ function memoryDemo(db: AnyDb): Promise<void> {
     // The test accounts are created with the auth setup; make sure they exist first.
     const { getAuth } = await import("@/lib/auth/server");
     await getAuth();
-    const u = await findUser(db, MEMORY_DEMO_EMAIL);
-    if (u) await seedMaintenanceDemo(db, { id: u.id, name: u.name });
+    const [u, u2] = await Promise.all([findUser(db, MEMORY_DEMO_EMAIL), findUser(db, MEMORY_DEMO_EMAIL_2)]);
+    if (u) await seedMaintenanceDemo(db, { id: u.id, name: u.name }, Date.now(), u2 ? { id: u2.id, name: u2.name } : undefined);
   })();
   g.__flMaintDemo.catch(() => delete g.__flMaintDemo);
   return g.__flMaintDemo;
@@ -136,38 +138,34 @@ export function canOpenRepair(user: CurrentUser, ownerId: string | null): boolea
   return user.role === "admin" || (ownerId !== null && ownerId === user.id);
 }
 
-/** Starts a new E-217 repair on Cold press 2 for `user`: the andon call is now. Returns its id. */
-export async function startRepair(user: CurrentUser): Promise<string> {
+export class ActionError extends Error {}
+
+/**
+ * Start on a breakdown ticket assigned to `user`: its asset, fault and guide come from the ticket. Adds the steps and
+ * lock-out points and starts step 1. Starting one already started does nothing. Returns the repair id.
+ */
+export async function startTicket(user: CurrentUser, id: string): Promise<string | null> {
   const { db, batch } = await maintConn();
-  const defs = await db.select().from(t.mntGuideSteps).where(eq(t.mntGuideSteps.guideId, SCENARIO.guideId)).orderBy(asc(t.mntGuideSteps.n));
+  const [r] = await db.select().from(t.mntRepairs).where(eq(t.mntRepairs.id, id));
+  if (!r || !canOpenRepair(user, r.userId)) return null;
+  if (r.status !== "not_started") return r.id;
+  const guideId = r.guideId ?? (await db.select({ id: t.mntGuides.id }).from(t.mntGuides).where(eq(t.mntGuides.faultCode, r.faultCode)).limit(1))[0]?.id;
+  if (!guideId) throw new ActionError(`There is no repair guide for ${r.faultCode} yet.`);
+  const defs = await db.select().from(t.mntGuideSteps).where(eq(t.mntGuideSteps.guideId, guideId)).orderBy(asc(t.mntGuideSteps.n));
   const lock = defs.find((d) => d.kind === "lockout");
   const now = new Date();
-  const id = crypto.randomUUID();
-  const workOrder = `WO-${now.getTime().toString(36).toUpperCase()}`;
-  // The repair, its steps and its lock-out points: one round trip, one transaction.
+  // The steps, the lock-out points and the start: one round trip, one transaction.
   await batch([
-    db.insert(t.mntRepairs).values({
-      id,
-      workOrder,
-      assetId: SCENARIO.assetId,
-      faultCode: SCENARIO.faultCode,
-      guideId: SCENARIO.guideId,
-      userId: user.id,
-      technicianName: user.name,
-      status: "in_progress",
-      andonAt: now,
-      startedAt: now,
-      currentStep: 1,
-      createdAt: now,
-      updatedAt: now,
-    }),
-    db.insert(t.mntRepairSteps).values(defs.map((d) => ({ repairId: id, n: d.n, startedAt: d.n === 1 ? now : null, activeSeconds: 0 }))),
-    ...(lock ? [db.insert(t.mntLockoutPoints).values(lock.points.map((label, i) => ({ repairId: id, point: i + 1, label })))] : []),
+    db.insert(t.mntRepairSteps).values(defs.map((d) => ({ repairId: id, n: d.n, startedAt: d.n === 1 ? now : null, activeSeconds: 0 }))).onConflictDoNothing(),
+    ...(lock ? [db.insert(t.mntLockoutPoints).values(lock.points.map((label, i) => ({ repairId: id, point: i + 1, label }))).onConflictDoNothing()] : []),
+    db
+      .update(t.mntRepairs)
+      .set({ guideId, status: "in_progress", startedAt: now, currentStep: 1, technicianName: r.technicianName ?? user.name, updatedAt: now })
+      .where(and(eq(t.mntRepairs.id, id), eq(t.mntRepairs.status, "not_started"))),
   ]);
   return id;
 }
 
-export class ActionError extends Error {}
 
 /** Applies one action from the repair screen. Throws ActionError when it does not fit the repair's state. */
 export async function applyAction(user: CurrentUser, view: RepairView, a: RepairAction): Promise<void> {
@@ -263,16 +261,29 @@ function plan(db: AnyDb, w: PromiseLike<unknown>[], user: CurrentUser, view: Rep
 
 // ---------- the Technician home ----------
 
+/** Breakdown ticket priorities, most urgent first. */
+export const PRIORITIES = ["urgent", "high", "normal", "low"] as const;
+export type Priority = (typeof PRIORITIES)[number];
+const rank = (p: string) => {
+  const i = PRIORITIES.indexOf(p as Priority);
+  return i < 0 ? PRIORITIES.indexOf("normal") : i;
+};
+
+export interface MaintTicket {
+  id: string;
+  workOrder: string;
+  machine: string;
+  fault: string;
+  priority: Priority;
+  andonAt: number;
+  status: Exclude<RepairStatus, "complete">;
+}
+
 export interface MaintTechHome {
   greeting: string;
   sub: string;
-  scenario: { asset: string; unit: string; fault: string; faultLabel: string; guide: string; steps: number; lockoutPoints: number };
-  today: { total: number; complete: number };
-  ftf: { first: number; of: number };
-  avgRepairSeconds: number | null;
-  faultMedianSeconds: number | null;
-  lockout: { all: number; of: number };
-  assigned: { id: string; title: string; status: RepairStatus; stepsDone: number; steps: number; line: string; startedAt: number | null; updatedAt: number }[];
+  /** Open breakdown tickets assigned to this technician: by priority, then newest first. */
+  tickets: MaintTicket[];
   recent: { id: string; linked: boolean; endedAt: number; title: string; repairSeconds: number | null; visits: number }[];
   hint: Hint | null;
   guide: { revision: string; changedSinceLast: boolean };
@@ -280,36 +291,17 @@ export interface MaintTechHome {
 
 export async function maintTechHome(user: CurrentUser, now = Date.now()): Promise<MaintTechHome> {
   const db = await maintDb();
-  const since8w = new Date(now - 56 * DAY);
-  const [mine, assets, faults, [guide], defs, hints, faultDone] = await Promise.all([
+  const [mine, assets, faults, [guide], hints] = await Promise.all([
     db.select().from(t.mntRepairs).where(eq(t.mntRepairs.userId, user.id)).orderBy(desc(t.mntRepairs.andonAt)),
     db.select().from(t.mntAssets),
     db.select().from(t.mntFaults),
     db.select().from(t.mntGuides).where(eq(t.mntGuides.id, SCENARIO.guideId)),
-    db.select().from(t.mntGuideSteps).where(eq(t.mntGuideSteps.guideId, SCENARIO.guideId)).orderBy(asc(t.mntGuideSteps.n)),
     hintsFor(db, SCENARIO.assetId, SCENARIO.faultCode),
-    db.select({ s: t.mntRepairs.repairSeconds }).from(t.mntRepairs).where(and(eq(t.mntRepairs.faultCode, SCENARIO.faultCode), eq(t.mntRepairs.status, "complete"))),
   ]);
   const asset = new Map(assets.map((a) => [a.id, a]));
   const fault = new Map(faults.map((f) => [f.code, f]));
   const scen = asset.get(SCENARIO.assetId);
-  const scenFault = fault.get(SCENARIO.faultCode);
-  const today = plantDay(now);
   const done = mine.filter((r) => r.status === "complete" && r.endedAt);
-  const recent8w = done.filter((r) => r.endedAt! >= since8w);
-  const last20 = done.slice(0, 20);
-  const points = last20.length
-    ? await db.select({ repairId: t.mntLockoutPoints.repairId, confirmedAt: t.mntLockoutPoints.confirmedAt }).from(t.mntLockoutPoints).where(inArray(t.mntLockoutPoints.repairId, last20.map((r) => r.id)))
-    : [];
-  const allConfirmed = last20.filter((r) => {
-    const ps = points.filter((p) => p.repairId === r.id);
-    return ps.length > 0 && ps.every((p) => p.confirmedAt !== null);
-  }).length;
-  const open = mine.filter((r) => r.status !== "complete");
-  const order = (s: string) => (s === "in_progress" ? 0 : s === "paused" ? 1 : 2);
-  const title = (r: (typeof mine)[number]) => `Breakdown repair · ${asset.get(r.assetId)?.shortName ?? r.assetId}`;
-  const stepName = (n: number) => defs.find((d) => d.n === n)?.title ?? `Step ${n}`;
-  const repairs = recent8w.map((r) => r.repairSeconds).filter((s): s is number => s !== null);
   const hour = Math.floor(plantMinutes(now) / 60);
   const before = hints.find((h) => h.kind === "before_start");
   const lastStart = mine.find((r) => r.guideId === SCENARIO.guideId && r.status === "complete");
@@ -317,35 +309,22 @@ export async function maintTechHome(user: CurrentUser, now = Date.now()): Promis
   return {
     greeting: hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening",
     sub: `${ROLE_LABEL[user.role]} · ${scen?.area ?? "Press shop"} · Shift ${shiftOf(now)}`,
-    scenario: {
-      asset: scen?.shortName ?? SCENARIO.assetId,
-      unit: scen?.unit ?? "",
-      fault: SCENARIO.faultCode,
-      faultLabel: scenFault?.shortLabel ?? "",
-      guide: guide ? `${guide.name}, rev ${guide.revision}` : "",
-      steps: defs.length,
-      lockoutPoints: defs.find((d) => d.kind === "lockout")?.points.length ?? 0,
-    },
-    today: {
-      total: mine.filter((r) => plantDay(r.andonAt) === today).length,
-      complete: mine.filter((r) => r.status === "complete" && plantDay(r.andonAt) === today).length,
-    },
-    ftf: { first: recent8w.filter((r) => r.visits === 1).length, of: recent8w.length },
-    avgRepairSeconds: repairs.length ? repairs.reduce((a, b) => a + b, 0) / repairs.length : null,
-    faultMedianSeconds: median(faultDone.map((x) => x.s).filter((s): s is number => s !== null)),
-    lockout: { all: allConfirmed, of: last20.length },
-    assigned: open
-      .sort((a, b) => order(a.status) - order(b.status) || b.andonAt.getTime() - a.andonAt.getTime())
-      .map((r) => ({
-        id: r.id,
-        title: title(r),
-        status: r.status as RepairStatus,
-        stepsDone: r.stepsDone,
-        steps: defs.length,
-        line: `${asset.get(r.assetId)?.unit || asset.get(r.assetId)?.shortName || ""} · ${r.workOrder} · step ${r.currentStep}: ${stepName(r.currentStep)}`,
-        startedAt: ms(r.startedAt),
-        updatedAt: r.updatedAt.getTime(),
-      })),
+    tickets: mine
+      .filter((r) => r.status === "not_started" || r.status === "in_progress" || r.status === "paused")
+      .sort((x, y) => rank(x.priority) - rank(y.priority) || y.andonAt.getTime() - x.andonAt.getTime())
+      .map((r) => {
+        const a = asset.get(r.assetId);
+        const f = fault.get(r.faultCode);
+        return {
+          id: r.id,
+          workOrder: r.workOrder,
+          machine: [a?.shortName ?? r.assetId, a?.unit].filter(Boolean).join(" · "),
+          fault: f ? `${f.code} · ${f.shortLabel}` : r.faultCode,
+          priority: PRIORITIES[rank(r.priority)],
+          andonAt: r.andonAt.getTime(),
+          status: r.status as MaintTicket["status"],
+        };
+      }),
     recent: done.slice(0, 6).map((r) => ({
       id: r.id,
       linked: r.guideId !== null,
@@ -388,7 +367,7 @@ export async function maintSupervisorHome(now = Date.now()): Promise<MaintSuperv
   const db = await maintDb();
   const since = new Date(now - 7 * DAY);
   const [open, done, assets, faults, defs, hints, faultDone, scenario90] = await Promise.all([
-    db.select().from(t.mntRepairs).where(ne(t.mntRepairs.status, "complete")).orderBy(asc(t.mntRepairs.andonAt)),
+    db.select().from(t.mntRepairs).where(inArray(t.mntRepairs.status, ["in_progress", "paused"])).orderBy(asc(t.mntRepairs.andonAt)),
     db.select().from(t.mntRepairs).where(and(eq(t.mntRepairs.status, "complete"), isNotNull(t.mntRepairs.endedAt), gte(t.mntRepairs.endedAt, since))).orderBy(desc(t.mntRepairs.endedAt)),
     db.select().from(t.mntAssets),
     db.select().from(t.mntFaults),

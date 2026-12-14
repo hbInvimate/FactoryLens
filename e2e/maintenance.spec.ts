@@ -65,7 +65,7 @@ test("Quality and Maintenance accounts are kept apart", async ({ page, context }
   await expect(page.getByRole("heading", { name: "This page is for Maintenance Technicians" })).toBeVisible();
   await page.getByRole("link", { name: "Go to the check app" }).click();
   await expect(page).toHaveURL(/localhost:\d+\/tasks$/);
-  expect((await context.request.post("/api/maintenance/repairs")).status()).toBe(403);
+  expect((await context.request.post("/api/maintenance/repairs/mnt-demo-002/start")).status()).toBe(403);
   await context.clearCookies();
 
   // …nor a Maintenance Technician Quality pages.
