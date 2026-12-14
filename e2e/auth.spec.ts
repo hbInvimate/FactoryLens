@@ -69,6 +69,7 @@ test("each role lands on its own home after sign-in", async ({ page }) => {
     ["maint_technician", /localhost:\d+\/maintenance$/],
     ["maint_supervisor", /localhost:\d+\/maintenance\/supervisor$/],
     ["reliability_engineer", /localhost:\d+\/maintenance\/reliability$/],
+    ["maint_engineer", /localhost:\d+\/maintenance\/engineer$/],
   ] as const;
   for (const [who, home] of HOME) {
     await signInAs(page, who, "/signin");

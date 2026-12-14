@@ -18,6 +18,7 @@ const EMAIL: Record<Who, string> = {
   maint_technician2: "maint-technician2@test.local",
   maint_supervisor: "maint-supervisor@test.local",
   reliability_engineer: "reliability@test.local",
+  maint_engineer: "maint-engineer@test.local",
 };
 
 export function testUser(who: Who) {

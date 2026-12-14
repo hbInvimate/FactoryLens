@@ -17,4 +17,5 @@ export const TEST_USERS: { name: string; email: string; role: Role; password: st
   { name: "Second Test Maintenance Technician", email: "maint-technician2@test.local", role: "maint_technician", password: "maint-technician2-test-pass" },
   { name: "Test Maintenance Supervisor", email: "maint-supervisor@test.local", role: "maint_supervisor", password: "maint-supervisor-test-pass" },
   { name: "Test Reliability Engineer", email: "reliability@test.local", role: "reliability_engineer", password: "reliability-test-pass" },
+  { name: "Test Maintenance Engineer", email: "maint-engineer@test.local", role: "maint_engineer", password: "maint-engineer-test-pass" },
 ];

@@ -19,6 +19,26 @@ test("each Maintenance role signs in to its own home", async ({ page, context })
   await expect(page.getByTestId("reliability-placeholder")).toBeVisible();
 });
 
+test("the Maintenance Engineer lands on their dashboard: screens only, every number shows —", async ({ page, context }) => {
+  await signInAs(page, "maint_engineer", "/signin");
+  await expect(page).toHaveURL(/localhost:\d+\/maintenance\/engineer$/);
+  await expect(page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
+  for (const k of ["tile-repairs", "tile-mttr", "tile-mtbf", "tile-downtime"]) await expect(page.getByTestId(k)).toHaveText("—");
+  await expect(page.getByTestId("signed-in-user").filter({ visible: true })).toContainText("Maintenance Engineer");
+  // Same gate as the other roles: not the Reliability Engineer's or the Quality Engineer's pages.
+  await page.goto("/maintenance/reliability");
+  await expect(page.getByRole("heading", { name: "This page is for Reliability Engineers" })).toBeVisible();
+  await expect(page.getByTestId("own-home")).toHaveAttribute("href", "/maintenance/engineer");
+  await page.goto("/dashboard");
+  await expect(page.getByRole("heading", { name: "This page is for Quality Engineers" })).toBeVisible();
+  await context.clearCookies();
+  // And a Reliability Engineer cannot open it.
+  await signInAs(page, "reliability_engineer", "/signin");
+  await expect(page).toHaveURL(/\/maintenance\/reliability$/);
+  await page.goto("/maintenance/engineer");
+  await expect(page.getByRole("heading", { name: "This page is for Maintenance Engineers" })).toBeVisible();
+});
+
 test("Quality and Maintenance accounts are kept apart", async ({ page, context }) => {
   // A Quality Technician cannot open Maintenance pages…
   await signInAs(page, "technician", "/signin");

@@ -1,6 +1,6 @@
 // Who may use which part of the app. Shared by the server checks, the scripts and the sign-in pages.
 
-export const ROLES = ["technician", "supervisor", "engineer", "admin", "maint_technician", "maint_supervisor", "reliability_engineer"] as const;
+export const ROLES = ["technician", "supervisor", "engineer", "admin", "maint_technician", "maint_supervisor", "reliability_engineer", "maint_engineer"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABEL: Record<Role, string> = {
@@ -11,15 +11,17 @@ export const ROLE_LABEL: Record<Role, string> = {
   maint_technician: "Maintenance Technician",
   maint_supervisor: "Maintenance Supervisor",
   reliability_engineer: "Reliability Engineer",
+  maint_engineer: "Maintenance Engineer",
 };
 
 /**
  * Quality: the check app (/, /check, /sessions and their APIs), the dashboard (/dashboard), the Supervisor pages
  * (/supervisor) and one saved session's page (/sessions/[id]): a Supervisor reads it, never changes it.
  * Maintenance: the Maintenance Technician's pages (/maintenance), the Maintenance Supervisor's
- * (/maintenance/supervisor) and the Reliability Engineer's (/maintenance/reliability).
+ * (/maintenance/supervisor), the Reliability Engineer's (/maintenance/reliability) and the Maintenance
+ * Engineer's (/maintenance/engineer).
  */
-export type Area = "check" | "dashboard" | "supervisor" | "session" | "maint" | "maint_supervisor" | "reliability";
+export type Area = "check" | "dashboard" | "supervisor" | "session" | "maint" | "maint_supervisor" | "reliability" | "maint_engineer";
 
 export const AREA_ROLES: Record<Area, Role[]> = {
   check: ["technician", "admin"],
@@ -29,6 +31,7 @@ export const AREA_ROLES: Record<Area, Role[]> = {
   maint: ["maint_technician", "admin"],
   maint_supervisor: ["maint_supervisor", "admin"],
   reliability: ["reliability_engineer", "admin"],
+  maint_engineer: ["maint_engineer", "admin"],
 };
 
 /** The one sign-in page for everyone. */
@@ -43,6 +46,7 @@ export const ROLE_HOME: Record<Role, string> = {
   maint_technician: "/maintenance",
   maint_supervisor: "/maintenance/supervisor",
   reliability_engineer: "/maintenance/reliability",
+  maint_engineer: "/maintenance/engineer",
 };
 
 /** The button to a person's own home, when they open a page that is not theirs. */
@@ -54,6 +58,7 @@ export const ROLE_HOME_TEXT: Record<Role, string> = {
   maint_technician: "Go to Repairs",
   maint_supervisor: "Go to the Maintenance Supervisor pages",
   reliability_engineer: "Go to the Reliability Engineer pages",
+  maint_engineer: "Go to the Maintenance Engineer dashboard",
 };
 
 /** Who each area is for, in the "This page is for ..." message. */
@@ -65,6 +70,7 @@ export const AREA_FOR: Record<Area, string> = {
   maint: "Maintenance Technicians",
   maint_supervisor: "Maintenance Supervisors",
   reliability: "Reliability Engineers",
+  maint_engineer: "Maintenance Engineers",
 };
 
 /** The account each area needs, in "Sign in as a ...". */
@@ -76,6 +82,7 @@ export const AREA_NEEDS: Record<Area, string> = {
   maint: "Maintenance Technician",
   maint_supervisor: "Maintenance Supervisor",
   reliability: "Reliability Engineer",
+  maint_engineer: "Maintenance Engineer",
 };
 
 
@@ -88,6 +95,7 @@ export const SESSION_HOURS: Record<Role, number> = {
   maint_technician: 12,
   maint_supervisor: 12,
   reliability_engineer: 8,
+  maint_engineer: 8,
 };
 
 export const MAX_SESSION_HOURS = Math.max(...Object.values(SESSION_HOURS));
@@ -139,6 +147,7 @@ function areaOf(path: string): Area {
   if (under("/supervisor")) return "supervisor";
   if (under("/maintenance/supervisor")) return "maint_supervisor";
   if (under("/maintenance/reliability")) return "reliability";
+  if (under("/maintenance/engineer")) return "maint_engineer";
   if (under("/maintenance")) return "maint";
   return "check";
 }
