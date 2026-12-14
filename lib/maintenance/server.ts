@@ -105,7 +105,7 @@ export async function loadRepair(db: AnyDb, id: string): Promise<{ view: RepairV
     id: r.id,
     workOrder: r.workOrder,
     status: r.status as RepairStatus,
-    technician: r.technicianName,
+    technician: r.technicianName ?? "Unassigned",
     asset: { name: asset.name, shortName: asset.shortName, unit: asset.unit },
     fault: { code: fault.code, label: fault.label, shortLabel: fault.shortLabel },
     guide: { name: guide.name, revision: guide.revision },
@@ -425,7 +425,7 @@ export async function maintSupervisorHome(now = Date.now()): Promise<MaintSuperv
         stepsDone: r.stepsDone,
         steps: defs.length,
         andonAt: r.andonAt.getTime(),
-        line: `${r.technicianName} · ${r.status === "paused" ? "paused at " : ""}step ${r.currentStep}: ${stepName(r.currentStep)} · ${lock}`,
+        line: `${r.technicianName ?? "Unassigned"} · ${r.status === "paused" ? "paused at " : ""}step ${r.currentStep}: ${stepName(r.currentStep)} · ${lock}`,
       };
     }),
     week: {
@@ -449,7 +449,7 @@ export async function maintSupervisorHome(now = Date.now()): Promise<MaintSuperv
     recent: done.map((r) => ({
       id: r.id,
       endedAt: r.endedAt!.getTime(),
-      technician: r.technicianName,
+      technician: r.technicianName ?? "Unassigned",
       assetFault: `${asset.get(r.assetId)?.shortName ?? r.assetId} · ${r.guideId ? r.faultCode : (fault.get(r.faultCode)?.shortLabel ?? r.faultCode)}`,
       visits: r.visits,
       repairSeconds: r.repairSeconds,

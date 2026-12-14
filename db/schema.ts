@@ -495,9 +495,15 @@ export const mntRepairs = pgTable(
     guideId: text("guide_id"),
     /** users.id of the Maintenance Technician. Null for demo history by other people. */
     userId: text("user_id"),
-    technicianName: text("technician_name").notNull(),
+    /** Null while the ticket is not assigned yet. */
+    technicianName: text("technician_name"),
     /** not_started, in_progress, paused or complete. */
     status: text("status").notNull(),
+    /** low, normal, high or urgent. */
+    priority: text("priority").notNull().default("normal"),
+    /** users.id of whoever assigned the ticket, and when. Null until assigned. */
+    assignedBy: text("assigned_by"),
+    assignedAt: ts("assigned_at"),
     andonAt: ts("andon_at").notNull(),
     startedAt: ts("started_at"),
     endedAt: ts("ended_at"),
@@ -530,6 +536,7 @@ export const mntRepairs = pgTable(
     index("mnt_repairs_user_idx").on(t.userId, t.andonAt),
     index("mnt_repairs_fault_idx").on(t.assetId, t.faultCode, t.endedAt),
     index("mnt_repairs_status_idx").on(t.status, t.andonAt),
+    index("mnt_repairs_queue_idx").on(t.userId, t.status, t.priority, t.andonAt),
   ],
 );
 
