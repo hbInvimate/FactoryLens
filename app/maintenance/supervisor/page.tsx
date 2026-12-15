@@ -12,6 +12,7 @@ import { MaintPage } from "@/components/maintenance/MaintShell";
 import { RFT_GOAL_PERCENT } from "@/lib/config";
 import { fmtDayTime, fmtMin } from "@/lib/maintenance/model";
 import { MAINT_BASE } from "@/lib/maintenance/nav";
+import { currentUser } from "@/lib/auth/server";
 import { maintSupervisorHome, type MaintSupervisorHome } from "@/lib/maintenance/server";
 import { NotConfigured } from "@/lib/server/repo";
 
@@ -193,9 +194,11 @@ function Recent({ h }: { h: MaintSupervisorHome }) {
 
 async function Body() {
   await connection();
+  const user = await currentUser();
+  if (!user) return null;
   let h: MaintSupervisorHome;
   try {
-    h = await maintSupervisorHome();
+    h = await maintSupervisorHome(user);
   } catch (e) {
     if (e instanceof NotConfigured) return <Card className="px-6 py-5 text-[17px]">{e.message}</Card>;
     throw e;

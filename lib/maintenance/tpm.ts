@@ -4,6 +4,7 @@ import "server-only";
 import { and, count, desc, eq, inArray, ne } from "drizzle-orm";
 import * as t from "@/db/schema";
 import type { CurrentUser } from "@/lib/auth/server";
+import { realOnly, showDemo } from "@/lib/demo";
 import { plantDay, shiftOf } from "@/lib/shifts";
 import { fmtDayTime, fmtTime } from "./model";
 import { maintDb } from "./server";
@@ -53,15 +54,15 @@ export function dayWord(at: Date, now = Date.now()): string {
 }
 
 export async function tpmPage(user: CurrentUser, now = Date.now()): Promise<TpmPage> {
-  const db = await maintDb();
+  const [db, demo] = await Promise.all([maintDb(), showDemo(user.id)]);
   const [open, closed, [{ n: closedCount }], assets, checklists, steps] = await Promise.all([
     db
       .select()
       .from(t.mntTpmTickets)
-      .where(and(eq(t.mntTpmTickets.userId, user.id), ne(t.mntTpmTickets.status, "closed")))
+      .where(and(eq(t.mntTpmTickets.userId, user.id), ne(t.mntTpmTickets.status, "closed"), realOnly(t.mntTpmTickets.isSample, demo)))
       .orderBy(desc(t.mntTpmTickets.createdAt)),
-    db.select().from(t.mntTpmTickets).where(eq(t.mntTpmTickets.status, "closed")).orderBy(desc(t.mntTpmTickets.closedAt)).limit(CLOSED_LIMIT),
-    db.select({ n: count() }).from(t.mntTpmTickets).where(eq(t.mntTpmTickets.status, "closed")),
+    db.select().from(t.mntTpmTickets).where(and(eq(t.mntTpmTickets.status, "closed"), realOnly(t.mntTpmTickets.isSample, demo))).orderBy(desc(t.mntTpmTickets.closedAt)).limit(CLOSED_LIMIT),
+    db.select({ n: count() }).from(t.mntTpmTickets).where(and(eq(t.mntTpmTickets.status, "closed"), realOnly(t.mntTpmTickets.isSample, demo))),
     db.select().from(t.mntAssets),
     db.select().from(t.mntTpmChecklists),
     db.select({ checklistId: t.mntTpmChecklistSteps.checklistId, kind: t.mntTpmChecklistSteps.kind, points: t.mntTpmChecklistSteps.points }).from(t.mntTpmChecklistSteps),
@@ -123,16 +124,16 @@ export interface OpenCounts {
 }
 
 export async function openCounts(user: CurrentUser): Promise<OpenCounts> {
-  const db = await maintDb();
+  const [db, demo] = await Promise.all([maintDb(), showDemo(user.id)]);
   const [[b], [p]] = await Promise.all([
     db
       .select({ n: count() })
       .from(t.mntRepairs)
-      .where(and(eq(t.mntRepairs.userId, user.id), inArray(t.mntRepairs.status, ["not_started", "in_progress", "paused"]))),
+      .where(and(eq(t.mntRepairs.userId, user.id), inArray(t.mntRepairs.status, ["not_started", "in_progress", "paused"]), realOnly(t.mntRepairs.isSample, demo))),
     db
       .select({ n: count() })
       .from(t.mntTpmTickets)
-      .where(and(eq(t.mntTpmTickets.userId, user.id), ne(t.mntTpmTickets.status, "closed"))),
+      .where(and(eq(t.mntTpmTickets.userId, user.id), ne(t.mntTpmTickets.status, "closed"), realOnly(t.mntTpmTickets.isSample, demo))),
   ]);
   return { breakdown: b.n, tpm: p.n, predictive: 0, preventive: 0 };
 }

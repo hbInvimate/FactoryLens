@@ -5,10 +5,11 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Gate } from "@/components/auth/Gate";
 import { ButtonLink, Card, Chip, cx, type ChipTone } from "@/components/ds";
+import { ClosedNotice } from "@/components/maintenance/ClosedNotice";
 import { MaintShell } from "@/components/maintenance/MaintShell";
 import { TicketStart } from "@/components/maintenance/TicketStart";
 import { currentUser } from "@/lib/auth/server";
-import { REPAIR_STATUS_LABEL, fmtDayTime, fmtMin } from "@/lib/maintenance/model";
+import { REPAIR_STATUS_LABEL, closedParam, fmtDayTime, fmtMin } from "@/lib/maintenance/model";
 import { maintTechHome, type MaintTechHome, type Priority } from "@/lib/maintenance/server";
 import { NotConfigured } from "@/lib/server/repo";
 
@@ -147,9 +148,10 @@ function BeforeYouStart({ h }: { h: MaintTechHome }) {
   );
 }
 
-async function Body() {
+async function Body({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await connection();
-  const user = await currentUser();
+  const [user, sp] = await Promise.all([currentUser(), searchParams]);
+  const closedNo = closedParam(sp.closed);
   if (!user) return null;
   let h: MaintTechHome;
   try {
@@ -166,6 +168,7 @@ async function Body() {
         </h1>
         <p className="text-[16px] text-muted">{h.sub}</p>
       </div>
+      {closedNo && <ClosedNotice text={`${closedNo} closed`} />}
       <Tickets h={h} />
       {/* The bottom row fills the rest of the screen; both cards are as tall as the taller one. */}
       <div className="grid flex-1 items-stretch gap-4 xl:grid-cols-[1.6fr_1fr]">
@@ -176,13 +179,13 @@ async function Body() {
   );
 }
 
-export default function MaintenanceHome() {
+export default function MaintenanceHome({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   return (
     <Gate area="maint" next="/maintenance">
       <MaintShell area="maint" current={{ costCenter: "breakdown", page: "repairs" }}>
         <main className="page-main flex flex-1 flex-col gap-5">
           <Suspense fallback={<p className="text-[17px] text-muted">Loading…</p>}>
-            <Body />
+            <Body searchParams={searchParams} />
           </Suspense>
         </main>
       </MaintShell>

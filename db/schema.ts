@@ -141,6 +141,8 @@ export const users = pgTable("users", {
   role: text("role").notNull().default("technician"),
   /** `npm run user:disable`: cannot sign in, and their sessions are ended. */
   disabled: boolean("disabled").notNull().default(false),
+  /** The "Show demo data" switch: maintenance lists, badges and counts include rows marked demo (is_sample). */
+  showDemo: boolean("show_demo").notNull().default(false),
   createdAt: ts("created_at").notNull().defaultNow(),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });

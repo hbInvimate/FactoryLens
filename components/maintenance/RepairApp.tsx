@@ -3,6 +3,7 @@
 // done, Repair complete. Same pieces and sizes as the Quality check screen. Every action is saved on the server
 // at once and the screen shows the repair the server sends back.
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BigRing, StepBars, StepSquares } from "@/components/check/CheckMetrics";
 import { Modal } from "@/components/check/Dialogs";
@@ -775,6 +776,7 @@ export function RepairApp({ initial }: { initial: ClientRepair }) {
   const [lodged, setLodged] = useState(false);
   const now = useNow();
   const speech = useSpeech();
+  const router = useRouter();
   const cur = v.steps[v.currentStep - 1];
 
   // Voice on: the glasses would say the step when it opens.
@@ -801,7 +803,9 @@ export function RepairApp({ initial }: { initial: ClientRepair }) {
     const next = applyLocal(viewRef.current, a, Date.now());
     if (typeof next === "string") return setError(next);
     setError(null);
-    show(next);
+    // Closing waits for the server, then goes back to the home: no Repair complete screen in between.
+    const closing = next.status === "complete" && a.type === "next";
+    if (!closing) show(next);
     if (a.type === "discrepancy") setLodged(true);
     pending.current += 1;
     setSaving(true);
@@ -810,8 +814,8 @@ export function RepairApp({ initial }: { initial: ClientRepair }) {
         const res = await fetch(`/api/maintenance/repairs/${v.id}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(a) });
         const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
         if (!res.ok || !body?.ok) throw new Error(body?.error ?? "Could not save. Try again.");
-        // Closed: the finished repair (cause, clips, times) comes from the server.
-        if (next.status === "complete" && a.type === "next") await reload();
+        // Closed: straight back to the Breakdown repair home, which says so. Repair complete stays under Recent repairs.
+        if (closing) router.push(`/maintenance?closed=${encodeURIComponent(v.workOrder)}`);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Could not save. Try again.");
         await reload();

@@ -2,6 +2,7 @@
 // The TPM ticket screen (screens 03-16 in docs/maintenance/tpm/screens): the header, the step tracker (any step opens),
 // the step's questions on the left, the step checklist with Next step / Close ticket on the right, and the glasses
 // box. Every answer is stored as it is given, so a paused ticket continues where it stopped.
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Chip, cx } from "@/components/ds";
 import { fmtTime } from "@/lib/maintenance/model";
@@ -392,6 +393,7 @@ export function TpmTicketApp({ initial, when }: { initial: TpmTicketView; /** "T
   const [viewing, setViewing] = useState(initial.status === "closed" ? initial.steps.length : initial.currentStep);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  const router = useRouter();
   const paused = v.status === "paused";
   const closed = v.status === "closed";
   const locked = paused || closed;
@@ -432,7 +434,9 @@ export function TpmTicketApp({ initial, when }: { initial: TpmTicketView; /** "T
       setV((cur) => ({ ...cur, status: cur.status === "not_started" ? "in_progress" : cur.status, answers: { ...cur.answers, [answerKey(a.step, a.question)]: { value: a.value, number: a.number } } }));
     }
     start(async () => {
-      await post(a);
+      const ok = await post(a);
+      // Closed: straight back to the TPM page, which says so and lists it first in Past tickets.
+      if (ok && a.type === "close") router.push(`/maintenance/tpm?closed=${encodeURIComponent(v.ticketNo)}`);
     });
   };
 

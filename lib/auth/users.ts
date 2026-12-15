@@ -14,11 +14,11 @@ export async function findUser(db: AnyDb, email: string) {
   return u ?? null;
 }
 
-export async function createUser(db: AnyDb, p: { name: string; email: string; role: Role; password: string }) {
+export async function createUser(db: AnyDb, p: { name: string; email: string; role: Role; password: string; showDemo?: boolean }) {
   const id = randomUUID();
   const now = new Date();
   const password = await hashPassword(p.password);
-  await db.insert(t.users).values({ id, name: p.name.trim(), email: normalizeEmail(p.email), role: p.role, createdAt: now, updatedAt: now });
+  await db.insert(t.users).values({ id, name: p.name.trim(), email: normalizeEmail(p.email), role: p.role, showDemo: p.showDemo === true, createdAt: now, updatedAt: now });
   // Better Auth keeps the password on a "credential" account.
   await db.insert(t.authAccounts).values({ id: randomUUID(), accountId: id, providerId: "credential", userId: id, password, createdAt: now, updatedAt: now });
   return id;

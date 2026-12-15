@@ -1,9 +1,12 @@
-// The signed-in person and a Sign out button. Reads the session, so it sits behind its own Suspense.
+// The signed-in person, the "Show demo data" switch and a Sign out button. Reads the session, so it sits behind its
+// own Suspense.
 import { Suspense } from "react";
 import { UserCard } from "@/components/ds";
 import { signOut } from "@/app/auth-actions";
 import { ROLE_LABEL, type Area } from "@/lib/auth/roles";
 import { currentUser } from "@/lib/auth/server";
+import { showDemo } from "@/lib/demo";
+import { DemoSwitch } from "./DemoSwitch";
 import { cx } from "../ui";
 
 function SignOutButton({ className }: { className?: string }) {
@@ -33,9 +36,19 @@ async function Card({ compact }: { compact?: boolean }) {
       </span>
     );
   }
+  const demo = await showDemo(user.id).catch(() => false);
   return (
     <div data-testid="signed-in-user">
-      <UserCard name={user.name} role={ROLE_LABEL[user.role]} action={<SignOutButton className="w-full justify-center" />} />
+      <UserCard
+        name={user.name}
+        role={ROLE_LABEL[user.role]}
+        action={
+          <div className="flex flex-col gap-3">
+            <DemoSwitch initial={demo} />
+            <SignOutButton className="w-full justify-center" />
+          </div>
+        }
+      />
     </div>
   );
 }

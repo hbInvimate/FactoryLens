@@ -221,3 +221,8 @@ export function applyLocal(v: RepairView, a: RepairAction, now: number): RepairV
   if (cur.n < v.steps.length) return { ...v, steps, currentStep: cur.n + 1 };
   return { ...v, steps, status: "complete", endedAt: now, lineDownSeconds: Math.round((now - v.andonAt) / 1000) };
 }
+
+/** The ticket number from ?closed= (after closing a ticket), when it looks like one. */
+export function closedParam(v: string | string[] | undefined): string | null {
+  return typeof v === "string" && /^[A-Z]{2,4}-[A-Z0-9-]{1,24}$/.test(v) ? v : null;
+}

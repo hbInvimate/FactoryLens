@@ -172,7 +172,7 @@ export async function applyTpmAction(user: CurrentUser, view: TpmTicketView, a: 
     if (!tag) throw new ActionError("No such tag.");
     if (tag.colour !== "red") throw new ActionError("Only a red tag needs a repair ticket.");
     if (tag.repairWorkOrder) return;
-    const [r] = await db.select({ assetId: t.mntTpmTickets.assetId }).from(t.mntTpmTickets).where(eq(t.mntTpmTickets.id, id));
+    const [r] = await db.select({ assetId: t.mntTpmTickets.assetId, isSample: t.mntTpmTickets.isSample }).from(t.mntTpmTickets).where(eq(t.mntTpmTickets.id, id));
     await db.insert(t.mntFaults).values(TPM_FAULT).onConflictDoNothing();
     const workOrder = await nextRepairNo(db);
     const repairId = crypto.randomUUID();
@@ -191,6 +191,8 @@ export async function applyTpmAction(user: CurrentUser, view: TpmTicketView, a: 
         assignedAt: at,
         andonAt: at,
         summary: tag.text,
+        // From a demo TPM ticket: demo too, so it hides with the switch OFF and Reset demo removes it.
+        isSample: r!.isSample,
         createdAt: at,
         updatedAt: at,
       }),

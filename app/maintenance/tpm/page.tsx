@@ -6,9 +6,11 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { Gate } from "@/components/auth/Gate";
 import { ButtonLink, Card, Chip, cx } from "@/components/ds";
+import { ClosedNotice } from "@/components/maintenance/ClosedNotice";
 import { MaintShell } from "@/components/maintenance/MaintShell";
 import { ROLE_LABEL } from "@/lib/auth/roles";
 import { currentUser } from "@/lib/auth/server";
+import { closedParam } from "@/lib/maintenance/model";
 import { tpmPage, type TpmClosed, type TpmOpen, type TpmPage } from "@/lib/maintenance/tpm";
 import { NotConfigured } from "@/lib/server/repo";
 
@@ -93,7 +95,9 @@ function Body({ p }: { p: TpmPage }) {
           </span>
         </div>
         {p.closed.length === 0 ? (
-          <p className="rounded-[16px] border-2 border-dashed border-line px-6 py-6 text-center text-[16px] text-muted">No closed TPM tickets yet.</p>
+          <p className="rounded-[16px] border-2 border-dashed border-line px-6 py-6 text-center text-[16px] text-muted" data-testid="no-closed-tickets">
+            No closed TPM tickets yet.
+          </p>
         ) : (
           <ul className="grid min-h-0 flex-1 auto-rows-min content-start gap-3 overflow-y-auto pr-1 sm:grid-cols-2 xl:grid-cols-3" data-testid="closed-list">
             {p.closed.map((r) => (
@@ -127,9 +131,10 @@ function Body({ p }: { p: TpmPage }) {
   );
 }
 
-async function Content() {
+async function Content({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await connection();
-  const user = await currentUser();
+  const [user, sp] = await Promise.all([currentUser(), searchParams]);
+  const closedNo = closedParam(sp.closed);
   if (!user) return null;
   let p: TpmPage;
   try {
@@ -154,18 +159,19 @@ async function Content() {
         </div>
         <p className="text-[16px] text-muted">Open tickets on the right, newest first. Past closed tickets on the left.</p>
       </div>
+      {closedNo && <ClosedNotice text={`${closedNo} closed`} />}
       <Body p={p} />
     </>
   );
 }
 
-export default function TpmHome() {
+export default function TpmHome({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   return (
     <Gate area="maint" next="/maintenance/tpm">
       <MaintShell area="maint" current={{ costCenter: "tpm" }}>
         <main className="page-main flex flex-1 flex-col gap-5 lg:h-dvh lg:max-h-dvh lg:flex-none lg:overflow-hidden">
           <Suspense fallback={<p className="text-[17px] text-muted">Loading…</p>}>
-            <Content />
+            <Content searchParams={searchParams} />
           </Suspense>
         </main>
       </MaintShell>

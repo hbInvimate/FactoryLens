@@ -154,6 +154,12 @@ test("a whole repair: lock-out, readings, a step done again, a discrepancy, Repa
   await at(8);
   await page.getByRole("button", { name: "Close the repair" }).click();
 
+  // Straight back to the Breakdown repair home, with a message; the ticket is no longer in the queue.
+  await expect(page).toHaveURL(/\/maintenance$/);
+  await expect(page.getByTestId("closed-notice")).toHaveText("WO-DEMO-201 closed");
+  await expect(page.locator(`[data-testid=ticket][data-repair="${id}"]`)).toHaveCount(0);
+  // Repair complete is still there for the finished repair.
+  await page.goto(`/maintenance/repair/${id}`);
   await expect(page.getByRole("heading", { name: "Repair complete" })).toBeVisible();
   await expect(page.getByTestId("deviation-count")).toHaveText("1");
   await expect(page.getByTestId("result-step-1")).toBeVisible();

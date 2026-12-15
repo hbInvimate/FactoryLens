@@ -8,6 +8,7 @@ import * as t from "@/db/schema";
 import { ROLE_LABEL } from "@/lib/auth/roles";
 import type { CurrentUser } from "@/lib/auth/server";
 import { findUser } from "@/lib/auth/users";
+import { realOnly, showDemo } from "@/lib/demo";
 import { NotConfigured } from "@/lib/server/repo";
 import { plantMinutes, shiftOf } from "@/lib/shifts";
 import {
@@ -294,9 +295,9 @@ export interface MaintTechHome {
 }
 
 export async function maintTechHome(user: CurrentUser, now = Date.now()): Promise<MaintTechHome> {
-  const db = await maintDb();
+  const [db, demo] = await Promise.all([maintDb(), showDemo(user.id)]);
   const [mine, assets, faults, [guide], hints] = await Promise.all([
-    db.select().from(t.mntRepairs).where(eq(t.mntRepairs.userId, user.id)).orderBy(desc(t.mntRepairs.andonAt)),
+    db.select().from(t.mntRepairs).where(and(eq(t.mntRepairs.userId, user.id), realOnly(t.mntRepairs.isSample, demo))).orderBy(desc(t.mntRepairs.andonAt)),
     db.select().from(t.mntAssets),
     db.select().from(t.mntFaults),
     db.select().from(t.mntGuides).where(eq(t.mntGuides.id, SCENARIO.guideId)),
@@ -366,19 +367,19 @@ export interface MaintSupervisorHome {
 
 const ORDINAL = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 
-/** Every technician's breakdowns: the ones running now and the last 7 days. Read-only. */
-export async function maintSupervisorHome(now = Date.now()): Promise<MaintSupervisorHome> {
-  const db = await maintDb();
+/** Every technician's breakdowns: the ones running now and the last 7 days. Read-only. Demo rows per `user`'s switch. */
+export async function maintSupervisorHome(user: CurrentUser, now = Date.now()): Promise<MaintSupervisorHome> {
+  const [db, demo] = await Promise.all([maintDb(), showDemo(user.id)]);
   const since = new Date(now - 7 * DAY);
   const [open, done, assets, faults, defs, hints, faultDone, scenario90] = await Promise.all([
-    db.select().from(t.mntRepairs).where(inArray(t.mntRepairs.status, ["in_progress", "paused"])).orderBy(asc(t.mntRepairs.andonAt)),
-    db.select().from(t.mntRepairs).where(and(eq(t.mntRepairs.status, "complete"), isNotNull(t.mntRepairs.endedAt), gte(t.mntRepairs.endedAt, since))).orderBy(desc(t.mntRepairs.endedAt)),
+    db.select().from(t.mntRepairs).where(and(inArray(t.mntRepairs.status, ["in_progress", "paused"]), realOnly(t.mntRepairs.isSample, demo))).orderBy(asc(t.mntRepairs.andonAt)),
+    db.select().from(t.mntRepairs).where(and(eq(t.mntRepairs.status, "complete"), isNotNull(t.mntRepairs.endedAt), gte(t.mntRepairs.endedAt, since), realOnly(t.mntRepairs.isSample, demo))).orderBy(desc(t.mntRepairs.endedAt)),
     db.select().from(t.mntAssets),
     db.select().from(t.mntFaults),
     db.select().from(t.mntGuideSteps).where(eq(t.mntGuideSteps.guideId, SCENARIO.guideId)).orderBy(asc(t.mntGuideSteps.n)),
     hintsFor(db, SCENARIO.assetId, SCENARIO.faultCode),
-    db.select({ s: t.mntRepairs.repairSeconds }).from(t.mntRepairs).where(and(eq(t.mntRepairs.faultCode, SCENARIO.faultCode), eq(t.mntRepairs.status, "complete"))),
-    db.select({ id: t.mntRepairs.id }).from(t.mntRepairs).where(and(eq(t.mntRepairs.assetId, SCENARIO.assetId), eq(t.mntRepairs.faultCode, SCENARIO.faultCode), gte(t.mntRepairs.andonAt, new Date(now - 90 * DAY)))),
+    db.select({ s: t.mntRepairs.repairSeconds }).from(t.mntRepairs).where(and(eq(t.mntRepairs.faultCode, SCENARIO.faultCode), eq(t.mntRepairs.status, "complete"), realOnly(t.mntRepairs.isSample, demo))),
+    db.select({ id: t.mntRepairs.id }).from(t.mntRepairs).where(and(eq(t.mntRepairs.assetId, SCENARIO.assetId), eq(t.mntRepairs.faultCode, SCENARIO.faultCode), gte(t.mntRepairs.andonAt, new Date(now - 90 * DAY)), realOnly(t.mntRepairs.isSample, demo))),
   ]);
   const ids = [...open, ...done].map((r) => r.id);
   const points = ids.length ? await db.select({ repairId: t.mntLockoutPoints.repairId, confirmedAt: t.mntLockoutPoints.confirmedAt }).from(t.mntLockoutPoints).where(inArray(t.mntLockoutPoints.repairId, ids)) : [];
@@ -443,12 +444,12 @@ export async function maintSupervisorHome(now = Date.now()): Promise<MaintSuperv
 
 /** The Technician's finished repairs, newest first. */
 export async function pastRepairs(user: CurrentUser) {
-  const db = await maintDb();
+  const [db, demo] = await Promise.all([maintDb(), showDemo(user.id)]);
   const [rows, assets, faults] = await Promise.all([
     db
       .select()
       .from(t.mntRepairs)
-      .where(and(eq(t.mntRepairs.userId, user.id), eq(t.mntRepairs.status, "complete")))
+      .where(and(eq(t.mntRepairs.userId, user.id), eq(t.mntRepairs.status, "complete"), realOnly(t.mntRepairs.isSample, demo)))
       .orderBy(desc(t.mntRepairs.endedAt)),
     db.select().from(t.mntAssets),
     db.select().from(t.mntFaults),

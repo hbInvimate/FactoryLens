@@ -1,5 +1,5 @@
 // Maintenance: signing in at the one sign-in page, the roles kept apart from Quality, and the "Coming soon" pages.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { signInAs, testUser } from "./auth-helpers";
 
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -140,14 +140,15 @@ test("TPM: closed tickets on the left, the technician's open tickets on the righ
 });
 
 test("TPM with no open tickets: the empty state, and no TPM badge", async ({ page }) => {
-  // The admin has no TPM tickets of their own.
+  // The admin has no TPM tickets of their own, and their Show demo data switch is OFF: no demo closed tickets either.
   await signInAs(page, "admin", "/signin");
   await expect(page).toHaveURL(/\/tasks$/);
   await page.goto("/maintenance/tpm");
   await expect(page.getByTestId("no-open-tickets")).toContainText("No open TPM tickets.");
   await expect(page.getByTestId("open-count")).toHaveText("0 open");
   await expect(page.getByTestId("badge-tpm")).toHaveCount(0);
-  await expect(page.getByTestId("closed-ticket").first()).toBeVisible();
+  await expect(page.getByTestId("no-closed-tickets")).toBeVisible();
+  await expect(page.getByText("Demo data", { exact: true })).toHaveCount(0);
 });
 
 /** A 1 × 1 PNG, as a photo from the camera. */
@@ -260,6 +261,15 @@ test("a whole TPM ticket: the PDF checks, SAFETY stops, a leak with photo and ta
   const br = (await page.getByTestId("repair-no-1").textContent())!;
   await expect(close).toHaveText("Close ticket ✓");
   await close.click();
+
+  // Straight back to the TPM page: a message, the ticket first in Past tickets, and no TPM badge any more.
+  await expect(page).toHaveURL(/\/maintenance\/tpm$/);
+  await expect(page.getByTestId("closed-notice")).toHaveText("TPM-1185 closed");
+  await expect(page.getByTestId("closed-ticket").first()).toHaveAttribute("data-ticket", "tpm-demo-1185");
+  await expect(page.getByTestId("no-open-tickets")).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
+  await expect(nav.getByTestId("badge-tpm")).toHaveCount(0);
+  await page.goto("/maintenance/tpm/tpm-demo-1185");
   await expect(page.getByTestId("tpm-status")).toHaveText("Closed");
   await expect(page.getByTestId("ticket-closed")).toBeVisible();
 
@@ -269,4 +279,72 @@ test("a whole TPM ticket: the PDF checks, SAFETY stops, a leak with photo and ta
   await expect(ticket.getByTestId("ticket-machine")).toHaveText("HU-2");
   await expect(ticket.getByTestId("ticket-fault")).toHaveText("TPM · TPM tag");
   await expect(ticket.getByTestId("repair-status")).toHaveText("Not started");
+});
+
+const userBox = (page: Page) => page.getByTestId("signed-in-user").filter({ visible: true });
+
+test("Show demo data: OFF hides the demo tickets, ON shows them with Reset demo; saved per person", async ({ page }) => {
+  // Only this test signs in as the third technician; their switch starts OFF.
+  await signInAs(page, "maint_technician3", "/signin");
+  await expect(page).toHaveURL(/\/maintenance$/);
+  await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
+  await expect(userBox(page).getByTestId("reset-demo")).toHaveCount(0);
+  await page.goto("/maintenance/tpm");
+  await expect(page.getByTestId("no-closed-tickets")).toBeVisible();
+  await expect(page.getByTestId("closed-count")).toHaveText("0 closed");
+  await expect(page.getByText("Demo data", { exact: true })).toHaveCount(0);
+
+  // ON: the demo tickets show, with the label, and Reset demo is there.
+  await userBox(page).getByTestId("demo-switch").click();
+  await expect(page.getByTestId("closed-count")).toHaveText(/^6[01] closed/);
+  await expect(page.getByText("Demo data", { exact: true })).toBeVisible();
+  await expect(userBox(page).getByTestId("reset-demo")).toBeVisible();
+  // Saved: still ON after a reload.
+  await page.reload();
+  await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("closed-ticket").first()).toBeVisible();
+  // Reset demo asks first; Cancel changes nothing.
+  let asked = "";
+  page.once("dialog", (d) => {
+    asked = d.message();
+    void d.dismiss();
+  });
+  await userBox(page).getByTestId("reset-demo").click();
+  await expect.poll(() => asked).toBe("Reset all demo tickets to the start?");
+  await expect(page.getByTestId("closed-count")).toHaveText(/^6[01] closed/);
+
+  // OFF again: the empty states.
+  await userBox(page).getByTestId("demo-switch").click();
+  await expect(page.getByTestId("no-closed-tickets")).toBeVisible();
+  await expect(userBox(page).getByTestId("reset-demo")).toHaveCount(0);
+});
+
+test("the Show demo data switch is in every role's user box", async ({ page }) => {
+  await signInAs(page, "technician", "/signin");
+  await expect(page).toHaveURL(/\/tasks$/);
+  await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
+});
+
+// Reset demo deletes and re-adds the demo tickets every other test reads, so it only runs on its own:
+//   E2E_RESET=1 npx playwright test --project=setup --project=chromium e2e/auth.setup.ts e2e/maintenance.spec.ts -g "Reset demo"
+test("Reset demo puts the demo tickets back to the start", async ({ page, context }) => {
+  test.skip(!process.env.E2E_RESET, "Changes the demo tickets the other tests read: run on its own with E2E_RESET=1.");
+  await signInAs(page, "maint_technician", "/signin");
+  await expect(page).toHaveURL(/\/maintenance$/);
+  // Start TPM-1184 with one answer.
+  const res = await context.request.post("/api/maintenance/tpm/tpm-demo-1184", { data: { type: "answer", step: 1, question: 1, value: "Yes", number: null } });
+  expect(res.ok()).toBe(true);
+  expect((await res.json()).status).toBe("in_progress");
+  await page.goto("/maintenance/tpm");
+  await expect(page.locator('[data-testid=open-ticket][data-ticket="tpm-demo-1184"]')).toHaveAttribute("data-status", "in_progress");
+  page.once("dialog", (d) => void d.accept());
+  await userBox(page).getByTestId("reset-demo").click();
+  await expect(page.locator('[data-testid=open-ticket][data-ticket="tpm-demo-1184"]')).toHaveAttribute("data-status", "not_started");
+  await expect(page.getByTestId("open-ticket").getByTestId("ticket-no")).toHaveText(["TPM-1184", "TPM-1183", "TPM-1182", "TPM-1181"]);
+  await expect(page.getByTestId("closed-count")).toHaveText("60 closed · scroll for more");
+  const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
+  await expect(nav.getByTestId("badge-tpm")).toHaveText("4");
+  await expect(nav.getByTestId("badge-breakdown")).toHaveText("3");
+  await page.goto("/maintenance");
+  await expect(page.getByTestId("ticket").getByTestId("ticket-no")).toHaveText(["WO-DEMO-002", "WO-DEMO-004", "WO-DEMO-003"]);
 });
