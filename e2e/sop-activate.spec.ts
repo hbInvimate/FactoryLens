@@ -15,17 +15,17 @@ let draftLabel = "";
 let runningId = "";
 let newId = "";
 
-async function signedIn(browser: Browser, who: "technician" | "technician2") {
+async function signedIn(browser: Browser, who: "quality_technician" | "quality_technician2") {
   const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const page = await ctx.newPage();
   await signInAs(page, who, "/signin");
-  await expect(page).toHaveURL(/localhost:\d+\/tasks$/);
+  await expect(page).toHaveURL(/localhost:\d+\/quality\/technician$/);
   return { ctx, page };
 }
 
 test("make the draft the primary way: the confirm box lists only the accepted changes; a reason is required", async ({ page, request, browser }) => {
   // A check that is already running on revision A.
-  const t1 = await signedIn(browser, "technician");
+  const t1 = await signedIn(browser, "quality_technician");
   runningId = await startCheck(t1.page);
   await doSteps(t1.page, 1, 1);
   await waitSaved(t1.page);
@@ -37,7 +37,7 @@ test("make the draft the primary way: the confirm box lists only the accepted ch
   draftId = draft.id;
   draftLabel = draft.label;
 
-  await page.goto(`/dashboard/sop/review/${encodeURIComponent(draftId)}`);
+  await page.goto(`/quality/engineer/sop/review/${encodeURIComponent(draftId)}`);
   await page.getByRole("button", { name: "Make this the primary way" }).click();
   const box = page.getByRole("dialog");
   const list = box.getByTestId("primary-changes");
@@ -49,15 +49,15 @@ test("make the draft the primary way: the confirm box lists only the accepted ch
   await expect(confirm).toBeDisabled();
   await box.getByLabel("Reason (required)").fill("Odd-first hole order is faster and correct first time. Agreed with the shift.");
   await confirm.click();
-  await page.waitForURL(/\/dashboard\/sop$/);
+  await page.waitForURL(/\/quality\/engineer\/sop$/);
   await expect(page.getByTestId("active-revision")).toContainText(`Rev ${draftLabel} · Active`);
   await expect(page.getByTestId("revisions").locator('li[data-revision="A"]')).toHaveAttribute("data-status", "retired");
 });
 
 test("a running check keeps revision A; new checks use the new revision and show it", async ({ browser }) => {
   // The running check: still revision A, and its step 7 text has no new note.
-  const t1 = await signedIn(browser, "technician");
-  await t1.page.goto(`/check/${runningId}`);
+  const t1 = await signedIn(browser, "quality_technician");
+  await t1.page.goto(`/quality/technician/check/${runningId}`);
   await expect(t1.page.locator("li[aria-current=step]")).toBeVisible();
   expect((await (await t1.ctx.request.get(`/api/sessions/${runningId}`)).json()).meta.sopRevisionId).toBe(REV_A_ID);
   await t1.page.getByRole("button", { name: STEPS[6].name }).click();
@@ -66,7 +66,7 @@ test("a running check keeps revision A; new checks use the new revision and show
   await t1.ctx.close();
 
   // A new check by another Quality Technician: the new revision.
-  const t2 = await signedIn(browser, "technician2");
+  const t2 = await signedIn(browser, "quality_technician2");
   newId = await startCheck(t2.page);
   await doSteps(t2.page, 1, 1);
   await waitSaved(t2.page);
@@ -79,7 +79,7 @@ test("a running check keeps revision A; new checks use the new revision and show
 });
 
 test("the one-time banner and I have read this", async ({ browser }) => {
-  const t1 = await signedIn(browser, "technician");
+  const t1 = await signedIn(browser, "quality_technician");
   const banner = t1.page.getByTestId("sop-banner");
   await expect(banner).toContainText(`SOP rev ${draftLabel} is active.`);
   await expect(banner).toContainText("Step 5 changed: target CT 00:37. Step 7 changed: target CT 02:40, What to do.");
@@ -92,13 +92,13 @@ test("the one-time banner and I have read this", async ({ browser }) => {
 });
 
 test("the dashboard shows a revision chip on sessions", async ({ page }) => {
-  await page.goto(`/dashboard?station=${encodeURIComponent("Laser cell 3 · FX-014")}&range=all&shift=all&sample=0`);
+  await page.goto(`/quality/engineer?station=${encodeURIComponent("Laser cell 3 · FX-014")}&range=all&shift=all&sample=0`);
   await expect(page.locator(`tr[data-session="${newId}"]`).getByTestId("row-revision")).toHaveText(`Rev ${draftLabel}`);
   await expect(page.locator(`tr[data-session="${runningId}"]`).getByTestId("row-revision")).toHaveText("Rev A");
 });
 
 test("roll back to revision A with a reason; every action is in the audit log", async ({ page, request, browser }) => {
-  await page.goto("/dashboard/sop");
+  await page.goto("/quality/engineer/sop");
   const a = page.getByTestId("revisions").locator('li[data-revision="A"]');
   await a.getByRole("button", { name: "Make this revision active again" }).click();
   const go = a.getByRole("button", { name: "Make revision A active" });
@@ -109,7 +109,7 @@ test("roll back to revision A with a reason; every action is in the audit log", 
   await expect(page.getByTestId("revisions").locator(`li[data-revision="${draftLabel}"]`)).toHaveAttribute("data-status", "retired");
 
   // New checks use A again, and Quality Technicians see the banner for it once.
-  const t2 = await signedIn(browser, "technician2");
+  const t2 = await signedIn(browser, "quality_technician2");
   await expect(t2.page.getByTestId("sop-banner")).toContainText("SOP rev A is active.");
   await t2.ctx.close();
 
@@ -127,7 +127,7 @@ test("making a revision active needs a reason and the right status; a Quality Te
   expect((await request.post(`/api/sop/revisions/${draftId}/activate`, { data: { kind: "rollback", reason: "" } })).status()).toBe(400);
   const primaryAgain = await request.post(`/api/sop/revisions/${draftId}/activate`, { data: { kind: "primary", reason: "again" } });
   expect(primaryAgain.status()).toBe(400); // no longer a draft
-  const t1 = await signedIn(browser, "technician");
+  const t1 = await signedIn(browser, "quality_technician");
   expect((await t1.ctx.request.post(`/api/sop/revisions/${draftId}/activate`, { data: { kind: "rollback", reason: "x" } })).status()).toBe(403);
   await t1.ctx.close();
 });

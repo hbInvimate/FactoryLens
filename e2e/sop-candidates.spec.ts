@@ -64,27 +64,27 @@ test("the page: the candidate with their label and the video note, others not li
       expect(res.ok(), await res.text()).toBeTruthy();
     }
   };
-  const as = async (who: "technician" | "technician2") => {
+  const as = async (who: "quality_technician" | "quality_technician2") => {
     const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const p = await ctx.newPage();
     await signInAs(p, who, "/signin");
-    await expect(p).toHaveURL(/localhost:\d+\/tasks$/);
+    await expect(p).toHaveURL(/localhost:\d+\/quality\/technician$/);
     return ctx;
   };
   const by = (prefix: string) => data.filter((d) => d.key.startsWith(prefix)).map((d) => d.spec);
   // The admin: the median pace (48 checks). Test Quality Technician: A's 6 faster checks. Second: B's 3 of 5.
   await save(request, BASELINE_WHO.flatMap((w) => by(w)));
-  const t1 = await as("technician");
+  const t1 = await as("quality_technician");
   await save(t1.request, by("A"));
-  const t2 = await as("technician2");
+  const t2 = await as("quality_technician2");
   await save(t2.request, by("B"));
   await save(request, by("S")); // sample: never a candidate
 
-  await page.goto(`/dashboard/sop?station=${encodeURIComponent(station)}&range=all&shift=all&sample=0`);
+  await page.goto(`/quality/engineer/sop?station=${encodeURIComponent(station)}&range=all&shift=all&sample=0`);
   const rows = page.getByTestId("candidates-table").locator("tr[data-candidate]");
   await expect(rows).toHaveCount(1);
   const a = rows.first();
-  await expect(a).toHaveAttribute("data-candidate", testUser("technician").name);
+  await expect(a).toHaveAttribute("data-candidate", testUser("quality_technician").name);
   await expect(a).toContainText("Video: not recorded yet");
   await expect(a.getByTestId("candidate-median")).toHaveText("07:13");
   await expect(a.getByTestId("candidate-faster")).toHaveText("−12%");
@@ -93,11 +93,11 @@ test("the page: the candidate with their label and the video note, others not li
   await expect(a.getByTestId("candidate-steps")).toHaveText("5, 7, 9");
   await expect(page.getByTestId("candidates")).toContainText("Improve the process, not rank people.");
   await expect(page.getByTestId("ct-trend").locator("svg")).toBeVisible();
-  await expect(page.getByTestId("trend-callout")).toHaveText(`Consistently faster: ${testUser("technician").name} below the station median in 6 checks in a row (−12%)`);
+  await expect(page.getByTestId("trend-callout")).toHaveText(`Consistently faster: ${testUser("quality_technician").name} below the station median in 6 checks in a row (−12%)`);
   await expect(page.getByTestId("sample-chip")).toHaveCount(0);
 
   // Sample data on: the trend includes them (SAMPLE chip), the candidates stay real only.
-  await page.goto(`/dashboard/sop?station=${encodeURIComponent(station)}&range=all&shift=all&sample=1`);
+  await page.goto(`/quality/engineer/sop?station=${encodeURIComponent(station)}&range=all&shift=all&sample=1`);
   await expect(page.getByTestId("sample-chip")).toBeVisible();
   await expect(page.getByTestId("ct-trend")).toContainText("Includes SAMPLE checks.");
   await expect(page.getByTestId("candidates-table").locator("tr[data-candidate]")).toHaveCount(1);

@@ -9,7 +9,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 async function signedIn(page: Page, who: Who) {
   await signInAs(page, who, "/signin");
-  await expect(page).toHaveURL(/localhost:\d+\/tasks$/);
+  await expect(page).toHaveURL(/localhost:\d+\/quality\/technician$/);
 }
 
 /** Saves an empty session through the API, with a typed label the server must not trust. */
@@ -28,8 +28,8 @@ async function serverActions(request: APIRequestContext, id: string) {
 }
 
 test("a check started from an assigned task is stored under the signed-in Quality Technician", async ({ page, context }) => {
-  await signedIn(page, "technician");
-  const me = testUser("technician").name;
+  await signedIn(page, "quality_technician");
+  const me = testUser("quality_technician").name;
   const id = await startCheck(page);
   await doSteps(page, 1, 1);
   await waitSaved(page);
@@ -45,13 +45,13 @@ test("Session history shows only the signed-in Quality Technician's own sessions
   const ctx2 = await browser.newContext();
   const p1 = await ctx1.newPage();
   const p2 = await ctx2.newPage();
-  await signedIn(p1, "technician");
-  await signedIn(p2, "technician2");
+  await signedIn(p1, "quality_technician");
+  await signedIn(p2, "quality_technician2");
   const mine1 = await postSession(ctx1.request);
   const mine2 = await postSession(ctx2.request);
 
-  await p2.goto("/sessions");
-  await expect(p2.getByTestId("history-scope")).toContainText(testUser("technician2").name);
+  await p2.goto("/quality/technician/sessions");
+  await expect(p2.getByTestId("history-scope")).toContainText(testUser("quality_technician2").name);
   await expect(p2.locator(`tr[data-session="${mine2}"]`)).toBeVisible();
   await expect(p2.locator(`tr[data-session="${mine1}"]`)).toHaveCount(0);
   await expect(p2.getByLabel("Include sample data")).toHaveCount(0);
@@ -66,21 +66,21 @@ test("Session history shows only the signed-in Quality Technician's own sessions
   });
   expect(write.status()).toBe(403);
   expect(await write.json()).toMatchObject({ code: "not_owner", error: NOT_OWNER_ERROR });
-  await p2.goto(`/sessions/${mine1}`);
+  await p2.goto(`/quality/technician/sessions/${mine1}`);
   await expect(p2.getByText("This page could not be found")).toBeVisible();
 
   // An admin sees everyone's.
   const ctxA = await browser.newContext();
   const pa = await ctxA.newPage();
   await signedIn(pa, "admin");
-  await pa.goto("/sessions?sample=0");
+  await pa.goto("/quality/technician/sessions?sample=0");
   await expect(pa.locator(`tr[data-session="${mine1}"]`)).toBeVisible();
   await expect(pa.locator(`tr[data-session="${mine2}"]`)).toBeVisible();
   await Promise.all([ctx1.close(), ctx2.close(), ctxA.close()]);
 });
 
 test("sign-in ends during a check: keep working, sign in without leaving, everything is saved", async ({ page, context }) => {
-  await signedIn(page, "technician");
+  await signedIn(page, "quality_technician");
   const id = await startCheck(page);
   await doSteps(page, 1, 2);
   await waitSaved(page);
@@ -96,21 +96,21 @@ test("sign-in ends during a check: keep working, sign in without leaving, everyt
   await dialog.getByRole("button", { name: "Not now, keep working" }).click();
   await doSteps(page, 4, 4);
   await expect(page.getByTestId("signin-needed")).toContainText(/\d+ changes are kept on this device/);
-  await expect(page).toHaveURL(new RegExp(`/check/${id}$`));
+  await expect(page).toHaveURL(new RegExp(`/quality/technician/check/${id}$`));
 
   await page.getByRole("button", { name: "Sign in to save" }).click();
-  await dialog.getByLabel("Email").fill(testUser("technician").email);
-  await dialog.getByLabel("Password").fill(testUser("technician").password);
+  await dialog.getByLabel("Email").fill(testUser("quality_technician").email);
+  await dialog.getByLabel("Password").fill(testUser("quality_technician").password);
   await dialog.getByRole("button", { name: "Sign in and save" }).click();
   await waitSaved(page);
   await expect(page.getByTestId("signin-needed")).toHaveCount(0);
-  await expect(page).toHaveURL(new RegExp(`/check/${id}$`));
+  await expect(page).toHaveURL(new RegExp(`/quality/technician/check/${id}$`));
   const steps = (await serverActions(context.request, id)).actions.filter((a) => a.type === "next_step").map((a) => a.step);
   expect(steps).toEqual(expect.arrayContaining([1, 2, 3, 4]));
 });
 
 test("signed out while offline: the queue survives a reload and the sign-in page, then syncs", async ({ page, context }) => {
-  await signedIn(page, "technician");
+  await signedIn(page, "quality_technician");
   const id = await startCheck(page);
   await doSteps(page, 1, 1);
   await waitSaved(page);
@@ -124,16 +124,16 @@ test("signed out while offline: the queue survives a reload and the sign-in page
 
   // Even a reload loses nothing: the sign-in page brings her back to the same check.
   await page.reload();
-  await expect(page).toHaveURL(new RegExp(`/signin\\?next=%2Fcheck%2F${id}$`));
-  await signInAs(page, "technician", "/signin");
-  await expect(page).toHaveURL(new RegExp(`/check/${id}$`));
+  await expect(page).toHaveURL(new RegExp(`/signin\\?next=%2Fquality%2Ftechnician%2Fcheck%2F${id}$`));
+  await signInAs(page, "quality_technician", "/signin");
+  await expect(page).toHaveURL(new RegExp(`/quality/technician/check/${id}$`));
   await waitSaved(page);
   const steps = (await serverActions(context.request, id)).actions.filter((a) => a.type === "next_step").map((a) => a.step);
   expect(steps).toEqual(expect.arrayContaining([1, 2, 3]));
 });
 
 test("signing in as another Quality Technician does not save into the check; the right person does", async ({ page, context }) => {
-  await signedIn(page, "technician");
+  await signedIn(page, "quality_technician");
   const id = await startCheck(page);
   await doSteps(page, 1, 1);
   await waitSaved(page);
@@ -146,10 +146,10 @@ test("signing in as another Quality Technician does not save into the check; the
     await dialog.getByLabel("Password").fill(testUser(who).password);
     await dialog.getByRole("button", { name: "Sign in and save" }).click();
   };
-  await signIn("technician2");
+  await signIn("quality_technician2");
   await expect(page.getByRole("dialog", { name: "Sign in as the Quality Technician of this check" })).toBeVisible();
   await expect(page.getByTestId("signin-needed")).toContainText("started by another Quality Technician");
-  await signIn("technician");
+  await signIn("quality_technician");
   await waitSaved(page);
   const steps = (await serverActions(context.request, id)).actions.filter((a) => a.type === "next_step").map((a) => a.step);
   expect(steps).toEqual(expect.arrayContaining([1, 2]));

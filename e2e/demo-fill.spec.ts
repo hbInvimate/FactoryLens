@@ -34,19 +34,19 @@ test("Fill demo values in the middle of step 7, then Next step works; demo shows
 
   // List view: source Demo, and the filter.
   const q = `station=${encodeURIComponent(STATION)}&range=all&shift=all`;
-  await page.goto(`/dashboard/measurements?view=list&${q}&source=demo`);
+  await page.goto(`/quality/engineer/measurements?view=list&${q}&source=demo`);
   const demoRows = page.getByTestId("measurements-table").locator(`tr[data-session="${id}"]`);
   await expect(demoRows).toHaveCount(13);
   await expect(demoRows.first()).toContainText("Demo");
 
   // The session report.
-  await page.goto(`/dashboard/${id}`);
+  await page.goto(`/quality/engineer/${id}`);
   const report = page.getByTestId("report-measurements-table");
   await expect(report.locator('tr[data-point="H1"]')).toContainText("Typed");
   await expect(report.locator('tr[data-point="H2"]')).toContainText("Demo");
 
   // The line view: D on demo values only.
-  await page.goto(`/dashboard/measurements?${q}`);
+  await page.goto(`/quality/engineer/measurements?${q}`);
   const row = page.locator(`tr[data-session="${id}"]`);
   await expect(row.locator('td[data-point="H1"]')).toHaveText("12.4");
   await expect(row.locator('td[data-point="H2"]')).toHaveText(/^[\d.]+D$/);

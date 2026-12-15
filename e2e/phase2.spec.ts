@@ -150,7 +150,7 @@ test.describe("missed points", () => {
     await tap(page, 11, ["V4", "V5"], "your view");
     await page.getByRole("button", { name: "Fixed, continue" }).click();
     await waitSaved(page);
-    await page.goto(`/sessions/${id}`);
+    await page.goto(`/quality/technician/sessions/${id}`);
     await expect(page.getByTestId("missed-points")).toHaveText("Missed points: V4, V5");
   });
 });
@@ -243,7 +243,7 @@ test.describe("sample data", () => {
   });
 
   test("dashboard shows the switch and the SAMPLE DATA chip when it is on", async ({ page }) => {
-    await page.goto("/dashboard?sample=1&range=all");
+    await page.goto("/quality/engineer?sample=1&range=all");
     await expect(page.getByLabel("Include sample data")).toBeChecked();
     await expect(page.getByTestId("sample-chip")).toHaveText(/^SAMPLE DATA · \d+ real, \d+ sample sessions?$/);
     await page.getByLabel("Include sample data").uncheck();

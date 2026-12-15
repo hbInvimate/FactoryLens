@@ -1,4 +1,4 @@
-// SOP management on the server: the data behind /dashboard/sop and the CT decision.
+// SOP management on the server: the data behind /quality/engineer/sop and the CT decision.
 // The Quality Engineer decides; this code checks the rules and keeps the record. It never picks a CT,
 // never ticks evidence and never activates anything.
 import { randomUUID } from "node:crypto";

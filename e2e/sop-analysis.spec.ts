@@ -143,7 +143,7 @@ test("the CT decision: required fields, real evidence only, the minimum and its 
 
 test("the pages: overview numbers, the wizard, sample sessions cannot be ticked, saving a draft", async ({ page }) => {
   const q = `station=${encodeURIComponent(STATION)}&range=all&shift=all`;
-  await page.goto(`/dashboard/sop?${q}&sample=0`);
+  await page.goto(`/quality/engineer/sop?${q}&sample=0`);
   await expect(page.getByRole("heading", { name: "SOP history" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "SOP history" })).toHaveAttribute("aria-current", "page");
   const row7 = page.getByTestId("sop-steps").locator('tr[data-step="7"]');
@@ -155,8 +155,8 @@ test("the pages: overview numbers, the wizard, sample sessions cannot be ticked,
   await expect(page.getByTestId("sample-chip")).toHaveCount(0);
 
   await expect(page.getByRole("link", { name: "Propose a better way" })).toHaveCount(0); // removed; the manual wizard stays by URL
-  await page.goto(`/dashboard/sop/new?step=7&${q}&sample=0`);
-  await expect(page).toHaveURL(/\/dashboard\/sop\/new\?step=7/);
+  await page.goto(`/quality/engineer/sop/new?step=7&${q}&sample=0`);
+  await expect(page).toHaveURL(/\/quality\/engineer\/sop\/new\?step=7/);
   // The overview stays mounted, hidden, after a client navigation (Next.js keeps it for Back): start clean.
   await page.reload();
   await expect(page.getByRole("heading", { name: "Step 7: Check holes H1 to H14 with check pins" })).toBeVisible();
@@ -168,7 +168,7 @@ test("the pages: overview numbers, the wizard, sample sessions cannot be ticked,
   await expect(page.getByTestId("sop-cautions")).toContainText("A faster step can also mean a corner was cut.");
 
   // With sample data on: the SAMPLE chip, and the sample row cannot be ticked.
-  await page.goto(`/dashboard/sop/new?step=7&${q}&sample=1`);
+  await page.goto(`/quality/engineer/sop/new?step=7&${q}&sample=1`);
   await expect(page.getByTestId("sample-chip")).toBeVisible();
   const sampleRow = page.getByTestId("evidence-table").locator('tr[data-sample="1"]');
   await expect(sampleRow).toHaveCount(1);
@@ -197,11 +197,11 @@ test("access: a Quality Technician gets the access message and 403; signed out g
 
   const tech = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const tp = await tech.newPage();
-  await signInAs(tp, "technician", "/signin");
-  await expect(tp).toHaveURL(/localhost:\d+\/tasks$/);
-  await tp.goto("/dashboard/sop");
+  await signInAs(tp, "quality_technician", "/signin");
+  await expect(tp).toHaveURL(/localhost:\d+\/quality\/technician$/);
+  await tp.goto("/quality/engineer/sop");
   await expect(tp.getByRole("heading", { name: "This page is for Quality Engineers" })).toBeVisible();
-  await tp.goto("/dashboard/sop/new?step=7");
+  await tp.goto("/quality/engineer/sop/new?step=7");
   await expect(tp.getByRole("heading", { name: "This page is for Quality Engineers" })).toBeVisible();
   expect((await tech.request.get("/api/sop/revisions")).status()).toBe(403);
   expect((await tech.request.post("/api/sop/decisions", { data: { step: 7 } })).status()).toBe(403);
@@ -209,8 +209,8 @@ test("access: a Quality Technician gets the access message and 403; signed out g
 
   const eng = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const ep = await eng.newPage();
-  await signInAs(ep, "engineer", "/signin");
-  await expect(ep).toHaveURL(/\/dashboard$/);
+  await signInAs(ep, "quality_engineer", "/signin");
+  await expect(ep).toHaveURL(/\/quality\/engineer$/);
   await ep.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "SOP history" }).click();
   await expect(ep.getByRole("heading", { name: "SOP history" })).toBeVisible();
   expect((await eng.request.get("/api/sop/revisions")).status()).toBe(200);

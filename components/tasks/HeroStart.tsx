@@ -100,7 +100,7 @@ export function HeroStart({
         {stalled && (
           <span role="status" className="text-[15px] text-ink-2" data-testid="start-stalled">
             Check created –{" "}
-            <Link href={`/check/${stalled}`} className="font-semibold text-primary-ink underline">
+            <Link href={`/quality/technician/check/${stalled}`} className="font-semibold text-primary-ink underline">
               Open it
             </Link>
           </span>

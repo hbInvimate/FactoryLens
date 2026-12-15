@@ -1,4 +1,4 @@
-// The four analytics blocks on /dashboard (docs/dashboard/screens/d6). Server components: each runs one
+// The four analytics blocks on /quality/engineer (docs/dashboard/screens/d6). Server components: each runs one
 // grouped query. Every bar and cell carries its number; colour is never the only signal.
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";

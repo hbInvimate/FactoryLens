@@ -44,7 +44,7 @@ export function OpenTask({
 
   if (task.sessionId) {
     return (
-      <ButtonLink variant={big ? "primary" : undefined} href={`/check/${task.sessionId}`} className={big ? BIG : SMALL} aria-label={`Resume ${task.title}`}>
+      <ButtonLink variant={big ? "primary" : undefined} href={`/quality/technician/check/${task.sessionId}`} className={big ? BIG : SMALL} aria-label={`Resume ${task.title}`}>
         {big ? "▶ Resume" : "Resume"}
       </ButtonLink>
     );
@@ -79,11 +79,11 @@ export function OpenTask({
       if (res.status === 409 && body.sessionId) {
         // Started meanwhile (another tab or device): open that check instead.
         setActiveId(null);
-        router.push(`/check/${body.sessionId}`);
+        router.push(`/quality/technician/check/${body.sessionId}`);
         return;
       }
       if (!res.ok) throw new Error(body.error || `The session did not open (${res.status}).`);
-      router.push(`/check/${id}`);
+      router.push(`/quality/technician/check/${id}`);
     } catch (e) {
       setActiveId(null);
       setBusy(false);
@@ -101,7 +101,7 @@ export function OpenTask({
         <span role="alert" className="max-w-[260px] text-[14px] text-red-ink">
           {error.text}{" "}
           {error.resume && (
-            <a href={`/check/${error.resume}`} className="font-semibold underline">
+            <a href={`/quality/technician/check/${error.resume}`} className="font-semibold underline">
               Resume it
             </a>
           )}

@@ -25,22 +25,22 @@ test("a failed Confirm, then Retry, activates exactly one revision", async ({ pa
   // One fast check by a Quality Technician, done correctly the first time.
   const tctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const tp = await tctx.newPage();
-  await signInAs(tp, "technician", "/signin");
-  await expect(tp).toHaveURL(/localhost:\d+\/tasks$/);
+  await signInAs(tp, "quality_technician", "/signin");
+  await expect(tp).toHaveURL(/localhost:\d+\/quality\/technician$/);
   const fastId = await save(tctx.request, data.find((x) => x.key === "A5")!.spec);
   fastCheck = fastId;
   fastStation = station;
   await tctx.close();
 
   // The dashboard's Update SOP button, then the last sessions: real only.
-  await page.goto(`/dashboard?station=${encodeURIComponent(station)}&range=all`);
+  await page.goto(`/quality/engineer?station=${encodeURIComponent(station)}&range=all`);
   await page.getByTestId("update-sop-button").click();
-  await page.waitForURL(/\/dashboard\/update-sop/);
+  await page.waitForURL(/\/quality\/engineer\/update-sop/);
   await page.reload(); // the dashboard stays mounted, hidden, after a client navigation
   const table = page.getByTestId("last-sessions-table");
   await expect(table.locator(`tr[data-session="${sampleId}"]`)).toHaveCount(0);
   await table.locator(`tr[data-session="${fastId}"]`).getByRole("button", { name: "Use this way" }).click();
-  await page.waitForURL(/\/dashboard\/update-sop\/[^/?]+$/);
+  await page.waitForURL(/\/quality\/engineer\/update-sop\/[^/?]+$/);
   const revisionId = decodeURIComponent(page.url().split("/update-sop/")[1]);
 
   await expect(page.getByTestId("not-changed-yet")).toContainText("Not changed yet.");
@@ -93,7 +93,7 @@ test("Discard draft: kept as Discarded, audited, and never blocks Use this way",
   expect((await blocked.json()).error).toContain("still open in SOP history");
 
   // ...until it is discarded from SOP history.
-  await page.goto("/dashboard/sop");
+  await page.goto("/quality/engineer/sop");
   const row = page.getByTestId("revisions").locator(`li[data-revision="${draft.label}"]`);
   await row.getByRole("button", { name: "Discard draft" }).click();
   await row.getByRole("button", { name: `Discard draft ${draft.label}` }).click();
@@ -106,10 +106,10 @@ test("Discard draft: kept as Discarded, audited, and never blocks Use this way",
   expect(proposal.revisionId).toBeTruthy();
 
   // Discard draft on the review page too.
-  await page.goto(`/dashboard/sop/review/${encodeURIComponent(proposal.revisionId)}`);
+  await page.goto(`/quality/engineer/sop/review/${encodeURIComponent(proposal.revisionId)}`);
   await page.getByRole("button", { name: "Discard draft" }).click();
   await page.getByRole("button", { name: `Discard draft ${proposal.label}` }).click();
-  await page.waitForURL(/\/dashboard\/sop$/);
+  await page.waitForURL(/\/quality\/engineer\/sop$/);
   await expect(page.getByTestId("revisions").locator(`li[data-revision="${proposal.label}"]`)).toHaveAttribute("data-status", "discarded");
 
   const { revisions, audit } = await (await request.get("/api/sop/revisions")).json();
@@ -127,16 +127,16 @@ test("Discard draft: kept as Discarded, audited, and never blocks Use this way",
 
 test("Discard, back to Update SOP: no pop-up, and Use this way starts fresh", async ({ page }) => {
   // Arrive by clicks (client navigation), as a Quality Engineer would: the list page stays mounted while hidden.
-  await page.goto(`/dashboard/update-sop?station=${encodeURIComponent(fastStation)}`);
+  await page.goto(`/quality/engineer/update-sop?station=${encodeURIComponent(fastStation)}`);
   const row = () => page.getByTestId("last-sessions-table").locator(`tr[data-session="${fastCheck}"]`);
   await row().getByRole("button", { name: "Use this way" }).click();
-  await page.waitForURL(/\/dashboard\/update-sop\/[^/?]+$/);
+  await page.waitForURL(/\/quality\/engineer\/update-sop\/[^/?]+$/);
   const first = page.url();
   await expect(page.getByRole("heading", { name: "Check what the platform found" })).toBeVisible();
 
   // Discard goes straight back to the list of the check's station.
   await page.getByRole("button", { name: "Discard", exact: true }).click();
-  await page.waitForURL((u) => u.pathname === "/dashboard/update-sop" && u.searchParams.get("station") === fastStation);
+  await page.waitForURL((u) => u.pathname === "/quality/engineer/update-sop" && u.searchParams.get("station") === fastStation);
   await expect(page.getByTestId("update-discarded")).toBeHidden(); // not the old "Discarded" page
 
   // The list, in its normal state: no "The platform is working" pop-up.
@@ -147,9 +147,9 @@ test("Discard, back to Update SOP: no pop-up, and Use this way starts fresh", as
 
   // Use this way again: a fresh run and a new proposal.
   await row().getByRole("button", { name: "Use this way" }).click();
-  await page.waitForURL((u) => /\/dashboard\/update-sop\/[^/?]+$/.test(u.pathname) && u.href !== first);
+  await page.waitForURL((u) => /\/quality\/engineer\/update-sop\/[^/?]+$/.test(u.pathname) && u.href !== first);
   await expect(page.getByRole("heading", { name: "Check what the platform found" })).toBeVisible();
   await page.getByRole("button", { name: "Discard", exact: true }).click(); // leave nothing open
-  await page.waitForURL((u) => u.pathname === "/dashboard/update-sop");
+  await page.waitForURL((u) => u.pathname === "/quality/engineer/update-sop");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });

@@ -1,4 +1,4 @@
-// /dashboard/sop, c1: "Check CT trend" and "Ways of working worth a look" (one-click-flow.md part 1).
+// /quality/engineer/sop, c1: "Check CT trend" and "Ways of working worth a look" (one-click-flow.md part 1).
 import { BigRing } from "@/components/check/CheckMetrics";
 import { Card, Chip, Table, Td, Th } from "@/components/ds";
 import { ReviewButton } from "./ReviewButton";

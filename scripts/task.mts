@@ -1,6 +1,6 @@
 // Tasks for Quality Technicians, from the command line. Works on the database in DATABASE_URL.
 //   npm run task:create   technician's email, part, station, priority, title (optional)
-// The task shows on that Quality Technician's /tasks page as Not started. Same as + New Task on that page.
+// The task shows on that Quality Technician's /quality/technician page as Not started. Same as + New Task on that page.
 import { createInterface } from "node:readline";
 import { neonConnection } from "../db/client";
 import * as t from "../db/schema";
@@ -30,7 +30,7 @@ async function create() {
   const email = normalizeEmail(await ask("Quality Technician's email: "));
   const u = await findUser(db, email);
   if (!u) throw new Error(`No one with the email ${email}.`);
-  if (u.role !== "technician") throw new Error(`${u.name} is not a Quality Technician.`);
+  if (u.role !== "quality_technician") throw new Error(`${u.name} is not a Quality Technician.`);
   if (u.disabled) throw new Error(`${u.name} is disabled.`);
   const part = await ask("Part: ");
   if (!part || part.length > 120) throw new Error("The part must be 1 to 120 characters.");

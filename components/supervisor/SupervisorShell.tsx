@@ -8,10 +8,10 @@ import { MenuDrawer } from "@/components/tasks/MenuDrawer";
 import { Brand } from "@/components/tasks/TechShell";
 
 export const SUPERVISOR_NAV = [
-  { href: "/supervisor", label: "Home", icon: <IconHome />, key: "home" },
-  { href: "/supervisor/team", label: "Team", icon: <IconUsers />, key: "team" },
-  { href: "/supervisor/analytics", label: "Analytics", icon: <IconChart />, key: "analytics" },
-  { href: "/supervisor/tasks", label: "Tasks", icon: <IconChecklist />, key: "tasks" },
+  { href: "/quality/supervisor", label: "Home", icon: <IconHome />, key: "home" },
+  { href: "/quality/supervisor/team", label: "Team", icon: <IconUsers />, key: "team" },
+  { href: "/quality/supervisor/analytics", label: "Analytics", icon: <IconChart />, key: "analytics" },
+  { href: "/quality/supervisor/tasks", label: "Tasks", icon: <IconChecklist />, key: "tasks" },
 ] as const;
 
 export type SupervisorNavKey = (typeof SUPERVISOR_NAV)[number]["key"];

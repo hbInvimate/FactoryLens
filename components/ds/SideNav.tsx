@@ -1,6 +1,6 @@
 "use client";
-// The sidebar items. The active one follows the page: SOP management for /dashboard/sop and below.
-// Two sets: the Quality Engineer's (/dashboard) and the Maintenance Engineer's (/maintenance/engineer).
+// The sidebar items. The active one follows the page: SOP management for /quality/engineer/sop and below.
+// Two sets: the Quality Engineer's (/quality/engineer) and the Maintenance Engineer's (/maintenance/engineer).
 import { usePathname } from "next/navigation";
 import { NavItem } from ".";
 import { ENGINEER_BASE, MAINT_TYPES, typeHref } from "@/lib/maintenance/engineer";
@@ -10,10 +10,10 @@ const under = (p: string, base: string) => p === base || p.startsWith(`${base}/`
 
 /** The Quality Engineer's pages. The check app's pages are not here: they are for Quality Technicians. */
 const QUALITY = [
-  { href: "/dashboard", label: "Dashboard", icon: <IconChart />, match: (p: string) => under(p, "/dashboard") && !["/dashboard/sop", "/dashboard/update-sop", "/dashboard/measurements"].some((b) => under(p, b)) },
-  { href: "/dashboard/update-sop", label: "Update SOP", icon: <IconPlay />, match: (p: string) => under(p, "/dashboard/update-sop") },
-  { href: "/dashboard/sop", label: "SOP history", icon: <IconHistory />, match: (p: string) => under(p, "/dashboard/sop") },
-  { href: "/dashboard/measurements", label: "Measurements", icon: <IconTarget />, match: (p: string) => under(p, "/dashboard/measurements") },
+  { href: "/quality/engineer", label: "Dashboard", icon: <IconChart />, match: (p: string) => under(p, "/quality/engineer") && !["/quality/engineer/sop", "/quality/engineer/update-sop", "/quality/engineer/measurements"].some((b) => under(p, b)) },
+  { href: "/quality/engineer/update-sop", label: "Update SOP", icon: <IconPlay />, match: (p: string) => under(p, "/quality/engineer/update-sop") },
+  { href: "/quality/engineer/sop", label: "SOP history", icon: <IconHistory />, match: (p: string) => under(p, "/quality/engineer/sop") },
+  { href: "/quality/engineer/measurements", label: "Measurements", icon: <IconTarget />, match: (p: string) => under(p, "/quality/engineer/measurements") },
 ];
 
 /** The Maintenance Engineer's pages: the Overview, then one page per maintenance type (lib/maintenance/engineer.ts). */

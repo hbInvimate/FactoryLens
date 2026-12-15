@@ -10,7 +10,7 @@ const SELECT = "min-h-[56px] rounded-lg border border-line-strong bg-surface px-
 export function MeasurementFilters({ stations, value }: { stations: string[]; value: { view: string; station: string; range: string; shift: string; step: string; source: string; sort: string; dir: string; group: string } }) {
   const submit = (e: React.ChangeEvent<HTMLSelectElement>) => e.currentTarget.form?.requestSubmit();
   return (
-    <Form action="/dashboard/measurements" className="flex flex-wrap items-center gap-3" data-testid="measurement-filters">
+    <Form action="/quality/engineer/measurements" className="flex flex-wrap items-center gap-3" data-testid="measurement-filters">
       <input type="hidden" name="view" value={value.view} />
       <input type="hidden" name="sort" value={value.sort} />
       <input type="hidden" name="dir" value={value.dir} />

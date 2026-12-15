@@ -14,7 +14,7 @@ type Field = "station" | "range" | "shift" | "sample";
 export function Filters({ stations, params, base, fields = ["station", "range", "shift", "sample"], allTimeLabel }: {
   stations: string[];
   params: DashParams;
-  /** The page the filters belong to. Default /dashboard. */
+  /** The page the filters belong to. Default /quality/engineer. */
   base?: string;
   /** Which filters to show. Default all four. */
   fields?: Field[];

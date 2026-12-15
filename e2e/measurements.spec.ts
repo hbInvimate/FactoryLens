@@ -60,7 +60,7 @@ test("required values at step 7: the gate, the order, the prompt and a correctio
 });
 
 test("steps 8 to 10 are gated the same way; step 11 is not", async ({ page }) => {
-  await page.goto(`/check/${sessionId}`);
+  await page.goto(`/quality/technician/check/${sessionId}`);
   const step = page.locator("li[aria-current=step]");
   for (const n of [8, 9, 10]) {
     await expect(step).toContainText(STEPS[n - 1].name);
@@ -82,7 +82,7 @@ test("the server refuses values outside steps 7 to 10", async ({ request }) => {
 });
 
 test("the report shows the measurements of the session, corrections included", async ({ page }) => {
-  await page.goto(`/dashboard/${sessionId}`);
+  await page.goto(`/quality/engineer/${sessionId}`);
   const h1 = page.getByTestId("report-measurements-table").locator('tbody tr[data-point="H1"]');
   await expect(h1).toHaveCount(2); // the first value and its correction
   await expect(h1.first()).toContainText("12.4");
@@ -108,7 +108,7 @@ test("the dashboard table: filters, sorting, paging and CSV export", async ({ pa
   const station = `Laser cell M · FX-${Math.random().toString(36).slice(2, 7)}`;
   expect((await request.post("/api/stations", { data: { name: station } })).ok()).toBeTruthy();
   const id = await postMany(request, station, 55);
-  const q = (extra = "") => `/dashboard/measurements?view=list&station=${encodeURIComponent(station)}&range=all&shift=all${extra}`;
+  const q = (extra = "") => `/quality/engineer/measurements?view=list&station=${encodeURIComponent(station)}&range=all&shift=all${extra}`;
 
   await page.goto(q());
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Measurements" })).toHaveAttribute("aria-current", "page");
@@ -147,9 +147,9 @@ test("access: a Quality Technician gets the access message and 403; signed out g
   await anon.dispose();
   const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const p = await ctx.newPage();
-  await signInAs(p, "technician", "/signin");
-  await expect(p).toHaveURL(/localhost:\d+\/tasks$/);
-  await p.goto("/dashboard/measurements");
+  await signInAs(p, "quality_technician", "/signin");
+  await expect(p).toHaveURL(/localhost:\d+\/quality\/technician$/);
+  await p.goto("/quality/engineer/measurements");
   await expect(p.getByRole("heading", { name: "This page is for Quality Engineers" })).toBeVisible();
   expect((await ctx.request.get("/api/measurements/csv")).status()).toBe(403);
   await ctx.close();

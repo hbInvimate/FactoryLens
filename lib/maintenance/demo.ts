@@ -22,7 +22,7 @@ async function ownerOf(db: AnyDb, tpmId: string, repairId: string): Promise<Pers
   const people = await db
     .select({ id: t.users.id, name: t.users.name })
     .from(t.users)
-    .where(and(inArray(t.users.id, ids), eq(t.users.role, "maint_technician"), eq(t.users.disabled, false)));
+    .where(and(inArray(t.users.id, ids), eq(t.users.role, "maintenance_technician"), eq(t.users.disabled, false)));
   return people.find((p) => p.id === ids[0]) ?? people[0] ?? null;
 }
 
@@ -34,7 +34,7 @@ async function demoPeople(db: AnyDb): Promise<{ tech: Person; second: Person | u
       await db
         .select({ id: t.users.id, name: t.users.name })
         .from(t.users)
-        .where(and(eq(t.users.role, "maint_technician"), eq(t.users.disabled, false)))
+        .where(and(eq(t.users.role, "maintenance_technician"), eq(t.users.disabled, false)))
         .orderBy(asc(t.users.createdAt))
         .limit(1)
     )[0];

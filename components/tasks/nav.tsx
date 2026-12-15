@@ -3,8 +3,8 @@
 import { IconChecklist, IconHistory } from "@/components/ds/icons";
 
 export const TECH_NAV = [
-  { href: "/tasks", label: "Sessions", icon: <IconChecklist />, key: "tasks" },
-  { href: "/sessions", label: "Past sessions", icon: <IconHistory />, key: "sessions" },
+  { href: "/quality/technician", label: "Sessions", icon: <IconChecklist />, key: "tasks" },
+  { href: "/quality/technician/sessions", label: "Past sessions", icon: <IconHistory />, key: "sessions" },
 ] as const;
 
 export type TechNavKey = (typeof TECH_NAV)[number]["key"];

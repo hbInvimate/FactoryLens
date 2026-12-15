@@ -6,7 +6,7 @@ import { signInAs } from "./auth-helpers";
 test.use({ storageState: { cookies: [], origins: [] } });
 
 async function asSupervisor(page: Page) {
-  await signInAs(page, "maint_supervisor", "/signin");
+  await signInAs(page, "maintenance_supervisor", "/signin");
   await expect(page).toHaveURL(/\/maintenance\/supervisor$/);
 }
 
@@ -67,8 +67,8 @@ test("the Supervisor home is the Supervisor's: technicians are sent to their own
   expect((await context.request.post("/api/maintenance/repairs/mnt-demo-002/start")).status()).toBe(403);
   expect((await context.request.post("/api/maintenance/repairs/mnt-demo-001", { data: { type: "pause" } })).status()).toBe(403);
   await context.clearCookies();
-  await signInAs(page, "maint_technician", "/signin");
-  await expect(page).toHaveURL(/\/maintenance$/);
+  await signInAs(page, "maintenance_technician", "/signin");
+  await expect(page).toHaveURL(/\/maintenance\/technician$/);
   await page.goto("/maintenance/supervisor");
   await expect(page.getByRole("heading", { name: "This page is for Maintenance Supervisors" })).toBeVisible();
   await expect(page.getByTestId("maint-supervisor-home")).toHaveCount(0);

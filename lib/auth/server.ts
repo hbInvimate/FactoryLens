@@ -63,7 +63,7 @@ function build(conn: Conn) {
     user: {
       modelName: "users",
       additionalFields: {
-        role: { type: "string", required: false, defaultValue: "technician", input: false },
+        role: { type: "string", required: false, defaultValue: "quality_technician", input: false },
         disabled: { type: "boolean", required: false, defaultValue: false, input: false },
       },
     },
@@ -93,7 +93,7 @@ function build(conn: Conn) {
           // Quality Technician 12 hours, Quality Engineer 8 hours, from sign-in.
           before: async (session) => {
             const [u] = await conn.db.select({ role: t.users.role }).from(t.users).where(eq(t.users.id, session.userId));
-            const hours = SESSION_HOURS[isRole(u?.role) ? u.role : "engineer"];
+            const hours = SESSION_HOURS[isRole(u?.role) ? u.role : "quality_engineer"];
             return { data: { ...session, expiresAt: new Date(Date.now() + hours * 3_600_000) } };
           },
         },

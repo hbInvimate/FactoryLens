@@ -135,7 +135,7 @@ export function CtDecision({
                     />
                   </Td>
                   <Td>
-                    <Link href={`/dashboard/${e.id}`} className="font-semibold text-primary-ink hover:underline">
+                    <Link href={`/quality/engineer/${e.id}`} className="font-semibold text-primary-ink hover:underline">
                       <LocalTime iso={new Date(e.startedAt).toISOString()} />
                     </Link>
                   </Td>

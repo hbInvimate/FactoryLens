@@ -436,7 +436,7 @@ export function TpmTicketApp({ initial, when }: { initial: TpmTicketView; /** "T
     start(async () => {
       const ok = await post(a);
       // Closed: straight back to the TPM page, which says so and lists it first in Past tickets.
-      if (ok && a.type === "close") router.push(`/maintenance/tpm?closed=${encodeURIComponent(v.ticketNo)}`);
+      if (ok && a.type === "close") router.push(`/maintenance/technician/tpm?closed=${encodeURIComponent(v.ticketNo)}`);
     });
   };
 

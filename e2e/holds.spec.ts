@@ -42,14 +42,14 @@ for (const e of ENDINGS) {
     await waitSaved(page);
     await expect.poll(() => statusOf(request, id)).toBe(e.status);
 
-    await page.goto(`/dashboard/${id}`);
+    await page.goto(`/quality/engineer/${id}`);
     await expect(page.getByTestId("report-conformance")).toHaveText("Not scored");
     await expect(page.getByTestId("hold-decision")).toContainText(`${e.outcome}, decided by ${e.by}`);
     await expect(page.getByTestId("hold-decision")).toContainText(`Reason: Reason for ${e.status}`);
     await expect(page.getByTestId("hold-section")).toContainText("Crack seen in the part · Part form or damage · the check stopped");
     await expect(page.getByTestId("hold-section")).toContainText("Shift supervisor, Quality");
     await page.getByRole("link", { name: "Open in the check app" }).click();
-    await expect(page).toHaveURL(new RegExp(`/check/${id}$`));
+    await expect(page).toHaveURL(new RegExp(`/quality/technician/check/${id}$`));
     await expect(page.getByRole("heading", { name: e.title })).toBeVisible();
   });
 }
@@ -77,7 +77,7 @@ test('"Cleared" resumes the check at the same step, stop and continue holds alik
   await waitSaved(page);
   await expect.poll(() => statusOf(request, id)).toBe("complete");
 
-  await page.goto(`/dashboard/${id}`);
+  await page.goto(`/quality/engineer/${id}`);
   await expect(page.getByTestId("hold-decision").first()).toContainText("Cleared, the check continues, decided by Process engineer");
 });
 
@@ -168,7 +168,7 @@ test("Older sessions still show: no decision recorded, and the old part-held cle
   await expect(page.getByTestId("report-outcome")).toContainText("Part held and not scored");
   await expect(page.getByTestId("hold-decision")).toContainText("Part scrapped, by Quality: Crack confirmed (old flow) (recorded before hold decisions)");
 
-  await page.goto(`/dashboard/${open}`);
+  await page.goto(`/quality/engineer/${open}`);
   await expect(page.getByTestId("hold-decision")).toHaveText("No decision recorded yet");
   await expect(page.getByTestId("report-conformance")).toHaveText("Not scored");
 });

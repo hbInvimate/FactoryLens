@@ -20,7 +20,7 @@ export function ReviewButton({ candidate, station, range, shift, primary }: { ca
       const body = (await res.json().catch(() => ({}))) as { error?: string; revisionId?: string };
       // 409: a draft is already being reviewed; open that one.
       if (body.revisionId) {
-        router.push(`/dashboard/sop/review/${encodeURIComponent(body.revisionId)}`);
+        router.push(`/quality/engineer/sop/review/${encodeURIComponent(body.revisionId)}`);
         return;
       }
       throw new Error(body.error || `Could not build the draft (${res.status})`);

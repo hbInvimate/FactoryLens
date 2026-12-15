@@ -15,8 +15,8 @@ test("a check finished by a Quality Technician appears at once for a Quality Eng
   // 1. A Quality Technician signs in, adds a station and finishes a check there.
   const techCtx = await browser.newContext();
   const tech = await techCtx.newPage();
-  await signInAs(tech, "technician", "/signin");
-  await expect(tech).toHaveURL(/localhost:\d+\/tasks$/);
+  await signInAs(tech, "quality_technician", "/signin");
+  await expect(tech).toHaveURL(/localhost:\d+\/quality\/technician$/);
   // A task at the new station (cell and fixture), started from Sessions.
   const realId = await startAt(tech, station);
   await doSteps(tech, 1, 12);
@@ -33,9 +33,9 @@ test("a check finished by a Quality Technician appears at once for a Quality Eng
   // 2. A Quality Engineer signs in at /signin and sees both, with sample data on.
   const engCtx = await browser.newContext();
   const eng = await engCtx.newPage();
-  await signInAs(eng, "engineer", "/signin");
-  await expect(eng).toHaveURL(/\/dashboard$/);
-  const q = (sample: 0 | 1) => `/dashboard?station=${encodeURIComponent(station)}&sample=${sample}`;
+  await signInAs(eng, "quality_engineer", "/signin");
+  await expect(eng).toHaveURL(/\/quality\/engineer$/);
+  const q = (sample: 0 | 1) => `/quality/engineer?station=${encodeURIComponent(station)}&sample=${sample}`;
   await eng.goto(q(1));
   await expect(eng.getByTestId("tile-sessions")).toHaveText("2");
   await expect(eng.locator(`tr[data-session="${realId}"]`)).toBeVisible();
@@ -63,14 +63,14 @@ test("test mode is shown on every page, and an empty dashboard says it is test m
   await page.goto("/signin");
   await expect(banner).toHaveText("TEST MODE: data is temporary and is not saved to Neon");
   await signInAs(page, "admin", "/signin");
-  await expect(page).toHaveURL(/localhost:\d+\/tasks$/);
-  for (const path of ["/", "/sessions", "/dashboard"]) {
+  await expect(page).toHaveURL(/localhost:\d+\/quality\/technician$/);
+  for (const path of ["/", "/quality/technician/sessions", "/quality/engineer"]) {
     await page.goto(path);
     await expect(banner, path).toBeVisible();
   }
   const empty = unique("Laser cell E · FX-EMPTY");
   expect((await page.request.post("/api/stations", { data: { name: empty } })).ok()).toBeTruthy();
-  await page.goto(`/dashboard?station=${encodeURIComponent(empty)}`);
+  await page.goto(`/quality/engineer?station=${encodeURIComponent(empty)}`);
   await expect(page.getByTestId("dashboard-empty")).toContainText("Test mode");
   await expect(page.getByText("No sessions at this station yet.")).toHaveCount(0);
 });

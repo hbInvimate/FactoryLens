@@ -28,7 +28,7 @@ if (!actual.startsWith(`${host}-`) && actual !== host) {
 }
 const conn = neonConnection()!;
 const u = await findUser(conn.db, normalizeEmail(email));
-if (!u || u.role !== "maint_technician" || u.disabled) {
+if (!u || u.role !== "maintenance_technician" || u.disabled) {
   console.error("No active Maintenance Technician with that email. Nothing was written.");
   process.exit(1);
 }

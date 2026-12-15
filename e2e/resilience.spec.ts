@@ -16,9 +16,9 @@ test("Refresh mid-session resumes where she left off", async ({ page }) => {
 
   // Sessions offers to resume it too.
   await waitSaved(page);
-  await page.goto("/tasks");
+  await page.goto("/quality/technician");
   await page.locator(`[data-row][data-session="${id}"]`).getByRole("link", { name: /^Resume / }).click();
-  await expect(page).toHaveURL(new RegExp(`/check/${id}$`));
+  await expect(page).toHaveURL(new RegExp(`/quality/technician/check/${id}$`));
   await expect(page.locator("li[aria-current=step]")).toContainText("Check holes H1 to H14");
 });
 
@@ -28,7 +28,7 @@ test("A new device resumes the session from the server", async ({ page, browser 
   await waitSaved(page);
   // Another device, signed in as the same person.
   const other = await browser.newPage({ storageState: ADMIN_STATE });
-  await other.goto(`/check/${id}`);
+  await other.goto(`/quality/technician/check/${id}`);
   await expect(other.locator("li[aria-current=step]")).toContainText("Round pin, then slot pin, no force");
   await other.close();
 });
@@ -100,7 +100,7 @@ test("Pause and Resume; Leave asks for a reason and keeps the session", async ({
   await expect(leave).toBeDisabled();
   await page.getByRole("button", { name: "End of shift" }).click();
   await leave.click();
-  await page.waitForURL(/\/tasks$/);
+  await page.waitForURL(/\/quality\/technician$/);
   await page.locator(`[data-row][data-session="${id}"]`).getByRole("link", { name: /^Resume / }).click();
   await expect(page.getByRole("dialog", { name: "Paused" })).toContainText("End of shift");
   await page.getByRole("button", { name: "Resume" }).click();
@@ -120,7 +120,7 @@ test("After a completed check, a new check starts at once and nothing shows as i
 
   // Back to Sessions by the in-app link; the next assigned task starts at once.
   await page.getByRole("link", { name: "Back to Sessions" }).click();
-  await page.waitForURL(/\/tasks$/);
+  await page.waitForURL(/\/quality\/technician$/);
   const second = await startCheck(page);
   expect(second).not.toBe(first);
   await expect(page.locator("li[aria-current=step]")).toContainText("Confirm part, fixture and SOP");
@@ -131,7 +131,7 @@ test("After a completed check, a new check starts at once and nothing shows as i
   await page.getByRole("button", { name: "Leave", exact: true }).click();
   await page.getByRole("button", { name: "End of shift" }).click();
   await page.getByRole("button", { name: "Leave the check" }).click();
-  await page.waitForURL(/\/tasks$/);
+  await page.waitForURL(/\/quality\/technician$/);
   await waitSavedFor(request, second, "complete");
   // Nothing in progress on this device: another task starts.
   expect(await startCheck(page)).not.toBe(second);
@@ -147,11 +147,11 @@ test("A check still running on this device: Start on another task says so and of
   await waitSaved(page);
 
   const title = await assignTask(page);
-  await page.goto("/tasks");
+  await page.goto("/quality/technician");
   await page.getByRole("button", { name: `Start ${title}` }).click();
   await expect(page.getByText("A check is in progress on this device. Finish or leave it first.")).toBeVisible();
-  await expect(page.getByRole("link", { name: "Resume it" })).toHaveAttribute("href", `/check/${old}`);
-  await expect(page).toHaveURL(/\/tasks/);
+  await expect(page.getByRole("link", { name: "Resume it" })).toHaveAttribute("href", `/quality/technician/check/${old}`);
+  await expect(page).toHaveURL(/\/quality\/technician/);
 });
 
 test("Touch targets are at least 56 px", async ({ page }) => {

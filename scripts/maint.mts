@@ -18,7 +18,7 @@ if (cmd === "seed") {
     process.exit(1);
   }
   const u = await findUser(conn.db, normalizeEmail(email));
-  if (!u || u.role !== "maint_technician") {
+  if (!u || u.role !== "maintenance_technician") {
     console.error("No Maintenance Technician with that email. Create one with npm run user:create.");
     process.exit(1);
   }

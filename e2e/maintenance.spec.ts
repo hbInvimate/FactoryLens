@@ -5,12 +5,12 @@ import { signInAs, testUser } from "./auth-helpers";
 test.use({ storageState: { cookies: [], origins: [] } });
 
 test("each Maintenance role signs in to its own home", async ({ page, context }) => {
-  await signInAs(page, "maint_technician", "/signin");
-  await expect(page).toHaveURL(/\/maintenance$/);
-  await expect(page.getByTestId("signed-in-user")).toContainText(testUser("maint_technician").name);
+  await signInAs(page, "maintenance_technician", "/signin");
+  await expect(page).toHaveURL(/\/maintenance\/technician$/);
+  await expect(page.getByTestId("signed-in-user")).toContainText(testUser("maintenance_technician").name);
   await context.clearCookies();
 
-  await signInAs(page, "maint_supervisor", "/signin");
+  await signInAs(page, "maintenance_supervisor", "/signin");
   await expect(page).toHaveURL(/\/maintenance\/supervisor$/);
   await context.clearCookies();
 
@@ -20,7 +20,7 @@ test("each Maintenance role signs in to its own home", async ({ page, context })
 });
 
 test("the Maintenance Engineer lands on the Overview; each side panel item opens its own page, every number shows —", async ({ page, context }) => {
-  await signInAs(page, "maint_engineer", "/signin");
+  await signInAs(page, "maintenance_engineer", "/signin");
   await expect(page).toHaveURL(/localhost:\d+\/maintenance\/engineer$/);
   await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
   await expect(page.getByTestId("empty-note")).toHaveText("Empty screen - numbers fill in once jobs are logged. No demo data.");
@@ -47,7 +47,7 @@ test("the Maintenance Engineer lands on the Overview; each side panel item opens
   await page.goto("/maintenance/reliability");
   await expect(page.getByRole("heading", { name: "This page is for Reliability Engineers" })).toBeVisible();
   await expect(page.getByTestId("own-home")).toHaveAttribute("href", "/maintenance/engineer");
-  await page.goto("/dashboard");
+  await page.goto("/quality/engineer");
   await expect(page.getByRole("heading", { name: "This page is for Quality Engineers" })).toBeVisible();
   await context.clearCookies();
   // And a Reliability Engineer cannot open it.
@@ -59,21 +59,21 @@ test("the Maintenance Engineer lands on the Overview; each side panel item opens
 
 test("Quality and Maintenance accounts are kept apart", async ({ page, context }) => {
   // A Quality Technician cannot open Maintenance pages…
-  await signInAs(page, "technician", "/signin");
-  await expect(page).toHaveURL(/localhost:\d+\/tasks$/);
-  await page.goto("/maintenance");
+  await signInAs(page, "quality_technician", "/signin");
+  await expect(page).toHaveURL(/localhost:\d+\/quality\/technician$/);
+  await page.goto("/maintenance/technician");
   await expect(page.getByRole("heading", { name: "This page is for Maintenance Technicians" })).toBeVisible();
   await page.getByRole("link", { name: "Go to the check app" }).click();
-  await expect(page).toHaveURL(/localhost:\d+\/tasks$/);
+  await expect(page).toHaveURL(/localhost:\d+\/quality\/technician$/);
   expect((await context.request.post("/api/maintenance/repairs/mnt-demo-002/start")).status()).toBe(403);
   await context.clearCookies();
 
   // …nor a Maintenance Technician Quality pages.
-  await signInAs(page, "maint_technician", "/signin");
-  await expect(page).toHaveURL(/\/maintenance$/);
-  await page.goto("/tasks");
+  await signInAs(page, "maintenance_technician", "/signin");
+  await expect(page).toHaveURL(/\/maintenance\/technician$/);
+  await page.goto("/quality/technician");
   await expect(page.getByRole("heading", { name: "This page is for Quality Technicians" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Go to Repairs" })).toHaveAttribute("href", "/maintenance");
+  await expect(page.getByRole("link", { name: "Go to Repairs" })).toHaveAttribute("href", "/maintenance/technician");
   await page.goto("/maintenance/supervisor");
   await expect(page.getByRole("heading", { name: "This page is for Maintenance Supervisors" })).toBeVisible();
   expect((await context.request.get("/api/sessions")).status()).toBe(403);
@@ -82,38 +82,38 @@ test("Quality and Maintenance accounts are kept apart", async ({ page, context }
 test("signed out, Maintenance pages go to the one sign-in and come back after it", async ({ page }) => {
   await page.goto("/maintenance/supervisor");
   await expect(page).toHaveURL(/\/signin\?next=%2Fmaintenance%2Fsupervisor$/);
-  await signInAs(page, "maint_supervisor", "/signin");
+  await signInAs(page, "maintenance_supervisor", "/signin");
   await expect(page).toHaveURL(/localhost:\d+\/maintenance\/supervisor$/);
 });
 
 test("the cost centers list only Internal labour & overtime; Preventive maintenance opens Coming soon", async ({ page }) => {
-  await signInAs(page, "maint_technician", "/signin");
-  await expect(page).toHaveURL(/\/maintenance$/);
+  await signInAs(page, "maintenance_technician", "/signin");
+  await expect(page).toHaveURL(/\/maintenance\/technician$/);
   const nav = page.getByRole("navigation", { name: "Main" });
   // Only Internal labour & overtime is listed; the other cost centers are not linked, but their pages remain.
   for (const gone of ["Spare parts & MRO inventory", "External contractors & OEM services", "Software, sensors & compliance"]) {
     await expect(nav.getByRole("link", { name: gone })).toHaveCount(0);
   }
   await expect(nav.getByText("Internal labour & overtime")).toBeVisible();
-  await page.goto("/maintenance/soon/spare-parts");
+  await page.goto("/maintenance/technician/soon/spare-parts");
   await expect(page.getByTestId("coming-soon").filter({ visible: true })).toContainText("Spare parts & MRO inventory is coming soon");
   await nav.getByRole("link", { name: "Preventive maintenance" }).click();
   await expect(page.getByTestId("coming-soon").filter({ visible: true })).toContainText("Preventive maintenance is coming soon");
   await nav.getByRole("link", { name: "Breakdown repair" }).click();
-  await expect(page).toHaveURL(/\/maintenance$/);
-  await page.goto("/maintenance/soon/not-a-page");
+  await expect(page).toHaveURL(/\/maintenance\/technician$/);
+  await page.goto("/maintenance/technician/soon/not-a-page");
   await expect(page.getByText(/could not be found|not found/i).first()).toBeVisible();
 });
 
 test("TPM: closed tickets on the left, the technician's open tickets on the right, badges on the side panel", async ({ page }) => {
-  await signInAs(page, "maint_technician", "/signin");
-  await expect(page).toHaveURL(/\/maintenance$/);
+  await signInAs(page, "maintenance_technician", "/signin");
+  await expect(page).toHaveURL(/\/maintenance\/technician$/);
   const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
   await expect(nav.getByTestId("badge-tpm")).toHaveText("4");
   await expect(nav.getByTestId("badge-predictive")).toHaveCount(0);
   await expect(nav.getByTestId("badge-preventive")).toHaveCount(0);
   await nav.getByRole("link", { name: "Total productive maintenance (TPM)" }).click();
-  await expect(page).toHaveURL(/\/maintenance\/tpm$/);
+  await expect(page).toHaveURL(/\/maintenance\/technician\/tpm$/);
   await expect(page.getByRole("heading", { name: "Total productive maintenance (TPM)" })).toBeVisible();
 
   const open = page.getByTestId("open-ticket");
@@ -142,8 +142,8 @@ test("TPM: closed tickets on the left, the technician's open tickets on the righ
 test("TPM with no open tickets: the empty state, and no TPM badge", async ({ page }) => {
   // The admin has no TPM tickets of their own, and their Show demo data switch is OFF: no demo closed tickets either.
   await signInAs(page, "admin", "/signin");
-  await expect(page).toHaveURL(/\/tasks$/);
-  await page.goto("/maintenance/tpm");
+  await expect(page).toHaveURL(/\/quality\/technician$/);
+  await page.goto("/maintenance/technician/tpm");
   await expect(page.getByTestId("no-open-tickets")).toContainText("No open TPM tickets.");
   await expect(page.getByTestId("open-count")).toHaveText("0 open");
   await expect(page.getByTestId("badge-tpm")).toHaveCount(0);
@@ -155,11 +155,11 @@ test("TPM with no open tickets: the empty state, and no TPM badge", async ({ pag
 const PHOTO = { name: "hose.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64") };
 
 test("a whole TPM ticket: the PDF checks, SAFETY stops, a leak with photo and tag, a repair ticket, pause, close", async ({ page }) => {
-  await signInAs(page, "maint_technician2", "/signin");
-  await expect(page).toHaveURL(/\/maintenance$/);
-  await page.goto("/maintenance/tpm");
+  await signInAs(page, "maintenance_technician2", "/signin");
+  await expect(page).toHaveURL(/\/maintenance\/technician$/);
+  await page.goto("/maintenance/technician/tpm");
   await page.getByTestId("open-ticket-button").click();
-  await expect(page).toHaveURL(/\/maintenance\/tpm\/tpm-demo-1185$/);
+  await expect(page).toHaveURL(/\/maintenance\/technician\/tpm\/tpm-demo-1185$/);
   await expect(page.getByRole("heading", { name: "Hydraulic press HU-2 (Cold press 2) · Daily TPM" })).toBeVisible();
   await expect(page.getByTestId("ticket-sub")).toHaveText("Press shop · 7 steps · 4 lock-out points · guide TPM-HU-2 rev B");
   await expect(page.getByTestId("tpm-status")).toHaveText("Not started");
@@ -263,18 +263,18 @@ test("a whole TPM ticket: the PDF checks, SAFETY stops, a leak with photo and ta
   await close.click();
 
   // Straight back to the TPM page: a message, the ticket first in Past tickets, and no TPM badge any more.
-  await expect(page).toHaveURL(/\/maintenance\/tpm$/);
+  await expect(page).toHaveURL(/\/maintenance\/technician\/tpm$/);
   await expect(page.getByTestId("closed-notice")).toHaveText("TPM-1185 closed");
   await expect(page.getByTestId("closed-ticket").first()).toHaveAttribute("data-ticket", "tpm-demo-1185");
   await expect(page.getByTestId("no-open-tickets")).toBeVisible();
   const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
   await expect(nav.getByTestId("badge-tpm")).toHaveCount(0);
-  await page.goto("/maintenance/tpm/tpm-demo-1185");
+  await page.goto("/maintenance/technician/tpm/tpm-demo-1185");
   await expect(page.getByTestId("tpm-status")).toHaveText("Closed");
   await expect(page.getByTestId("ticket-closed")).toBeVisible();
 
   // The repair ticket is in their Breakdown queue.
-  await page.goto("/maintenance");
+  await page.goto("/maintenance/technician");
   const ticket = page.getByTestId("ticket").filter({ hasText: br });
   await expect(ticket.getByTestId("ticket-machine")).toHaveText("HU-2");
   await expect(ticket.getByTestId("ticket-fault")).toHaveText("TPM · TPM tag");
@@ -285,11 +285,11 @@ const userBox = (page: Page) => page.getByTestId("signed-in-user").filter({ visi
 
 test("Show demo data: OFF hides the demo tickets, ON shows them with Reset demo; saved per person", async ({ page }) => {
   // Only this test signs in as the third technician; their switch starts OFF.
-  await signInAs(page, "maint_technician3", "/signin");
-  await expect(page).toHaveURL(/\/maintenance$/);
+  await signInAs(page, "maintenance_technician3", "/signin");
+  await expect(page).toHaveURL(/\/maintenance\/technician$/);
   await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
   await expect(userBox(page).getByTestId("reset-demo")).toHaveCount(0);
-  await page.goto("/maintenance/tpm");
+  await page.goto("/maintenance/technician/tpm");
   await expect(page.getByTestId("no-closed-tickets")).toBeVisible();
   await expect(page.getByTestId("closed-count")).toHaveText("0 closed");
   await expect(page.getByText("Demo data", { exact: true })).toHaveCount(0);
@@ -320,7 +320,7 @@ test("Show demo data: OFF hides the demo tickets, ON shows them with Reset demo;
 });
 
 test("the Show demo data switch is in every role's user box", async ({ page }) => {
-  await signInAs(page, "technician", "/signin");
-  await expect(page).toHaveURL(/\/tasks$/);
+  await signInAs(page, "quality_technician", "/signin");
+  await expect(page).toHaveURL(/\/quality\/technician$/);
   await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
 });

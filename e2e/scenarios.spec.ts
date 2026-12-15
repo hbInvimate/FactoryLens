@@ -19,7 +19,7 @@ test("Scenario 1: a clean check scores 100%, 50 of 50, no deviations, and is sav
   const journal = await res.json();
   expect(journal.actions.filter((a: { type: string }) => a.type === "tap_point")).toHaveLength(6 + 6 + 14 + 8 + 14 + 4 + 5);
 
-  await page.goto(`/sessions/${id}`);
+  await page.goto(`/quality/technician/sessions/${id}`);
   await expect(page.getByTestId("detail-conformance")).toHaveText("100% (12 of 12 correct first time)");
   await expect(page.getByText("Complete", { exact: true })).toBeVisible();
 });
@@ -57,7 +57,7 @@ test("Scenario 2: holes H9 to H12 skipped, corrected, 11 of 12 is 92%", async ({
   await expect(page.getByText("Step 7: holes H9 to H12 not checked")).toBeVisible();
 
   await waitSaved(page);
-  await page.goto(`/sessions/${id}`);
+  await page.goto(`/quality/technician/sessions/${id}`);
   await expect(page.getByText(/Step 7: Step skipped, holes H9 to H12 not checked/)).toBeVisible();
   await expect(page.getByTestId("detail-conformance")).toHaveText("92% (11 of 12 correct first time)");
 });
@@ -160,7 +160,7 @@ test("Scenario 4: a crack stops the check; handoff, decision, part scrapped with
   await expect(page.getByTestId("conformance")).toHaveCount(0);
 
   await waitSaved(page);
-  await page.goto(`/sessions/${id}`);
+  await page.goto(`/quality/technician/sessions/${id}`);
   await expect(page.getByTestId("detail-conformance")).toHaveText("Not scored: part scrapped");
   await expect(page.getByText("Closed by Quality: Crack confirmed at the upper end")).toBeVisible();
   await expect(page.getByText(/2 photos/)).toBeVisible();
@@ -267,7 +267,7 @@ test("Scenario 6: holes H5 to H8 lodged, the check continues, the procedure runs
   await expect(page.getByTestId("conformance")).toHaveText("100%");
 
   await waitSaved(page);
-  await page.goto(`/sessions/${id}`);
+  await page.goto(`/quality/technician/sessions/${id}`);
   await expect(page.getByText("Several holes will not take the pin, same direction")).toBeVisible();
   await expect(page.getByText(/Holes reported out: H5, H6, H7, H8/)).toBeVisible();
   await expect(page.getByText(/Trial 2: pass/)).toBeVisible();

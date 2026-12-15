@@ -37,11 +37,11 @@ function Shell({ title, more, testId, children }: { title: string; more: { href:
 
 /** The 3 newest sessions assigned to me that are Not started or In progress. */
 export async function UpNext({ user, sop }: { user: CurrentUser; sop: { id: string | null; label: string } }) {
-  const tasks = await listTasks({ id: user.id, role: "technician" }).catch(() => null);
+  const tasks = await listTasks({ id: user.id, role: "quality_technician" }).catch(() => null);
   if (!tasks) return null;
   const next = tasks.filter((t) => t.status === "not_started" || t.status === "in_progress").slice(0, 3);
   return (
-    <Shell title="Up next" more={{ href: "/tasks", label: "All sessions" }} testId="up-next">
+    <Shell title="Up next" more={{ href: "/quality/technician", label: "All sessions" }} testId="up-next">
       {next.length === 0 ? (
         <p className="text-[16px] text-muted">Nothing assigned to you right now.</p>
       ) : (
@@ -78,7 +78,7 @@ export async function LastChecks({ user }: { user: CurrentUser }) {
     .catch(() => null);
   if (!rows) return null;
   return (
-    <Shell title="My last 3 checks" more={{ href: "/sessions", label: "Past sessions" }} testId="last-checks">
+    <Shell title="My last 3 checks" more={{ href: "/quality/technician/sessions", label: "Past sessions" }} testId="last-checks">
       {rows.length === 0 ? (
         <p className="text-[16px] text-muted">No checks yet.</p>
       ) : (
@@ -95,7 +95,7 @@ export async function LastChecks({ user }: { user: CurrentUser }) {
                 </span>
               </span>
               <Link
-                href={`/sessions/${s.id}`}
+                href={`/quality/technician/sessions/${s.id}`}
                 aria-label={`View ${s.part}`}
                 className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-line-strong bg-surface px-4 text-[15px] font-semibold text-ink hover:bg-surface-2"
               >

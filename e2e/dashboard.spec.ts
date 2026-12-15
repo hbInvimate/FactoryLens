@@ -1,4 +1,4 @@
-// Supervisor dashboard, phase 1: stations, navigation, /dashboard tiles and table, /dashboard/[id] report.
+// Supervisor dashboard, phase 1: stations, navigation, /quality/engineer tiles and table, /quality/engineer/[id] report.
 import { expect, test, type Page } from "@playwright/test";
 import { shiftOf } from "../lib/shifts";
 import { decideHold, doSteps, lodge, openDashboard, startAt, tap, unique, waitSaved } from "./helpers";
@@ -47,7 +47,7 @@ test("One deviation fixed scores 92% on the dashboard and in the report", async 
   await expect(page.locator(`tr[data-session="${id}"]`).getByTestId("row-conformance")).toHaveText("92%");
 
   await page.locator(`tr[data-session="${id}"]`).click();
-  await expect(page).toHaveURL(new RegExp(`/dashboard/${id}(\\?|$)`));
+  await expect(page).toHaveURL(new RegExp(`/quality/engineer/${id}(\\?|$)`));
   await expect(page.getByTestId("report-conformance")).toHaveText("92%");
   await expect(page.getByTestId("report-correct")).toHaveText("11 of 12");
   await expect(page.getByTestId("report-deviations")).toHaveText("1");
@@ -93,7 +93,7 @@ test("Blocks: click a step to filter the sessions table, remove the chip, shift 
   await doSteps(page, 1, 12);
   await waitSaved(page);
 
-  await page.goto(`/dashboard?station=${encodeURIComponent(station)}&range=7&sample=1`);
+  await page.goto(`/quality/engineer?station=${encodeURIComponent(station)}&range=7&sample=1`);
   await expect(page.getByTestId("sample-chip")).toHaveText("SAMPLE DATA · 2 real, 0 sample sessions");
   await expect(page.getByTestId("tile-conformance")).toHaveText("96%");
 

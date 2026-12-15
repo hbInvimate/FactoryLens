@@ -33,7 +33,7 @@ export function MakePrimary({ revisionId, label, activeLabel, changes }: { revis
       const body = (await res.json().catch(() => ({}))) as { error?: string };
       if (!res.ok) throw new Error(body.error || `Could not make it primary (${res.status})`);
       setOpen(false);
-      router.push("/dashboard/sop");
+      router.push("/quality/engineer/sop");
     } catch (e) {
       setError((e as Error).message);
       setBusy(false);

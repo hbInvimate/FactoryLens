@@ -101,7 +101,7 @@ export function StartForm({ operatorName, sop }: { operatorName: string; /** The
       setStarting(false);
       setError("The new check did not open. Check the connection, then tap Retry.");
     }, START_TIMEOUT_MS);
-    router.push(`/check/${id}`);
+    router.push(`/quality/technician/check/${id}`);
   };
 
   const startNew = async () => {
@@ -158,7 +158,7 @@ export function StartForm({ operatorName, sop }: { operatorName: string; /** The
             <Chip tone={active.status === "running" ? "green" : "amber"}>{STATUS_LABEL[active.status]}</Chip>
             <span className="flex-1" />
             <Link
-              href={`/check/${active.id}`}
+              href={`/quality/technician/check/${active.id}`}
               className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-primary bg-primary px-6 text-[20px] font-semibold text-on-strong shadow-card hover:bg-primary-hover"
             >
               Resume the check

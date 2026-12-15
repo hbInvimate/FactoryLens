@@ -1,4 +1,4 @@
-// The numbers on /dashboard, as database aggregates (group by). Nothing here loads every session.
+// The numbers on /quality/engineer, as database aggregates (group by). Nothing here loads every session.
 // Only complete sessions are scored or timed. Days and shifts use the plant time zone (lib/config.ts).
 import { sql, type SQL } from "drizzle-orm";
 import type { Conn } from "@/db/client";

@@ -1,4 +1,4 @@
-// The Supervisor's live view of one check (/supervisor/live/[id]): rebuilt from the check's action log on every
+// The Supervisor's live view of one check (/quality/supervisor/live/[id]): rebuilt from the check's action log on every
 // request, the same way the check app rebuilds it. Read-only. Real data only: nothing here is invented.
 import { activeAt, checkPointsDone, elapsedMs, reduce, stepActiveMs, stepsDone } from "@/lib/check/reducer";
 import { deviationText } from "@/lib/check/text";

@@ -138,7 +138,7 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
-  role: text("role").notNull().default("technician"),
+  role: text("role").notNull().default("quality_technician"),
   /** `npm run user:disable`: cannot sign in, and their sessions are ended. */
   disabled: boolean("disabled").notNull().default(false),
   /** The "Show demo data" switch: maintenance lists, badges and counts include rows marked demo (is_sample). */

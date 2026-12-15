@@ -6,7 +6,7 @@ export type MaintArea = Extract<Area, "maint" | "maint_supervisor" | "reliabilit
 
 /** Where each Maintenance role's pages start. */
 export const MAINT_BASE: Record<MaintArea, string> = {
-  maint: "/maintenance",
+  maint: "/maintenance/technician",
   maint_supervisor: "/maintenance/supervisor",
   reliability: "/maintenance/reliability",
 };

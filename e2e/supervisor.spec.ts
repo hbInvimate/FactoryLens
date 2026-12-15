@@ -17,8 +17,8 @@ test("a Supervisor watches a check read-only from Home, Tasks, Team and Analytic
   // A Quality Technician's check in progress.
   const tctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const tp = await tctx.newPage();
-  await signInAs(tp, "technician", "/signin");
-  await expect(tp).toHaveURL(/\/tasks$/);
+  await signInAs(tp, "quality_technician", "/signin");
+  await expect(tp).toHaveURL(/\/quality\/technician$/);
   await tp.goto("/");
   const id = await startCheck(tp);
   await doSteps(tp, 1, 2);
@@ -26,8 +26,8 @@ test("a Supervisor watches a check read-only from Home, Tasks, Team and Analytic
 
   const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const page = await ctx.newPage();
-  await signInAs(page, "supervisor", "/signin");
-  await expect(page).toHaveURL(/\/supervisor$/);
+  await signInAs(page, "quality_supervisor", "/signin");
+  await expect(page).toHaveURL(/\/quality\/supervisor$/);
   await expect(page.getByRole("heading", { name: "Home", exact: true })).toBeVisible();
   for (const k of ["kpi-ongoing", "kpi-completed", "kpi-ftr", "kpi-cycle", "kpi-hold", "ai-banner", "recent-completed"]) await expect(page.getByTestId(k)).toBeVisible();
   await expect(page.getByTestId("home-bars").locator("[data-step]")).toHaveCount(12);
@@ -35,7 +35,7 @@ test("a Supervisor watches a check read-only from Home, Tasks, Team and Analytic
 
   // Watch: the live view. Read-only, refreshed every 5 seconds while the check runs.
   await page.getByTestId("ongoing").locator(`tr[data-session="${id}"]`).getByRole("link", { name: /^Watch/ }).click();
-  await expect(page).toHaveURL(new RegExp(`/supervisor/live/${id}$`));
+  await expect(page).toHaveURL(new RegExp(`/quality/supervisor/live/${id}$`));
   await expect(page.getByRole("heading", { name: /^B-pillar outer.* · First-off check$/ })).toBeVisible();
   await expect(page.getByTestId("live-chip")).toHaveText("LIVE");
   await expect(page.getByTestId("live-sub")).toContainText("Test Quality Technician · Laser cell 3 · FX-014 · SOP rev A · started");
@@ -63,10 +63,10 @@ test("a Supervisor watches a check read-only from Home, Tasks, Team and Analytic
   await expect(page.getByRole("link", { name: "← Tasks" })).toBeVisible();
 
   // The KPI card opens Tasks; the check is there with Watch.
-  await page.goto("/supervisor");
+  await page.goto("/quality/supervisor");
   await page.getByTestId("kpi-ongoing").click();
-  await expect(page).toHaveURL(/\/supervisor\/tasks\?status=in_progress$/);
-  await expect(page.getByTestId("supervisor-tasks").locator(`tr[data-session="${id}"]`).getByRole("link", { name: /^Watch/ })).toHaveAttribute("href", `/supervisor/live/${id}`);
+  await expect(page).toHaveURL(/\/quality\/supervisor\/tasks\?status=in_progress$/);
+  await expect(page.getByTestId("supervisor-tasks").locator(`tr[data-session="${id}"]`).getByRole("link", { name: /^Watch/ })).toHaveAttribute("href", `/quality/supervisor/live/${id}`);
 
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Team" }).click();
   await expect(page.getByRole("heading", { name: "Team", exact: true })).toBeVisible();
@@ -78,7 +78,7 @@ test("a Supervisor watches a check read-only from Home, Tasks, Team and Analytic
   await expect(card.getByTestId("time-bar")).toBeVisible();
   // A card opens Tasks filtered to that person.
   await card.click();
-  await expect(page).toHaveURL(/\/supervisor\/tasks\?status=all&who=/);
+  await expect(page).toHaveURL(/\/quality\/supervisor\/tasks\?status=all&who=/);
   await expect(page.getByTestId("supervisor-tasks").locator(`tr[data-session="${id}"]`)).toBeVisible();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Analytics" }).click();
   for (const c of ["ai-banner", "rft-card", "rft-gauge", "step-times", "top-deviations", "station-discrepancies"]) await expect(page.getByTestId(c)).toBeVisible();
@@ -90,10 +90,10 @@ test("a Supervisor watches a check read-only from Home, Tasks, Team and Analytic
   expect((await csv.text()).split("\n")[0]).toBe("Chart,Item,Value,Target seconds,Checks,Station");
 
   // From Analytics to Tasks: a station shows only its checks; a deviation filter shows what it is filtering.
-  await page.goto(`/supervisor/tasks?status=all&step=3&dev=skipped`);
+  await page.goto(`/quality/supervisor/tasks?status=all&step=3&dev=skipped`);
   await expect(page.getByTestId("tasks-focus")).toContainText("Step 3 skipped");
   await expect(page.getByTestId("supervisor-tasks").locator(`tr[data-session="${id}"]`)).toHaveCount(0);
-  await page.goto(`/supervisor/tasks?status=all&station=No such station`);
+  await page.goto(`/quality/supervisor/tasks?status=all&station=No such station`);
   await expect(page.getByTestId("tasks-focus")).toContainText("Station: No such station");
   await expect(page.getByTestId("supervisor-tasks").locator(`tr[data-session="${id}"]`)).toHaveCount(0);
 
@@ -124,8 +124,8 @@ test("Analytics shows real deviations and discrepancies; each row opens Tasks fi
   // A Quality Technician's check at a new station: clamps in the wrong order, a burr lodged and cleared, V4 and V5 skipped.
   const tctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const tp = await tctx.newPage();
-  await signInAs(tp, "technician2", "/signin");
-  await expect(tp).toHaveURL(/\/tasks$/);
+  await signInAs(tp, "quality_technician2", "/signin");
+  await expect(tp).toHaveURL(/\/quality\/technician$/);
   const station = unique("Laser cell 8 · FX-SUP");
   const id = await startAt(tp, station);
   await doSteps(tp, 1, 4);
@@ -146,9 +146,9 @@ test("Analytics shows real deviations and discrepancies; each row opens Tasks fi
 
   const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const page = await ctx.newPage();
-  await signInAs(page, "supervisor", "/signin");
-  await expect(page).toHaveURL(/\/supervisor$/);
-  await page.goto(`/supervisor/analytics?weeks=8&station=${encodeURIComponent(station)}`);
+  await signInAs(page, "quality_supervisor", "/signin");
+  await expect(page).toHaveURL(/\/quality\/supervisor$/);
+  await page.goto(`/quality/supervisor/analytics?weeks=8&station=${encodeURIComponent(station)}`);
   await expect(page.getByTestId("analytics-filters").getByLabel("Station")).toHaveValue(station);
   await expect(page.getByRole("heading", { name: "Where the time goes · per step" })).toBeVisible();
   await expect(page.getByTestId("step-times").locator("[data-step]")).toHaveCount(12);
@@ -167,7 +167,7 @@ test("Analytics shows real deviations and discrepancies; each row opens Tasks fi
 
   // A deviation row opens Tasks filtered to it, with this check in it.
   await devs.locator('[data-row="11"] [data-tag="skipped"]').click();
-  await expect(page).toHaveURL(/\/supervisor\/tasks\?status=all&step=11&dev=skipped$/);
+  await expect(page).toHaveURL(/\/quality\/supervisor\/tasks\?status=all&step=11&dev=skipped$/);
   await expect(page.getByTestId("tasks-focus")).toContainText("Step 11 skipped");
   await expect(page.getByTestId("supervisor-tasks").locator(`tr[data-session="${id}"]`)).toBeVisible();
 

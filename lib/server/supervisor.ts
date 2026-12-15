@@ -1,4 +1,4 @@
-// The Supervisor pages (/supervisor): read-only figures from real sessions. Sample data is left out, except the
+// The Supervisor pages (/quality/supervisor): read-only figures from real sessions. Sample data is left out, except the
 // demo people's checks (npm run demo:seed), which only exist when someone seeded them on purpose.
 // First-time right: a completed check with all 12 steps correct on the first attempt.
 import { and, count, desc, eq, gte, inArray, sql } from "drizzle-orm";
@@ -159,7 +159,7 @@ export async function team(period: TeamPeriod, now = new Date()): Promise<Team> 
   const { db } = await getRepo().conn();
   const from = periodStart(period, now);
   const [people, rows, devs, rev] = await Promise.all([
-    db.select({ id: t.users.id, name: t.users.name, email: t.users.email }).from(t.users).where(and(eq(t.users.role, "technician"), eq(t.users.disabled, false))).orderBy(t.users.name),
+    db.select({ id: t.users.id, name: t.users.name, email: t.users.email }).from(t.users).where(and(eq(t.users.role, "quality_technician"), eq(t.users.disabled, false))).orderBy(t.users.name),
     db.select().from(t.sessions).where(and(shown, gte(t.sessions.startedAt, from))).orderBy(desc(t.sessions.startedAt)).limit(3000),
     db
       .select({ userId: t.sessions.userId, step: t.stepEvents.step, kind: t.stepEvents.kind, count: count() })

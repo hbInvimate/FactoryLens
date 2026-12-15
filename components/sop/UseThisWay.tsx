@@ -60,7 +60,7 @@ export function UseThisWay({ sessionId, label, startedAt, activeLabel }: { sessi
         setState({ kind: "none" });
         return;
       }
-      router.push(`/dashboard/update-sop/${encodeURIComponent(body.revisionId as string)}`);
+      router.push(`/quality/engineer/update-sop/${encodeURIComponent(body.revisionId as string)}`);
     } catch (e) {
       const aborted = (e as Error).name === "AbortError";
       setState({ kind: "error", message: aborted ? "The comparison did not finish within 20 seconds." : (e as Error).message });

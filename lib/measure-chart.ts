@@ -1,4 +1,4 @@
-// The control chart on /dashboard/measurements and its PDF export: how many readings, and the numbers under the chart.
+// The control chart on /quality/engineer/measurements and its PDF export: how many readings, and the numbers under the chart.
 // Pure, so the browser chart and the server PDF compute the same values.
 import { toleranceOf } from "@/lib/measure-judge";
 

@@ -12,15 +12,15 @@ const nav = (page: Page) => page.getByRole("navigation", { name: "Main" }).filte
 const ticket1184 = (page: Page) => page.locator('[data-testid=open-ticket][data-ticket="tpm-demo-1184"]');
 
 test("Show demo data OFF hides every demo ticket, ON shows them, and Reset TPM demo reopens TPM-1184", async ({ page, context }) => {
-  await signInAs(page, "maint_technician", "/signin");
-  await expect(page).toHaveURL(/\/maintenance$/);
+  await signInAs(page, "maintenance_technician", "/signin");
+  await expect(page).toHaveURL(/\/maintenance\/technician$/);
   // Start TPM-1184 with one answer.
   const res = await context.request.post("/api/maintenance/tpm/tpm-demo-1184", { data: { type: "answer", step: 1, question: 1, value: "Yes", number: null } });
   expect(res.ok()).toBe(true);
   expect((await res.json()).status).toBe("in_progress");
 
   // OFF: no demo tickets, label, Reset TPM demo or badges, on the TPM page and the Breakdown repair home.
-  await page.goto("/maintenance/tpm");
+  await page.goto("/maintenance/technician/tpm");
   await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "true");
   await userBox(page).getByTestId("demo-switch").click();
   await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
@@ -31,7 +31,7 @@ test("Show demo data OFF hides every demo ticket, ON shows them, and Reset TPM d
   await expect(nav(page).getByTestId("badge-tpm")).toHaveCount(0);
   await expect(nav(page).getByTestId("badge-breakdown")).toHaveCount(0);
   await nav(page).getByRole("link", { name: "Breakdown repair" }).click();
-  await expect(page).toHaveURL(/\/maintenance$/);
+  await expect(page).toHaveURL(/\/maintenance\/technician$/);
   await expect(page.getByTestId("no-tickets")).toBeVisible();
   await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
 
@@ -40,7 +40,7 @@ test("Show demo data OFF hides every demo ticket, ON shows them, and Reset TPM d
   await expect(page.getByTestId("ticket").first()).toBeVisible();
   await expect(nav(page).getByTestId("badge-tpm")).toHaveText("4");
   await nav(page).getByRole("link", { name: "Total productive maintenance (TPM)" }).click();
-  await expect(page).toHaveURL(/\/maintenance\/tpm$/);
+  await expect(page).toHaveURL(/\/maintenance\/technician\/tpm$/);
   await expect(page.getByText("Demo data", { exact: true })).toBeVisible();
   await expect(ticket1184(page)).toHaveAttribute("data-status", "in_progress");
 
@@ -61,11 +61,11 @@ test("Show demo data OFF hides every demo ticket, ON shows them, and Reset TPM d
 });
 
 test("Reset demo in the user box puts every demo ticket back to the start", async ({ page, context }) => {
-  await signInAs(page, "maint_technician", "/signin");
-  await expect(page).toHaveURL(/\/maintenance$/);
+  await signInAs(page, "maintenance_technician", "/signin");
+  await expect(page).toHaveURL(/\/maintenance\/technician$/);
   const res = await context.request.post("/api/maintenance/tpm/tpm-demo-1184", { data: { type: "answer", step: 1, question: 1, value: "Yes", number: null } });
   expect(res.ok()).toBe(true);
-  await page.goto("/maintenance/tpm");
+  await page.goto("/maintenance/technician/tpm");
   await expect(ticket1184(page)).toHaveAttribute("data-status", "in_progress");
   page.once("dialog", (d) => void d.accept());
   await userBox(page).getByTestId("reset-demo").click();
@@ -73,14 +73,14 @@ test("Reset demo in the user box puts every demo ticket back to the start", asyn
   await expect(page.getByTestId("closed-count")).toHaveText("60 closed · scroll for more");
   await expect(nav(page).getByTestId("badge-tpm")).toHaveText("4");
   await expect(nav(page).getByTestId("badge-breakdown")).toHaveText("3");
-  await page.goto("/maintenance");
+  await page.goto("/maintenance/technician");
   await expect(page.getByTestId("ticket").getByTestId("ticket-no")).toHaveText(["WO-DEMO-002", "WO-DEMO-004", "WO-DEMO-003"]);
 });
 
 test("the demo switch and the lists agree after navigating with the side panel", async ({ page }) => {
   // The third technician: switch starts OFF, and only the demo switch tests use it.
-  await signInAs(page, "maint_technician3", "/signin");
-  await expect(page).toHaveURL(/\/maintenance$/);
+  await signInAs(page, "maintenance_technician3", "/signin");
+  await expect(page).toHaveURL(/\/maintenance\/technician$/);
   const side = nav(page);
   // Let the side panel prefetch the TPM page while OFF.
   await side.getByRole("link", { name: "Total productive maintenance (TPM)" }).hover();
@@ -89,17 +89,17 @@ test("the demo switch and the lists agree after navigating with the side panel",
   await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "true");
   await page.waitForTimeout(1500);
   await side.getByRole("link", { name: "Total productive maintenance (TPM)" }).click();
-  await expect(page).toHaveURL(/\/maintenance\/tpm$/);
+  await expect(page).toHaveURL(/\/maintenance\/technician\/tpm$/);
   await expect(page.getByTestId("closed-count").filter({ visible: true })).toHaveText(/^6[01] closed/);
   await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "true");
   // OFF on the TPM page, then back to Breakdown repair and TPM again: OFF everywhere.
   await userBox(page).getByTestId("demo-switch").click();
   await expect(page.getByTestId("no-closed-tickets").filter({ visible: true })).toBeVisible();
   await side.getByRole("link", { name: "Breakdown repair" }).click();
-  await expect(page).toHaveURL(/\/maintenance$/);
+  await expect(page).toHaveURL(/\/maintenance\/technician$/);
   await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
   await side.getByRole("link", { name: "Total productive maintenance (TPM)" }).click();
-  await expect(page).toHaveURL(/\/maintenance\/tpm$/);
+  await expect(page).toHaveURL(/\/maintenance\/technician\/tpm$/);
   await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
   await expect(page.getByTestId("no-closed-tickets").filter({ visible: true })).toBeVisible();
   await expect(page.getByText("Demo data", { exact: true }).filter({ visible: true })).toHaveCount(0);

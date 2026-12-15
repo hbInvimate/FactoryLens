@@ -14,16 +14,16 @@ const technicianIds = new Map<string, string>();
  */
 export async function startAt(page: Page, station: string): Promise<string> {
   const title = await assignTask(page, station);
-  await page.goto("/tasks");
+  await page.goto("/quality/technician");
   await page.getByRole("button", { name: `Start ${title}` }).click();
   await page.waitForURL(/\/check\/[A-Za-z0-9-]+$/);
   await expect(page.locator("li[aria-current=step]")).toBeVisible();
-  return page.url().split("/check/")[1];
+  return page.url().split("/quality/technician/check/")[1];
 }
 
 /** The test admin assigns a new task (part "B-pillar outer" at `station`) to whoever is signed in on `page`. Returns its title. */
 export async function assignTask(page: Page, station: string = DEFAULT_STATION): Promise<string> {
-  await page.goto("/tasks");
+  await page.goto("/quality/technician");
   const card = page.getByTestId("signed-in-user");
   await expect(card).toBeVisible();
   const name = (await card.locator("span[title]").first().getAttribute("title")) as string;
@@ -51,7 +51,7 @@ export async function adminTask(
   try {
     if (!technicianIds.has(t.assignee)) {
       const team = await admin.newPage();
-      await team.goto("/supervisor/team?period=12w");
+      await team.goto("/quality/supervisor/team?period=12w");
       const member = team.locator('[data-testid^="member-"]').filter({ has: team.getByText(t.assignee, { exact: true }) }).first();
       technicianIds.set(t.assignee, ((await member.getAttribute("data-testid")) as string).slice("member-".length));
       await team.close();
@@ -125,7 +125,7 @@ export async function decideHold(page: Page, outcome: string, by: string, reason
 
 
 export async function openDashboard(page: Page, station: string) {
-  await page.goto(`/dashboard?station=${encodeURIComponent(station)}&range=all`);
+  await page.goto(`/quality/engineer?station=${encodeURIComponent(station)}&range=all`);
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await expect(page.getByLabel("Station")).toHaveValue(station);
 }

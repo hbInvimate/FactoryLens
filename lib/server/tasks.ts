@@ -1,4 +1,4 @@
-// Tasks: first-off checks to do, on the Quality Technician's /tasks page. A task's status is never stored:
+// Tasks: first-off checks to do, on the Quality Technician's /quality/technician page. A task's status is never stored:
 // it follows the check started from it, so the check logic stays the only source of truth.
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { AnyDb } from "@/db/client";
@@ -123,7 +123,7 @@ export async function technicians(): Promise<{ id: string; name: string }[]> {
   return db
     .select({ id: t.users.id, name: t.users.name })
     .from(t.users)
-    .where(and(eq(t.users.role, "technician"), eq(t.users.disabled, false)))
+    .where(and(eq(t.users.role, "quality_technician"), eq(t.users.disabled, false)))
     .orderBy(t.users.name);
 }
 
@@ -194,7 +194,7 @@ export async function createTask(user: Viewer & { name: string }, body: unknown)
   const title = typeof b.title === "string" && b.title.trim() ? text(b.title, "Title", 1, 120) : `First-off check: ${part}`;
   if (!(PRIORITIES as readonly unknown[]).includes(b.priority)) throw new BadRequest("Priority must be high, medium or low");
   let assignee = { id: user.id, name: user.name };
-  if (user.role !== "technician") {
+  if (user.role !== "quality_technician") {
     if (typeof b.assignedTo !== "string" || !b.assignedTo) throw new BadRequest("Pick the Quality Technician");
     const found = (await technicians()).find((p) => p.id === b.assignedTo);
     if (!found) throw new BadRequest("That Quality Technician was not found");

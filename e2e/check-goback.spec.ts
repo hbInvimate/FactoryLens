@@ -76,7 +76,7 @@ test("closing the page pauses the check; reopening resumes it and the closed tim
   await new Promise((r) => setTimeout(r, 4_000));
 
   const again = await context.newPage();
-  await again.goto(`/check/${id}`);
+  await again.goto(`/quality/technician/check/${id}`);
   await expect(again.locator("li[aria-current=step]")).toContainText(STEPS[2].name);
   await expect(again.getByRole("button", { name: "Resume", exact: true })).toHaveCount(0);
   await waitSaved(again);
@@ -137,7 +137,7 @@ test("15 minutes without activity: the check pauses itself and its duration stay
   expect(s.status).toBe("paused");
   expect(elapsedMs(s, meta.createdAt + 16 * 60_000)).toBeLessThan(60_000);
   // The same duration in Past sessions.
-  await page.goto("/sessions");
+  await page.goto("/quality/technician/sessions");
   await expect(page.locator(`tr[data-session="${id}"]`).getByTestId("duration")).toHaveText(/^00:00:[0-5]\d$/);
 });
 

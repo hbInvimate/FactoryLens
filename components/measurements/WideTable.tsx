@@ -116,7 +116,7 @@ export function WideTable({ rows, points, banner }: { rows: WideRow[]; points: r
                   </span>
                 </td>
                 <td className={cx(stick, "border-b border-r border-line px-3 py-2 align-top")} style={{ left: LEFT[2], width: FIXED[2].w }}>
-                  <Link href={`/dashboard/${r.sessionId}`} className="font-semibold text-primary-ink underline-offset-4 hover:underline">
+                  <Link href={`/quality/engineer/${r.sessionId}`} className="font-semibold text-primary-ink underline-offset-4 hover:underline">
                     View
                   </Link>
                 </td>
@@ -197,7 +197,7 @@ function History({ point, at, sessionId, series, onClose }: { point: string; at?
                 <span className={cx("rounded-[8px] px-2 py-0.5 tabular-nums", j ? PILL[j] : "bg-surface-2")}>
                   {s.value} {MEASUREMENT_UNIT}
                 </span>
-                <Link href={`/dashboard/${s.sessionId}`} className="text-primary-ink hover:underline">
+                <Link href={`/quality/engineer/${s.sessionId}`} className="text-primary-ink hover:underline">
                   View
                 </Link>
               </li>

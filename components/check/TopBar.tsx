@@ -78,7 +78,7 @@ export function TopBar({
           {voice ? "Voice on" : "Voice off"}
         </BarButton>
         {canPause && <BarButton onClick={onPause}>Pause</BarButton>}
-        <BarButton onClick={() => onNavigate("/tasks")}>Sessions</BarButton>
+        <BarButton onClick={() => onNavigate("/quality/technician")}>Sessions</BarButton>
         <BarButton onClick={onLeave}>Leave</BarButton>
       </div>
     </header>

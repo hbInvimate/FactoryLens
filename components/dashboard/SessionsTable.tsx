@@ -102,11 +102,11 @@ export function SessionsTable({ rows, query = "" }: { rows: TableRow[]; /** The 
             <tr
               key={r.id}
               data-session={r.id}
-              onClick={() => router.push(`/dashboard/${r.id}${query ? `?${query}` : ""}`)}
+              onClick={() => router.push(`/quality/engineer/${r.id}${query ? `?${query}` : ""}`)}
               className="cursor-pointer align-top hover:bg-primary-soft"
             >
               <Td className="py-1">
-                <Link href={`/dashboard/${r.id}${query ? `?${query}` : ""}`} className="inline-flex min-h-[56px] items-center font-semibold text-primary-ink hover:underline" onClick={(e) => e.stopPropagation()}>
+                <Link href={`/quality/engineer/${r.id}${query ? `?${query}` : ""}`} className="inline-flex min-h-[56px] items-center font-semibold text-primary-ink hover:underline" onClick={(e) => e.stopPropagation()}>
                   <LocalTime iso={r.startedAt} />
                 </Link>
                 <span className="ml-2 align-middle" data-testid="row-revision">

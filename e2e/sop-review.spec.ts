@@ -92,11 +92,11 @@ async function save(req: APIRequestContext, specs: TimedSpec[]) {
   }
 }
 
-async function signedIn(browser: Browser, who: "technician" | "technician2") {
+async function signedIn(browser: Browser, who: "quality_technician" | "quality_technician2") {
   const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const p = await ctx.newPage();
   await signInAs(p, who, "/signin");
-  await expect(p).toHaveURL(/localhost:\d+\/tasks$/);
+  await expect(p).toHaveURL(/localhost:\d+\/quality\/technician$/);
   return ctx;
 }
 
@@ -105,23 +105,23 @@ const getRevision = async (request: APIRequestContext) => (await (await request.
 
 test("one click builds the draft and shows the suggestions like c2", async ({ page, request, browser }) => {
   await save(request, BASELINE_WHO.flatMap((w) => by(w)));
-  const t1 = await signedIn(browser, "technician");
+  const t1 = await signedIn(browser, "quality_technician");
   await save(t1.request, by("A"));
-  const t2 = await signedIn(browser, "technician2");
+  const t2 = await signedIn(browser, "quality_technician2");
   await save(t2.request, by("B"));
   await save(request, by("E")); // E: faster but not correct first time; counts in the station's 64 checks
   await save(request, by("S"));
   await t1.close();
   await t2.close();
 
-  await page.goto(`/dashboard/sop?station=${encodeURIComponent(STATION)}&range=all&shift=all&sample=0`);
-  const row = page.getByTestId("candidates-table").locator(`tr[data-candidate="${testUser("technician").name}"]`);
+  await page.goto(`/quality/engineer/sop?station=${encodeURIComponent(STATION)}&range=all&shift=all&sample=0`);
+  const row = page.getByTestId("candidates-table").locator(`tr[data-candidate="${testUser("quality_technician").name}"]`);
   await row.getByRole("button", { name: "Review this way" }).click();
-  await page.waitForURL(/\/dashboard\/sop\/review\/[^/]+$/);
+  await page.waitForURL(/\/quality\/engineer\/sop\/review\/[^/]+$/);
   revisionId = decodeURIComponent(page.url().split("/review/")[1]);
   await page.reload(); // the overview stays mounted, hidden, after a client navigation
 
-  await expect(page.getByTestId("review-title")).toHaveText(`Suggested changes from 6 checks by ${testUser("technician").name}`);
+  await expect(page.getByTestId("review-title")).toHaveText(`Suggested changes from 6 checks by ${testUser("quality_technician").name}`);
   await expect(page.getByTestId("video-placeholder")).toHaveText("▶ Video placeholder: not recorded yet");
   const strip = page.getByTestId("step-strip");
   await expect(strip.locator('button[data-marked="1"]')).toHaveText(["5", "7", "9"]);
@@ -140,7 +140,7 @@ test("one click builds the draft and shows the suggestions like c2", async ({ pa
   // Stored: the suggestions, the why, and a clip reference per step. Nothing applied yet.
   const rev = await getRevision(request);
   expect(rev.revision.status).toBe("draft");
-  expect(rev.revision.sourceLabel).toBe(testUser("technician").name);
+  expect(rev.revision.sourceLabel).toBe(testUser("quality_technician").name);
   expect(rev.suggestions.map((s: { step: number; type: string }) => `${s.step}:${s.type}`).sort()).toEqual(["5:time", "7:order", "7:time", "9:time"]);
   expect(rev.suggestions.every((s: { why: string; sourceSessionIds: string[] }) => s.why && s.sourceSessionIds.length >= 5)).toBe(true);
   expect(rev.clips).toHaveLength(12);
@@ -148,13 +148,13 @@ test("one click builds the draft and shows the suggestions like c2", async ({ pa
   expect(rev.steps[6].todo).toBe(STEPS[6].todo);
 
   // A second click opens the same review rather than building another.
-  await page.goto(`/dashboard/sop?station=${encodeURIComponent(STATION)}&range=all&shift=all&sample=0`);
-  await page.getByTestId("candidates-table").locator(`tr[data-candidate="${testUser("technician").name}"]`).getByRole("button", { name: "Review this way" }).click();
-  await page.waitForURL(new RegExp(`/dashboard/sop/review/${revisionId}$`));
+  await page.goto(`/quality/engineer/sop?station=${encodeURIComponent(STATION)}&range=all&shift=all&sample=0`);
+  await page.getByTestId("candidates-table").locator(`tr[data-candidate="${testUser("quality_technician").name}"]`).getByRole("button", { name: "Review this way" }).click();
+  await page.waitForURL(new RegExp(`/quality/engineer/sop/review/${revisionId}$`));
 });
 
 test("reject step 9, edit step 5, accept step 7: the draft holds only those, and every action is audited", async ({ page, request }) => {
-  await page.goto(`/dashboard/sop/review/${encodeURIComponent(revisionId)}`);
+  await page.goto(`/quality/engineer/sop/review/${encodeURIComponent(revisionId)}`);
   const table = page.getByTestId("suggestions-table");
   const before = await getRevision(request);
 
@@ -216,9 +216,9 @@ test("access: a Quality Technician gets the access message and 403; signed out g
   expect((await anon.get(`/api/sop/revisions/${revisionId}`)).status()).toBe(401);
   await anon.dispose();
 
-  const tech = await signedIn(browser, "technician");
+  const tech = await signedIn(browser, "quality_technician");
   const tp = await tech.newPage();
-  await tp.goto(`/dashboard/sop/review/${encodeURIComponent(revisionId)}`);
+  await tp.goto(`/quality/engineer/sop/review/${encodeURIComponent(revisionId)}`);
   await expect(tp.getByRole("heading", { name: "This page is for Quality Engineers" })).toBeVisible();
   expect((await tech.request.post("/api/sop/reviews", { data: { station: STATION, candidate: "x" } })).status()).toBe(403);
   expect((await tech.request.post(`/api/sop/suggestions/x`, { data: { action: "accept" } })).status()).toBe(403);

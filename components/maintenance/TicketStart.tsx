@@ -16,7 +16,7 @@ export function TicketStart({ id, label }: { id: string; label: string }) {
         const res = await fetch(`/api/maintenance/repairs/${encodeURIComponent(id)}/start`, { method: "POST" });
         const body = (await res.json().catch(() => ({}))) as { id?: string; error?: string };
         if (!res.ok || !body.id) throw new Error(body.error ?? "The repair could not be started.");
-        router.push(`/maintenance/repair/${body.id}`);
+        router.push(`/maintenance/technician/repair/${body.id}`);
       } catch (e) {
         setError(e instanceof Error ? e.message : "The repair could not be started.");
       }

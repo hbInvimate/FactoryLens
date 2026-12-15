@@ -21,7 +21,7 @@ test("Session history: SAMPLE chip on sample rows, and the Include sample data s
   const sample = await post(request, true);
   const real = await post(request, false);
 
-  await page.goto("/sessions?sample=1");
+  await page.goto("/quality/technician/sessions?sample=1");
   await expect(page.getByLabel("Include sample data")).toBeChecked();
   await expect(page.locator(`tr[data-session="${sample}"]`).getByTestId("sample-row-chip")).toHaveText("SAMPLE");
   await expect(page.locator(`tr[data-session="${real}"]`)).toBeVisible();

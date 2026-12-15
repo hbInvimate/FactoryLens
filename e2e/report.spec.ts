@@ -1,4 +1,4 @@
-// Phase 4: the single-session report (/dashboard/[id]): cards, hold, print, back link, old sessions.
+// Phase 4: the single-session report (/quality/engineer/[id]): cards, hold, print, back link, old sessions.
 import { expect, test, type APIRequestContext } from "@playwright/test";
 import { project } from "../lib/check/project";
 import { reduce } from "../lib/check/reducer";
@@ -77,7 +77,7 @@ test("report page: what went wrong, clip next to reference, discrepancies, hold 
     fixedOnSpot: { step: 2, issue: "Swarf, dross or dust on pads or pins" },
     lodge: { step: 9, issue: "Burr, dross or spatter on the edge", afterMin: 30, decision: "cleared", by: "Process engineer", reason: "Assist gas corrected", called: "Laser operator" },
   });
-  await page.goto(`/dashboard/${id}`);
+  await page.goto(`/quality/engineer/${id}`);
   await expect(page.getByRole("heading", { name: "Post-session review" })).toBeVisible();
 
   const dev = page.getByTestId("deviation-card");
@@ -120,13 +120,13 @@ test("report page: what went wrong, clip next to reference, discrepancies, hold 
   );
   await expect(page.getByRole("button", { name: "Send to quality system" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Replay this session" })).toBeDisabled();
-  await expect(page.getByRole("link", { name: "Open in the check app" })).toHaveAttribute("href", `/check/${id}`);
+  await expect(page.getByRole("link", { name: "Open in the check app" })).toHaveAttribute("href", `/quality/technician/check/${id}`);
   await expect(page.getByText("(SOP step")).toHaveCount(0);
 });
 
 test("a session that was never on hold has no Hold section", async ({ page, request }) => {
   const id = await post(request, station(), { day: "2026-09-20", time: "08:00", minutes: 30 });
-  await page.goto(`/dashboard/${id}`);
+  await page.goto(`/quality/engineer/${id}`);
   await expect(page.getByTestId("report-outcome")).toContainText("Complete");
   await expect(page.getByTestId("hold-section")).toHaveCount(0);
   await expect(page.getByText("No deviations. Every step was done correctly on the first attempt.")).toBeVisible();
@@ -134,7 +134,7 @@ test("a session that was never on hold has no Hold section", async ({ page, requ
 
 test("print: A4 portrait, no menus or buttons, printed-on time, cards kept whole, SAMPLE DATA mark", async ({ page, request }) => {
   const id = await post(request, station(), { day: "2026-09-20", time: "08:00", minutes: 40, skip: { step: 7, missing: ["H9", "H10", "H11", "H12"] } }, true);
-  await page.goto(`/dashboard/${id}`);
+  await page.goto(`/quality/engineer/${id}`);
   await expect(page.getByTestId("deviation-card")).toHaveCount(1);
   await expect(page.getByTestId("sample-mark")).toBeVisible();
   await expect(page.getByTestId("printed-on")).toBeHidden(); // paper only
@@ -190,11 +190,11 @@ test("Back to the dashboard keeps station, range, shift and the sample switch", 
   expect((await request.post(`/api/sessions/${id}/actions`, { data: { meta, actions: shifted } })).ok()).toBeTruthy();
 
   const shift = shiftOf(createdAt);
-  await page.goto(`/dashboard?station=${encodeURIComponent(st)}&range=7&shift=${shift}&sample=0`);
+  await page.goto(`/quality/engineer?station=${encodeURIComponent(st)}&range=7&shift=${shift}&sample=0`);
   await page.locator(`tr[data-session="${id}"]`).click();
-  await expect(page).toHaveURL(new RegExp(`/dashboard/${id}\\?`));
+  await expect(page).toHaveURL(new RegExp(`/quality/engineer/${id}\\?`));
   await page.getByTestId("back-to-dashboard").click();
-  await expect(page).toHaveURL(/\/dashboard\?/);
+  await expect(page).toHaveURL(/\/quality\/engineer\?/);
   const url = new URL(page.url());
   expect(url.searchParams.get("station")).toBe(st);
   expect(url.searchParams.get("range")).toBe("7");
@@ -207,7 +207,7 @@ test("Back to the dashboard keeps station, range, shift and the sample switch", 
 });
 
 test("a session that does not exist shows Session not found", async ({ page }) => {
-  await page.goto("/dashboard/no-such-session-123");
+  await page.goto("/quality/engineer/no-such-session-123");
   await expect(page.getByTestId("session-not-found")).toHaveText("Session not found");
   await expect(page.getByRole("link", { name: "Back to the dashboard" })).toBeVisible();
 });
@@ -233,17 +233,17 @@ test("old-session smoke test: every kind of session opens without an error", asy
   ids.push(empty);
 
   for (const id of ids) {
-    await page.goto(`/dashboard/${id}`);
+    await page.goto(`/quality/engineer/${id}`);
     await expect(page.getByRole("heading", { name: "Post-session review" }), id).toBeVisible();
     await expect(page.getByTestId("steps-table")).toBeVisible();
     await expect(page.getByTestId("report-outcome")).toBeVisible();
     await expect(page.getByText(/Could not load|Something went wrong/)).toHaveCount(0);
   }
-  await page.goto(`/dashboard/${ids[1]}`);
+  await page.goto(`/quality/engineer/${ids[1]}`);
   await expect(page.getByTestId("report-outcome")).toContainText("Part held and not scored");
   await expect(page.getByTestId("hold-decision")).toContainText("recorded before hold decisions");
-  await page.goto(`/dashboard/${ids[4]}`);
+  await page.goto(`/quality/engineer/${ids[4]}`);
   await expect(page.getByTestId("happened")).toHaveText("Clamps C5, C6 not closed");
-  await page.goto(`/dashboard/${ids[7]}`);
+  await page.goto(`/quality/engineer/${ids[7]}`);
   await expect(page.getByTestId("report-conformance")).toHaveText("In progress");
 });

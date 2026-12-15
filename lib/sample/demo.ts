@@ -54,7 +54,7 @@ export async function seedDemo(repo: Repo, now: number = Date.now()): Promise<{ 
     const email = `${p.key}@${DEMO_EMAIL_DOMAIN}`;
     const [found] = await db.select({ id: t.users.id }).from(t.users).where(inArray(t.users.email, [email]));
     // A random password nobody is shown: demo people never sign in.
-    const id = found?.id ?? (await createUser(db, { name: p.name, email, role: "technician", password: crypto.randomUUID() }));
+    const id = found?.id ?? (await createUser(db, { name: p.name, email, role: "quality_technician", password: crypto.randomUUID() }));
     const r = rng(20261022 + k);
     for (const [i, plan] of p.plans.entries()) {
       const sid = `${DEMO_ID_PREFIX}${p.key}-${String(i + 1).padStart(2, "0")}`;

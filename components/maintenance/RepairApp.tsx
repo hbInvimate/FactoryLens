@@ -47,8 +47,8 @@ function TopBar({ v, saving, voice, onVoice, onPause }: { v: ClientRepair; savin
     // One row on a wide screen: the work order fields shrink (and truncate) before anything wraps.
     <header className="flex min-h-[72px] flex-none flex-wrap items-center gap-x-5 gap-y-2 border-b border-line bg-surface px-5 py-2 xl:flex-nowrap xl:gap-x-4">
       <MenuDrawer>
-        <NavItem href="/maintenance">Repairs</NavItem>
-        <NavItem href="/maintenance/past">Past repairs</NavItem>
+        <NavItem href="/maintenance/technician">Repairs</NavItem>
+        <NavItem href="/maintenance/technician/past">Past repairs</NavItem>
       </MenuDrawer>
       <Logo />
       <span aria-hidden className="h-9 w-px flex-none bg-line" />
@@ -77,8 +77,8 @@ function TopBar({ v, saving, voice, onVoice, onPause }: { v: ClientRepair; savin
           {voice ? "Voice on" : "Voice off"}
         </BarButton>
         {onPause && <BarButton onClick={onPause}>Pause</BarButton>}
-        <BarButton href="/maintenance">Repairs</BarButton>
-        <BarButton href="/maintenance">Leave</BarButton>
+        <BarButton href="/maintenance/technician">Repairs</BarButton>
+        <BarButton href="/maintenance/technician">Leave</BarButton>
       </div>
     </header>
   );
@@ -742,10 +742,10 @@ function Complete({ v, onLodge }: { v: ClientRepair; onLodge: () => void }) {
               </p>
             </span>
             <LodgeButton onClick={onLodge} />
-            <Link href="/maintenance" className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-primary bg-primary px-6 text-[17px] font-semibold text-on-strong shadow-card hover:bg-primary-hover">
+            <Link href="/maintenance/technician" className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-primary bg-primary px-6 text-[17px] font-semibold text-on-strong shadow-card hover:bg-primary-hover">
               Back to Repairs
             </Link>
-            <Link href="/maintenance/past" className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-line-strong bg-surface px-6 text-[17px] font-semibold shadow-card hover:bg-surface-2">
+            <Link href="/maintenance/technician/past" className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-line-strong bg-surface px-6 text-[17px] font-semibold shadow-card hover:bg-surface-2">
               Past repairs
             </Link>
           </div>
@@ -815,7 +815,7 @@ export function RepairApp({ initial }: { initial: ClientRepair }) {
         const body = (await res.json().catch(() => null)) as { ok?: boolean; error?: string } | null;
         if (!res.ok || !body?.ok) throw new Error(body?.error ?? "Could not save. Try again.");
         // Closed: straight back to the Breakdown repair home, which says so. Repair complete stays under Recent repairs.
-        if (closing) router.push(`/maintenance?closed=${encodeURIComponent(v.workOrder)}`);
+        if (closing) router.push(`/maintenance/technician?closed=${encodeURIComponent(v.workOrder)}`);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Could not save. Try again.");
         await reload();

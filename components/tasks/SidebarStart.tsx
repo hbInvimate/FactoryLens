@@ -6,7 +6,7 @@ import Link from "next/link";
 export function SidebarStart() {
   return (
     <Link
-      href="/tasks#start"
+      href="/quality/technician#start"
       onClick={(e) => {
         const hero = document.querySelector<HTMLButtonElement>('[data-testid="start-a-check"]');
         if (hero && hero.offsetParent !== null && !hero.disabled) {

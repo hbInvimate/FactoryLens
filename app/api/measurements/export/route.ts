@@ -30,7 +30,7 @@ const when = (iso: string) => new Date(iso).toLocaleString("en-US", { month: "sh
 const dayOnly = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: PLANT_TIME_ZONE });
 
 /**
- * Export from /dashboard/measurements: ?format=csv (one row per reading, current filters), pdf (the selected point's
+ * Export from /quality/engineer/measurements: ?format=csv (one row per reading, current filters), pdf (the selected point's
  * control chart and its readings, A4 landscape) or zip (both). Quality Engineer or admin only. Real checks only.
  */
 export async function GET(req: Request) {

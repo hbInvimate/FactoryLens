@@ -30,7 +30,7 @@ test.beforeAll(async ({ request }) => {
   demo = await check(request, [["F1", 1.5]], t0 - 60_000, true);
 });
 
-const url = (extra = "") => `/dashboard/measurements?station=${encodeURIComponent(STATION)}&range=all&shift=all${extra}`;
+const url = (extra = "") => `/quality/engineer/measurements?station=${encodeURIComponent(STATION)}&range=all&shift=all${extra}`;
 
 test("one row per check, all on one page, newest first; the latest value wins, a correction has a dot, missing shows –", async ({ page }) => {
   await page.goto(url());
@@ -106,8 +106,8 @@ test("Export: CSV one row per reading, the control chart as a PDF, both in a ZIP
 test("a Quality Technician gets 403 from the export and the access message on the page", async ({ browser }) => {
   const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] } });
   const p = await ctx.newPage();
-  await signInAs(p, "technician", "/signin");
-  await expect(p).toHaveURL(/localhost:\d+\/tasks$/);
+  await signInAs(p, "quality_technician", "/signin");
+  await expect(p).toHaveURL(/localhost:\d+\/quality\/technician$/);
   expect((await ctx.request.get(`/api/measurements/csv?station=${encodeURIComponent(STATION)}`)).status()).toBe(403);
   await p.goto(url());
   await expect(p.getByRole("heading", { name: "This page is for Quality Engineers" })).toBeVisible();

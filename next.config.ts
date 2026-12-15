@@ -25,6 +25,15 @@ const nextConfig: NextConfig = {
       { source: "/dashboard/signin", destination: "/signin", permanent: false },
       { source: "/supervisor/signin", destination: "/signin", permanent: false },
       { source: "/maintenance/signin", destination: "/signin", permanent: false },
+      // The pages moved under each role (lib/auth/roles.ts ROLE_HOME). Old links and bookmarks still work; the query
+      // string goes along. After the sign-in rules above, so those still win.
+      { source: "/tasks", destination: "/quality/technician", permanent: false },
+      { source: "/check/:id", destination: "/quality/technician/check/:id", permanent: false },
+      { source: "/sessions/:path*", destination: "/quality/technician/sessions/:path*", permanent: false },
+      { source: "/supervisor/:path*", destination: "/quality/supervisor/:path*", permanent: false },
+      { source: "/dashboard/:path*", destination: "/quality/engineer/:path*", permanent: false },
+      { source: "/maintenance", destination: "/maintenance/technician", permanent: false },
+      { source: "/maintenance/:page(tpm|past|repair|soon)/:rest*", destination: "/maintenance/technician/:page/:rest*", permanent: false },
     ];
   },
 };

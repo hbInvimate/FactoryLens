@@ -39,7 +39,7 @@ export function useStartCheck() {
     const id = await create();
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setStalled(id), START_STALL_MS);
-    router.push(`/check/${id}`);
+    router.push(`/quality/technician/check/${id}`);
     // Sessions lists the new check (and the paused one) next time it shows.
     router.refresh();
     return id;
