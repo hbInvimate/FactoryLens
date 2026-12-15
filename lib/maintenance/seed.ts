@@ -190,3 +190,17 @@ export async function clearMaintenanceDemo(db: AnyDb): Promise<number> {
   const gone = await db.delete(t.mntRepairs).where(eq(t.mntRepairs.isSample, true)).returning({ id: t.mntRepairs.id });
   return gone.length;
 }
+
+/**
+ * Three open breakdown tickets for `tech` (WO-DEMO-002 urgent, WO-DEMO-004 high, WO-DEMO-003 normal), all E-217 so
+ * Start opens the E-217 guide. For a database that already has the older demo work orders. Skips any already there.
+ */
+export async function seedOpenBreakdownTickets(db: AnyDb, tech: { id: string; name: string }, now = Date.now()): Promise<number> {
+  const rows = [
+    ticketRow("mnt-demo-002", "WO-DEMO-002", "cold-press-2", "urgent", tech, now - 5 * MIN),
+    ticketRow("mnt-demo-004", "WO-DEMO-004", "cold-press-2", "high", tech, now - 60 * MIN),
+    ticketRow("mnt-demo-003", "WO-DEMO-003", "cold-press-1", "normal", tech, now - 30 * MIN),
+  ];
+  const added = await db.insert(t.mntRepairs).values(rows).onConflictDoNothing().returning({ id: t.mntRepairs.id });
+  return added.length;
+}
