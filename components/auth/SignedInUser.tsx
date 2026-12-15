@@ -1,5 +1,6 @@
 // The signed-in person, the "Show demo data" switch and a Sign out button. Reads the session, so it sits behind its
 // own Suspense.
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { UserCard } from "@/components/ds";
 import { signOut } from "@/app/auth-actions";
@@ -36,7 +37,6 @@ async function Card({ compact }: { compact?: boolean }) {
       </span>
     );
   }
-  const demo = await showDemo(user.id).catch(() => false);
   return (
     <div data-testid="signed-in-user">
       <UserCard
@@ -44,13 +44,26 @@ async function Card({ compact }: { compact?: boolean }) {
         role={ROLE_LABEL[user.role]}
         action={
           <div className="flex flex-col gap-3">
-            <DemoSwitch initial={demo} />
+            <Suspense fallback={<div className="min-h-[44px]" />}>
+              <Demo userId={user.id} />
+            </Suspense>
             <SignOutButton className="w-full justify-center" />
           </div>
         }
       />
     </div>
   );
+}
+
+/**
+ * The switch, read at request time: connection() keeps it out of the App Shell the browser caches per session
+ * (Partial Prefetching), which would otherwise show an old ON or OFF after the switch changed. Keyed by the stored
+ * value, so a refresh always shows what is saved.
+ */
+async function Demo({ userId }: { userId: string }) {
+  await connection();
+  const on = await showDemo(userId).catch(() => false);
+  return <DemoSwitch key={String(on)} initial={on} />;
 }
 
 /** The sidebar card (dashboard) or a compact one for the check app's top bar. */

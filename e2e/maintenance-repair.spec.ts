@@ -20,7 +20,8 @@ test("the Technician home shows their breakdown tickets, not pickers or stat car
   await expect(tickets).toHaveCount(3);
   await expect(tickets.getByTestId("ticket-no")).toHaveText(["WO-DEMO-002", "WO-DEMO-001", "WO-DEMO-003"]);
   await expect(tickets.getByTestId("ticket-priority")).toHaveText(["Urgent", "High", "Normal"]);
-  await expect(tickets.getByTestId("repair-status")).toHaveText(["Not started", "In progress", "Not started"]);
+  // WO-DEMO-003 is started by the Start test, which may run first.
+  await expect(tickets.getByTestId("repair-status")).toHaveText(["Not started", "In progress", /^(Not started|In progress)$/]);
   const first = tickets.nth(0);
   await expect(first.getByTestId("ticket-machine")).toHaveText("Cold press 2 · HU-2");
   await expect(first.getByTestId("ticket-fault")).toContainText("E-217");

@@ -38,6 +38,8 @@ export interface TpmPage {
   closedCount: number;
   /** Any demo ticket on the page. */
   demo: boolean;
+  /** This person's Show demo data switch. */
+  showDemo: boolean;
   /** The shift now. */
   shift: string;
 }
@@ -111,6 +113,7 @@ export async function tpmPage(user: CurrentUser, now = Date.now()): Promise<TpmP
     }),
     closedCount,
     demo: open.some((r) => r.isSample) || closed.some((r) => r.isSample),
+    showDemo: demo,
     shift: shiftOf(now),
   };
 }

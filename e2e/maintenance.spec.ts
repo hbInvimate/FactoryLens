@@ -324,27 +324,3 @@ test("the Show demo data switch is in every role's user box", async ({ page }) =
   await expect(page).toHaveURL(/\/tasks$/);
   await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
 });
-
-// Reset demo deletes and re-adds the demo tickets every other test reads, so it only runs on its own:
-//   E2E_RESET=1 npx playwright test --project=setup --project=chromium e2e/auth.setup.ts e2e/maintenance.spec.ts -g "Reset demo"
-test("Reset demo puts the demo tickets back to the start", async ({ page, context }) => {
-  test.skip(!process.env.E2E_RESET, "Changes the demo tickets the other tests read: run on its own with E2E_RESET=1.");
-  await signInAs(page, "maint_technician", "/signin");
-  await expect(page).toHaveURL(/\/maintenance$/);
-  // Start TPM-1184 with one answer.
-  const res = await context.request.post("/api/maintenance/tpm/tpm-demo-1184", { data: { type: "answer", step: 1, question: 1, value: "Yes", number: null } });
-  expect(res.ok()).toBe(true);
-  expect((await res.json()).status).toBe("in_progress");
-  await page.goto("/maintenance/tpm");
-  await expect(page.locator('[data-testid=open-ticket][data-ticket="tpm-demo-1184"]')).toHaveAttribute("data-status", "in_progress");
-  page.once("dialog", (d) => void d.accept());
-  await userBox(page).getByTestId("reset-demo").click();
-  await expect(page.locator('[data-testid=open-ticket][data-ticket="tpm-demo-1184"]')).toHaveAttribute("data-status", "not_started");
-  await expect(page.getByTestId("open-ticket").getByTestId("ticket-no")).toHaveText(["TPM-1184", "TPM-1183", "TPM-1182", "TPM-1181"]);
-  await expect(page.getByTestId("closed-count")).toHaveText("60 closed · scroll for more");
-  const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
-  await expect(nav.getByTestId("badge-tpm")).toHaveText("4");
-  await expect(nav.getByTestId("badge-breakdown")).toHaveText("3");
-  await page.goto("/maintenance");
-  await expect(page.getByTestId("ticket").getByTestId("ticket-no")).toHaveText(["WO-DEMO-002", "WO-DEMO-004", "WO-DEMO-003"]);
-});

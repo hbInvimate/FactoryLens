@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { Gate } from "@/components/auth/Gate";
 import { ButtonLink, Card, Chip, cx } from "@/components/ds";
 import { ClosedNotice } from "@/components/maintenance/ClosedNotice";
+import { ResetTpmDemo } from "@/components/maintenance/ResetTpmDemo";
 import { MaintShell } from "@/components/maintenance/MaintShell";
 import { ROLE_LABEL } from "@/lib/auth/roles";
 import { currentUser } from "@/lib/auth/server";
@@ -156,6 +157,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
               Demo data
             </Chip>
           )}
+          {p.showDemo && <ResetTpmDemo />}
         </div>
         <p className="text-[16px] text-muted">Open tickets on the right, newest first. Past closed tickets on the left.</p>
       </div>

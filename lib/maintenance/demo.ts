@@ -26,9 +26,8 @@ async function ownerOf(db: AnyDb, tpmId: string, repairId: string): Promise<Pers
   return people.find((p) => p.id === ids[0]) ?? people[0] ?? null;
 }
 
-/** Deletes the demo rows and adds them again. The demo tickets stay with the technician who had them. */
-export async function resetDemo(now = Date.now()): Promise<void> {
-  const db = await maintDb();
+/** Who gets the demo tickets: whoever has them now, else the first Maintenance Technician. Plus the second one. */
+async function demoPeople(db: AnyDb): Promise<{ tech: Person; second: Person | undefined }> {
   const tech =
     (await ownerOf(db, "tpm-demo-1184", "mnt-demo-002")) ??
     (
@@ -41,12 +40,26 @@ export async function resetDemo(now = Date.now()): Promise<void> {
     )[0];
   if (!tech) throw new ActionError("There is no Maintenance Technician to give the demo tickets to.");
   const second = await ownerOf(db, "tpm-demo-1185", "mnt-demo-201");
+  return { tech, second: second && second.id !== tech.id ? second : undefined };
+}
 
+/** Deletes the demo rows and adds them again. The demo tickets stay with the technician who had them. */
+export async function resetDemo(now = Date.now()): Promise<void> {
+  const db = await maintDb();
+  const { tech, second } = await demoPeople(db);
   // Only rows marked demo; their answers, tags, steps and lock-out points go with them.
   await db.delete(t.mntTpmTickets).where(eq(t.mntTpmTickets.isSample, true));
   await db.delete(t.mntRepairs).where(eq(t.mntRepairs.isSample, true));
 
   await seedRepairHistory(db, tech, now);
-  await seedOpenBreakdownTickets(db, tech, now, second && second.id !== tech.id ? second : undefined);
-  await seedTpmDemo(db, tech, now, second && second.id !== tech.id ? second : undefined);
+  await seedOpenBreakdownTickets(db, tech, now, second);
+  await seedTpmDemo(db, tech, now, second);
+}
+
+/** "Reset TPM demo": only the demo TPM tickets (with their answers and tags) go back to the start. */
+export async function resetTpmDemo(now = Date.now()): Promise<void> {
+  const db = await maintDb();
+  const { tech, second } = await demoPeople(db);
+  await db.delete(t.mntTpmTickets).where(eq(t.mntTpmTickets.isSample, true));
+  await seedTpmDemo(db, tech, now, second);
 }
