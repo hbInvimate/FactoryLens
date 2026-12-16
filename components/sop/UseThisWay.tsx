@@ -1,6 +1,7 @@
 "use client";
 // "Use this way": runs the comparison on one check (the "platform is working" pop-up), then opens the
 // verify screen. Over 20 seconds or an error: a clear message with Retry.
+import { ROLE_HOME } from "@/lib/auth/roles";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LocalTime } from "@/components/LocalTime";
@@ -60,7 +61,7 @@ export function UseThisWay({ sessionId, label, startedAt, activeLabel }: { sessi
         setState({ kind: "none" });
         return;
       }
-      router.push(`/quality/engineer/update-sop/${encodeURIComponent(body.revisionId as string)}`);
+      router.push(`${ROLE_HOME.quality_engineer}/update-sop/${encodeURIComponent(body.revisionId as string)}`);
     } catch (e) {
       const aborted = (e as Error).name === "AbortError";
       setState({ kind: "error", message: aborted ? "The comparison did not finish within 20 seconds." : (e as Error).message });

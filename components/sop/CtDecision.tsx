@@ -1,6 +1,7 @@
 "use client";
 // Wizard stage 2: the evidence table and "Decide the new CT". Nothing is ticked or filled in for the
 // Quality Engineer: they pick the evidence, type the CT and the reason, and confirm it is their decision.
+import { ROLE_HOME, ROLE_LABEL } from "@/lib/auth/roles";
 import { PLANT_TIME_ZONE } from "@/lib/config";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -116,7 +117,7 @@ export function CtDecision({
                 <Th>Step {step} time</Th>
                 <Th>First attempt</Th>
                 <Th>Check time</Th>
-                {showTechnician && <Th>Quality Technician</Th>}
+                {showTechnician && <Th>{ROLE_LABEL.quality_technician}</Th>}
                 <Th>Source</Th>
               </tr>
             </thead>
@@ -135,7 +136,7 @@ export function CtDecision({
                     />
                   </Td>
                   <Td>
-                    <Link href={`/quality/engineer/${e.id}`} className="font-semibold text-primary-ink hover:underline">
+                    <Link href={`${ROLE_HOME.quality_engineer}/${e.id}`} className="font-semibold text-primary-ink hover:underline">
                       <LocalTime iso={new Date(e.startedAt).toISOString()} />
                     </Link>
                   </Td>

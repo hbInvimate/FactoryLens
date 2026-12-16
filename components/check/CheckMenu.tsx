@@ -1,6 +1,7 @@
 "use client";
 // The sidebar on the check screen: hidden while a check is in progress, opened with the ☰ button at the top
 // left. Going to another page goes through the check's Leave flow (see CheckApp).
+import { ROLE_LABEL } from "@/lib/auth/roles";
 import { Avatar } from "@/components/ds";
 import { MenuDrawer } from "@/components/tasks/MenuDrawer";
 import { TECH_NAV } from "@/components/tasks/nav";
@@ -13,7 +14,7 @@ export function CheckMenu({ operator, onNavigate }: { operator: string; /** Leav
           <Avatar name={operator} />
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-[15px] font-semibold text-ink">{operator}</span>
-            <span className="text-[13px] text-primary-ink">Quality Technician</span>
+            <span className="text-[13px] text-primary-ink">{ROLE_LABEL.quality_technician}</span>
           </span>
         </div>
       }

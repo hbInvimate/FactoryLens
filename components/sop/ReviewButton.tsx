@@ -1,5 +1,6 @@
 "use client";
 // "Review this way": one click builds the Draft and its suggestions, then opens the review.
+import { ROLE_HOME } from "@/lib/auth/roles";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ds";
@@ -20,7 +21,7 @@ export function ReviewButton({ candidate, station, range, shift, primary }: { ca
       const body = (await res.json().catch(() => ({}))) as { error?: string; revisionId?: string };
       // 409: a draft is already being reviewed; open that one.
       if (body.revisionId) {
-        router.push(`/quality/engineer/sop/review/${encodeURIComponent(body.revisionId)}`);
+        router.push(`${ROLE_HOME.quality_engineer}/sop/review/${encodeURIComponent(body.revisionId)}`);
         return;
       }
       throw new Error(body.error || `Could not build the draft (${res.status})`);

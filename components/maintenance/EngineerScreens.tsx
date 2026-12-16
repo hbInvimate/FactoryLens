@@ -1,5 +1,6 @@
 // The Maintenance Engineer's screens, in the Quality dashboard's style: the sidebar shell, white cards and KPI tiles.
 // Screens only: every tile shows "—" until jobs are logged.
+import { ROLE_LABEL } from "@/lib/auth/roles";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Gate } from "@/components/auth/Gate";
@@ -76,7 +77,7 @@ export function EngineerOverview() {
 export function EngineerTypePage({ slug }: { slug: MaintTypeSlug }) {
   const t = maintType(slug);
   return (
-    <Shell next={typeHref(slug)} title={t.title} sub="Maintenance Engineer">
+    <Shell next={typeHref(slug)} title={t.title} sub={ROLE_LABEL.maintenance_engineer}>
       <Tiles labels={t.tiles} slug={slug} />
       <h2 className="pt-2 text-[20px] font-semibold">Jobs</h2>
       <Card className="px-5 py-8 text-center" testId="no-jobs">

@@ -1,5 +1,6 @@
 // /quality/engineer/sop (docs/sop-management/screens/s1): the Active revision, how each step is performed, and the
 // revisions. Quality Engineer and admin only. FactoryLens AI shows the data; the Quality Engineer decides.
+import { ROLE_HOME } from "@/lib/auth/roles";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -93,7 +94,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/quality/engine
         <span className="flex-1" />
         <Filters stations={stations} params={params} base="/quality/engineer/sop" />
         {params.sample && <SampleChip real={sessions.length - sample} sample={sample} />}
-        <ButtonLink variant="primary" href={`/quality/engineer/update-sop?station=${encodeURIComponent(params.station)}`}>
+        <ButtonLink variant="primary" href={`${ROLE_HOME.quality_engineer}/update-sop?station=${encodeURIComponent(params.station)}`}>
           Update SOP
         </ButtonLink>
       </div>
@@ -150,7 +151,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/quality/engine
           <b className="text-primary-ink">{lead}</b> {detail}
         </p>
         {suggest && (
-          <ButtonLink variant="primary" href={`/quality/engineer/update-sop?station=${encodeURIComponent(params.station)}${lowSteps.length ? `&step=${lowSteps[0]}` : ""}&suggest=${encodeURIComponent(`Rev ${next}: ${suggest}.`)}`} data-testid="draft-next-rev">
+          <ButtonLink variant="primary" href={`${ROLE_HOME.quality_engineer}/update-sop?station=${encodeURIComponent(params.station)}${lowSteps.length ? `&step=${lowSteps[0]}` : ""}&suggest=${encodeURIComponent(`Rev ${next}: ${suggest}.`)}`} data-testid="draft-next-rev">
             Draft Rev {next}
           </ButtonLink>
         )}
@@ -193,7 +194,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/quality/engine
                     </span>
                     <StatusChip status={r.status} />
                     {!on && (
-                      <Link href={`/quality/engineer/sop/review/${encodeURIComponent(r.id)}`} className="text-[14px] font-semibold text-primary-ink underline">
+                      <Link href={`${ROLE_HOME.quality_engineer}/sop/review/${encodeURIComponent(r.id)}`} className="text-[14px] font-semibold text-primary-ink underline">
                         {r.status === "draft" ? `Open the review of revision ${r.label}` : "Compare"}
                       </Link>
                     )}

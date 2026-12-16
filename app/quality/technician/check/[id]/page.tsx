@@ -1,3 +1,4 @@
+import { ROLE_HOME } from "@/lib/auth/roles";
 import { Suspense } from "react";
 import { Gate } from "@/components/auth/Gate";
 import { CheckApp } from "@/components/check/CheckApp";
@@ -14,7 +15,7 @@ async function WithRevisions({ id }: { id: string }) {
 async function Check({ params }: { params: PageProps<"/quality/technician/check/[id]">["params"] }) {
   const { id } = await params;
   return (
-    <Gate area="check" next={`/quality/technician/check/${id}`}>
+    <Gate area="check" next={`${ROLE_HOME.quality_technician}/check/${id}`}>
       <WithRevisions id={id} />
     </Gate>
   );

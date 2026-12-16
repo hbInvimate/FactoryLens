@@ -1,3 +1,4 @@
+import { ROLE_HOME } from "@/lib/auth/roles";
 import { Card, Page } from "@/components/dashboard/light";
 import { ButtonLink } from "@/components/ds";
 
@@ -12,7 +13,7 @@ export default function SessionNotFound() {
           <p className="text-[16px] text-ink-2">
             There is no session with this link. It may have been sample data that was cleared, or the link is incomplete.
           </p>
-          <ButtonLink variant="primary" href="/quality/engineer" className="w-fit">
+          <ButtonLink variant="primary" href={ROLE_HOME.quality_engineer} className="w-fit">
             Back to the dashboard
           </ButtonLink>
         </Card>

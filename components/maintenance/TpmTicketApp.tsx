@@ -2,6 +2,7 @@
 // The TPM ticket screen (screens 03-16 in docs/maintenance/tpm/screens): the header, the step tracker (any step opens),
 // the step's questions on the left, the step checklist with Next step / Close ticket on the right, and the glasses
 // box. Every answer is stored as it is given, so a paused ticket continues where it stopped.
+import { ROLE_HOME } from "@/lib/auth/roles";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Chip, cx } from "@/components/ds";
@@ -436,7 +437,7 @@ export function TpmTicketApp({ initial, when }: { initial: TpmTicketView; /** "T
     start(async () => {
       const ok = await post(a);
       // Closed: straight back to the TPM page, which says so and lists it first in Past tickets.
-      if (ok && a.type === "close") router.push(`/maintenance/technician/tpm?closed=${encodeURIComponent(v.ticketNo)}`);
+      if (ok && a.type === "close") router.push(`${ROLE_HOME.maintenance_technician}/tpm?closed=${encodeURIComponent(v.ticketNo)}`);
     });
   };
 

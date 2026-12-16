@@ -1,6 +1,7 @@
 "use client";
 // Holds (scenarios 4 and 6): why the session or the cell is on hold, the handoff, and recording the decision.
 // The Quality Technician only records a decision made by others. The app never decides.
+import { ROLE_HOME } from "@/lib/auth/roles";
 import Link from "next/link";
 import { useState } from "react";
 import { stepsDone } from "@/lib/check/reducer";
@@ -283,7 +284,7 @@ export function EndedView({ state, meta, sync }: { state: CheckState; meta: Sess
             <MiniStepList state={state} short={false} />
           </Panel>
           <div className="flex gap-3">
-            <Link href="/quality/technician" className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-primary bg-primary px-6 text-[20px] font-semibold text-on-strong shadow-card hover:bg-primary-hover">
+            <Link href={ROLE_HOME.quality_technician} className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-primary bg-primary px-6 text-[20px] font-semibold text-on-strong shadow-card hover:bg-primary-hover">
               Back to Sessions
             </Link>
             <Link href="/quality/technician/sessions" className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-line-strong bg-surface px-6 text-[20px] font-semibold shadow-card hover:bg-surface-2">

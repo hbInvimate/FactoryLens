@@ -1,5 +1,6 @@
 // /maintenance/technician/repair/[id]: one repair. While it runs, the repair screen; once closed, Repair complete.
 // A Maintenance Technician opens only their own repairs (an admin any); anyone else's looks like no repair.
+import { ROLE_HOME } from "@/lib/auth/roles";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -30,7 +31,7 @@ async function Body({ id }: { id: string }) {
 async function Repair({ params }: { params: PageProps<"/maintenance/technician/repair/[id]">["params"] }) {
   const { id } = await params;
   return (
-    <Gate area="maint" next={`/maintenance/technician/repair/${id}`}>
+    <Gate area="maint" next={`${ROLE_HOME.maintenance_technician}/repair/${id}`}>
       <Body id={id} />
     </Gate>
   );

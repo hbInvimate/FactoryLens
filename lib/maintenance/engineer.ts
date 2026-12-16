@@ -1,7 +1,8 @@
+import { ROLE_HOME } from "@/lib/auth/roles";
 // The Maintenance Engineer's pages: one per maintenance type, plus the Overview with all four.
 // Screens only for now: nothing is read, so every tile shows "—".
 
-export const ENGINEER_BASE = "/maintenance/engineer";
+export const ENGINEER_BASE = ROLE_HOME.maintenance_engineer;
 
 export const MAINT_TYPES = [
   {

@@ -1,4 +1,5 @@
 "use client";
+import { ROLE_HOME } from "@/lib/auth/roles";
 import { useRouter } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
 
@@ -17,7 +18,7 @@ export function SampleSwitch({ on }: { on: boolean }) {
           const next = e.target.checked;
           start(() => {
             setShown(next);
-            router.push(`/quality/technician/sessions?sample=${next ? 1 : 0}`);
+            router.push(`${ROLE_HOME.quality_technician}/sessions?sample=${next ? 1 : 0}`);
           });
         }}
       />

@@ -1,14 +1,14 @@
 // The Maintenance sidebar: the cost centers (only Breakdown repair is built) and each role's own pages.
 // Everything not built yet opens one "Coming soon" page, at <role base>/soon/<slug>.
-import type { Area } from "@/lib/auth/roles";
+import { ROLE_HOME, type Area } from "@/lib/auth/roles";
 
 export type MaintArea = Extract<Area, "maint" | "maint_supervisor" | "reliability">;
 
 /** Where each Maintenance role's pages start. */
 export const MAINT_BASE: Record<MaintArea, string> = {
-  maint: "/maintenance/technician",
-  maint_supervisor: "/maintenance/supervisor",
-  reliability: "/maintenance/reliability",
+  maint: ROLE_HOME.maintenance_technician,
+  maint_supervisor: ROLE_HOME.maintenance_supervisor,
+  reliability: ROLE_HOME.reliability_engineer,
 };
 
 /** The pages that are not built yet. The title is the page heading; `line` says what it will be for. */

@@ -1,5 +1,6 @@
 // The start page's two cards under "Start a first-off check": Up next (my sessions to do) and My last 3 checks.
 // Read only; opening goes through the same buttons as the Sessions page.
+import { ROLE_HOME } from "@/lib/auth/roles";
 import Link from "next/link";
 import { Card, Chip, cx, type ChipTone } from "@/components/ds";
 import { LocalTime } from "@/components/LocalTime";
@@ -41,7 +42,7 @@ export async function UpNext({ user, sop }: { user: CurrentUser; sop: { id: stri
   if (!tasks) return null;
   const next = tasks.filter((t) => t.status === "not_started" || t.status === "in_progress").slice(0, 3);
   return (
-    <Shell title="Up next" more={{ href: "/quality/technician", label: "All sessions" }} testId="up-next">
+    <Shell title="Up next" more={{ href: ROLE_HOME.quality_technician, label: "All sessions" }} testId="up-next">
       {next.length === 0 ? (
         <p className="text-[16px] text-muted">Nothing assigned to you right now.</p>
       ) : (
@@ -95,7 +96,7 @@ export async function LastChecks({ user }: { user: CurrentUser }) {
                 </span>
               </span>
               <Link
-                href={`/quality/technician/sessions/${s.id}`}
+                href={`${ROLE_HOME.quality_technician}/sessions/${s.id}`}
                 aria-label={`View ${s.part}`}
                 className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-line-strong bg-surface px-4 text-[15px] font-semibold text-ink hover:bg-surface-2"
               >

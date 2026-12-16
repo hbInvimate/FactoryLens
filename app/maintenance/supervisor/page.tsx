@@ -1,5 +1,6 @@
 // /maintenance/supervisor: the Maintenance Supervisor's home (screen 05). Read-only: every technician's breakdowns
 // running now and the last 7 days. Watch live, Open live view, Watch replay and See all in Tasks open "Coming soon".
+import { ROLE_HOME } from "@/lib/auth/roles";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -219,7 +220,7 @@ async function Body() {
 
 export default function MaintenanceSupervisorHome() {
   return (
-    <Gate area="maint_supervisor" next="/maintenance/supervisor">
+    <Gate area="maint_supervisor" next={ROLE_HOME.maintenance_supervisor}>
       <MaintPage area="maint_supervisor" current={{ costCenter: "breakdown", page: "home" }} title="Home" sub="Breakdowns on the floor right now, and the last 7 days. Read-only.">
         <div className="flex flex-col gap-5" data-testid="maint-supervisor-home">
           <Suspense fallback={<p className="text-[17px] text-muted">Loading…</p>}>

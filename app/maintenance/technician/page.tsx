@@ -1,5 +1,6 @@
 // /maintenance/technician: the Maintenance Technician's home (Breakdown repair). Their breakdown tickets (Start or Continue: the
 // asset, fault and guide come from the ticket), their recent repairs, and Before you start.
+import { ROLE_HOME } from "@/lib/auth/roles";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -66,7 +67,7 @@ function Tickets({ h }: { h: MaintTechHome }) {
                 {r.status === "not_started" ? (
                   <TicketStart id={r.id} label={label} />
                 ) : (
-                  <ButtonLink variant="primary" href={`/maintenance/technician/repair/${r.id}`} className="min-h-[56px] px-7 text-[18px] font-bold whitespace-nowrap" aria-label={`Continue ${label}`}>
+                  <ButtonLink variant="primary" href={`${ROLE_HOME.maintenance_technician}/repair/${r.id}`} className="min-h-[56px] px-7 text-[18px] font-bold whitespace-nowrap" aria-label={`Continue ${label}`}>
                     ▶ Continue
                   </ButtonLink>
                 )}
@@ -97,7 +98,7 @@ function Recent({ h }: { h: MaintTechHome }) {
               <b className="w-[120px] whitespace-nowrap">{fmtDayTime(r.endedAt)}</b>
               <span className="min-w-0 flex-1 truncate">
                 {r.linked ? (
-                  <Link href={`/maintenance/technician/repair/${r.id}`} className="hover:underline">
+                  <Link href={`${ROLE_HOME.maintenance_technician}/repair/${r.id}`} className="hover:underline">
                     {r.title}
                   </Link>
                 ) : (
@@ -181,7 +182,7 @@ async function Body({ searchParams }: { searchParams: Promise<Record<string, str
 
 export default function MaintenanceHome({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   return (
-    <Gate area="maint" next="/maintenance/technician">
+    <Gate area="maint" next={ROLE_HOME.maintenance_technician}>
       <MaintShell area="maint" current={{ costCenter: "breakdown", page: "repairs" }}>
         <main className="page-main flex flex-1 flex-col gap-5">
           <Suspense fallback={<p className="text-[17px] text-muted">Loading…</p>}>

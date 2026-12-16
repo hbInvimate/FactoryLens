@@ -2,6 +2,7 @@
 // The Sessions page's start card: Part, Cell and fixture and SOP, pre-filled with the last-used values, and a big
 // Start a check that always starts a new check at once. A check running on this device is paused first: it stays in
 // "Assigned to you" as Paused. (The duplicate rule is only for supervisor task creation.)
+import { ROLE_HOME } from "@/lib/auth/roles";
 import Link from "next/link";
 import { useState } from "react";
 import { reduce } from "@/lib/check/reducer";
@@ -100,7 +101,7 @@ export function HeroStart({
         {stalled && (
           <span role="status" className="text-[15px] text-ink-2" data-testid="start-stalled">
             Check created –{" "}
-            <Link href={`/quality/technician/check/${stalled}`} className="font-semibold text-primary-ink underline">
+            <Link href={`${ROLE_HOME.quality_technician}/check/${stalled}`} className="font-semibold text-primary-ink underline">
               Open it
             </Link>
           </span>

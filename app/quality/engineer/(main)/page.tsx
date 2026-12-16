@@ -1,3 +1,4 @@
+import { ROLE_HOME } from "@/lib/auth/roles";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
@@ -137,7 +138,7 @@ async function Body({ searchParams }: { searchParams: SP }) {
     checkTimeByShift(conn, all),
     repo.dashboard(all, { limit: 5000 }),
   ]);
-  const updateHref = `/quality/engineer/update-sop?station=${encodeURIComponent(station)}`;
+  const updateHref = `${ROLE_HOME.quality_engineer}/update-sop?station=${encodeURIComponent(station)}`;
 
   const header = (
     <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
@@ -335,7 +336,7 @@ async function Body({ searchParams }: { searchParams: SP }) {
         <DiscrepanciesCard
           d={a.discrepancies}
           stations={a.byStation.filter((x) => x.station === station)}
-          openHref={(id) => `/quality/engineer/${id}`}
+          openHref={(id) => `${ROLE_HOME.quality_engineer}/${id}`}
           viewAllHref="#sessions"
         />
       </div>
@@ -368,7 +369,7 @@ async function Body({ searchParams }: { searchParams: SP }) {
 
 export default function DashboardPage(props: PageProps<"/quality/engineer">) {
   return (
-    <Gate area="dashboard" next="/quality/engineer">
+    <Gate area="dashboard" next={ROLE_HOME.quality_engineer}>
       <Page>
         <main className="page-main flex min-h-dvh flex-col gap-4">
           <Suspense fallback={<Skeleton />}>

@@ -1,5 +1,6 @@
 "use client";
 // Start on a breakdown ticket: its asset, fault and repair guide come from the ticket. Opens the repair steps.
+import { ROLE_HOME } from "@/lib/auth/roles";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { cx } from "@/components/ds";
@@ -16,7 +17,7 @@ export function TicketStart({ id, label }: { id: string; label: string }) {
         const res = await fetch(`/api/maintenance/repairs/${encodeURIComponent(id)}/start`, { method: "POST" });
         const body = (await res.json().catch(() => ({}))) as { id?: string; error?: string };
         if (!res.ok || !body.id) throw new Error(body.error ?? "The repair could not be started.");
-        router.push(`/maintenance/technician/repair/${body.id}`);
+        router.push(`${ROLE_HOME.maintenance_technician}/repair/${body.id}`);
       } catch (e) {
         setError(e instanceof Error ? e.message : "The repair could not be started.");
       }

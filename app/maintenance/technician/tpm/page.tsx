@@ -9,7 +9,7 @@ import { ButtonLink, Card, Chip, cx } from "@/components/ds";
 import { ClosedNotice } from "@/components/maintenance/ClosedNotice";
 import { ResetTpmDemo } from "@/components/maintenance/ResetTpmDemo";
 import { MaintShell } from "@/components/maintenance/MaintShell";
-import { ROLE_LABEL } from "@/lib/auth/roles";
+import { ROLE_LABEL, ROLE_HOME } from "@/lib/auth/roles";
 import { currentUser } from "@/lib/auth/server";
 import { closedParam } from "@/lib/maintenance/model";
 import { tpmPage, type TpmClosed, type TpmOpen, type TpmPage } from "@/lib/maintenance/tpm";
@@ -71,13 +71,13 @@ function OpenCard({ r, newest }: { r: TpmOpen; newest: boolean }) {
           </Chip>
         </span>
       </div>
-      <Link href={`/maintenance/technician/tpm/${r.id}`} className="text-[17px] leading-snug font-bold break-words hover:underline" data-testid="open-ticket-link">
+      <Link href={`${ROLE_HOME.maintenance_technician}/tpm/${r.id}`} className="text-[17px] leading-snug font-bold break-words hover:underline" data-testid="open-ticket-link">
         {r.machine}
       </Link>
       <span className="text-[14px] text-ink-2">{r.when}</span>
       <span className="text-[14px] text-ink-2">{r.detail}</span>
       {newest && (
-        <ButtonLink variant="primary" href={`/maintenance/technician/tpm/${r.id}`} className="mt-2 w-fit text-[15px] font-bold" data-testid="open-ticket-button">
+        <ButtonLink variant="primary" href={`${ROLE_HOME.maintenance_technician}/tpm/${r.id}`} className="mt-2 w-fit text-[15px] font-bold" data-testid="open-ticket-button">
           Open ticket →
         </ButtonLink>
       )}

@@ -1,5 +1,6 @@
 "use client";
 // Small interactive pieces of the session report: the clip toggle, the print button and the print stamp.
+import { ROLE_LABEL } from "@/lib/auth/roles";
 import { PLANT_TIME_ZONE } from "@/lib/config";
 import { useState } from "react";
 import { useNow } from "@/lib/client/hooks";
@@ -24,7 +25,7 @@ function ClipDrawing({ clip, side }: { clip: Clip; side: "technician" | "referen
     status = { text: `${clip.missing.join(", ")} not ${clip.ordered ? "closed" : "checked"}`, color: "var(--fl-amber-ink)" };
   }
   return (
-    <svg viewBox={`0 0 ${W} 250`} className="block h-auto w-full rounded-lg" role="img" aria-label={`${ref ? "Reference" : "Quality Technician"}: ${status.text}`}>
+    <svg viewBox={`0 0 ${W} 250`} className="block h-auto w-full rounded-lg" role="img" aria-label={`${ref ? "Reference" : ROLE_LABEL.quality_technician}: ${status.text}`}>
       <rect width={W} height="250" fill="var(--fl-draw-bg)" />
       <rect x="20" y="70" width={W - 40} height="70" rx="8" fill="var(--fl-draw-fixture)" stroke="var(--fl-draw-fixture-line)" strokeWidth="2" />
       {clip.points.map((p, i) => {

@@ -1,5 +1,6 @@
 // /quality/supervisor/team: totals for the team, then one card per Quality Technician for the period, sorted.
 // Each card opens Tasks filtered to that person.
+import { ROLE_HOME } from "@/lib/auth/roles";
 import Form from "next/form";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -102,7 +103,7 @@ function TimeBar({ seconds, median }: { seconds: number | null; median: number |
 
 function MemberCard({ m }: { m: TeamMember }) {
   return (
-    <Link href={`/quality/supervisor/tasks?${new URLSearchParams({ status: "all", who: m.id })}`} className="block rounded-[var(--fl-radius-lg)] outline-offset-2 hover:opacity-90 [&>*]:h-full" aria-label={`${m.name}: open their checks`}>
+    <Link href={`${ROLE_HOME.quality_supervisor}/tasks?${new URLSearchParams({ status: "all", who: m.id })}`} className="block rounded-[var(--fl-radius-lg)] outline-offset-2 hover:opacity-90 [&>*]:h-full" aria-label={`${m.name}: open their checks`}>
       <Card className="flex flex-col gap-4 px-5 py-5" testId={`member-${m.id}`}>
         <div className="flex items-center gap-3">
           <Avatar name={m.name} size={44} />

@@ -1,5 +1,6 @@
 // /quality/engineer/sop/new?step=N (docs/sop-management/screens/s2): wizard stages 1 and 2. Pick the operation,
 // then the Quality Engineer decides the new CT with the evidence. Stages 3 and 4 stay locked until then.
+import { ROLE_HOME } from "@/lib/auth/roles";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -82,7 +83,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/quality/engine
     <>
       <div className="flex flex-col gap-2">
         <p className="text-[14px] text-muted">
-          <Link href={`/quality/engineer/sop?${viewQuery(params)}`} className="hover:underline">
+          <Link href={`${ROLE_HOME.quality_engineer}/sop?${viewQuery(params)}`} className="hover:underline">
             SOP management
           </Link>{" "}
           / New revision
@@ -118,7 +119,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/quality/engine
             showTechnician={SHOW_TECHNICIAN_IN_EVIDENCE}
             decidedBy={user?.name ?? ""}
             minimum={{ sessions: MIN_EVIDENCE_SESSIONS, shifts: MIN_EVIDENCE_SHIFTS }}
-            backHref={`/quality/engineer/sop?${viewQuery(params)}`}
+            backHref={`${ROLE_HOME.quality_engineer}/sop?${viewQuery(params)}`}
             aside={<Cautions />}
           />
         </div>

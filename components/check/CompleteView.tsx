@@ -1,4 +1,5 @@
 "use client";
+import { ROLE_HOME } from "@/lib/auth/roles";
 import Link from "next/link";
 import { useState } from "react";
 import { checkPointsDone, conformance, correctFirstTime, elapsedMs, isRightFirstTime, openHolds } from "@/lib/check/reducer";
@@ -145,7 +146,7 @@ export function CompleteView({
           <div className="flex flex-wrap gap-3">
             <LodgeButton onClick={onLodge} />
             <span className="flex-1" />
-            <Link href="/quality/technician" className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-primary bg-primary px-6 text-[20px] font-semibold text-on-strong shadow-card hover:bg-primary-hover">
+            <Link href={ROLE_HOME.quality_technician} className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-primary bg-primary px-6 text-[20px] font-semibold text-on-strong shadow-card hover:bg-primary-hover">
               Back to Sessions
             </Link>
             <Link href="/quality/technician/sessions" className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-line-strong bg-surface px-6 text-[20px] font-semibold shadow-card hover:bg-surface-2">

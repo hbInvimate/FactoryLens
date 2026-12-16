@@ -1,4 +1,5 @@
 // /maintenance/technician/past: the Maintenance Technician's finished repairs, newest first.
+import { ROLE_HOME } from "@/lib/auth/roles";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -44,7 +45,7 @@ async function Body() {
               <Td className="font-semibold whitespace-nowrap">{fmtDayTime(r.endedAt)}</Td>
               <Td>
                 {r.linked ? (
-                  <Link href={`/maintenance/technician/repair/${r.id}`} className="font-semibold text-primary-ink underline">
+                  <Link href={`${ROLE_HOME.maintenance_technician}/repair/${r.id}`} className="font-semibold text-primary-ink underline">
                     {r.workOrder}
                   </Link>
                 ) : (

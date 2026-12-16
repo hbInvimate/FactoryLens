@@ -1,5 +1,6 @@
 // /quality/engineer/measurements: every value recorded at steps 7 to 10. The line view colours each value against the SOP
 // tolerance (lib/config.ts), with KPIs and the worst drifting point. Quality Engineer and admin only.
+import { ROLE_HOME, ROLE_LABEL } from "@/lib/auth/roles";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -24,7 +25,7 @@ export const metadata = { title: "FactoryLens AI: measurements" };
 
 const COLUMNS: { key: Sort | null; label: string }[] = [
   { key: "recorded", label: "Date" },
-  { key: "technician", label: "Quality Technician" },
+  { key: "technician", label: ROLE_LABEL.quality_technician },
   { key: "station", label: "Station" },
   { key: null, label: "Session" },
   { key: "step", label: "Step" },
@@ -50,7 +51,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/quality/engine
   const viewKind = sp.view === "list" ? "list" : "line";
   const group: PointGroupId = POINT_GROUPS.some((g) => g.id === sp.group) ? (sp.group as PointGroupId) : "holes";
   const base = { view: viewKind, station: params.station, range: params.range, shift: params.shift ?? "all", step: m.step ? String(m.step) : "", source: m.source ?? "", sort: m.sort, dir: m.dir, group };
-  const href = (change: Record<string, string | number>) => `/quality/engineer/measurements?${new URLSearchParams({ ...base, page: String(m.page), ...Object.fromEntries(Object.entries(change).map(([k, v]) => [k, String(v)])) })}`;
+  const href = (change: Record<string, string | number>) => `${ROLE_HOME.quality_engineer}/measurements?${new URLSearchParams({ ...base, page: String(m.page), ...Object.fromEntries(Object.entries(change).map(([k, v]) => [k, String(v)])) })}`;
 
   return (
     <>
@@ -62,8 +63,8 @@ async function Body({ searchParams }: { searchParams: PageProps<"/quality/engine
       <Tabs
         label="View"
         items={[
-          { href: `/quality/engineer/measurements?${new URLSearchParams({ ...base, view: "line" })}`, label: "All values in a line", active: viewKind === "line" },
-          { href: `/quality/engineer/measurements?${new URLSearchParams({ ...base, view: "list" })}`, label: "List", active: viewKind === "list" },
+          { href: `${ROLE_HOME.quality_engineer}/measurements?${new URLSearchParams({ ...base, view: "line" })}`, label: "All values in a line", active: viewKind === "line" },
+          { href: `${ROLE_HOME.quality_engineer}/measurements?${new URLSearchParams({ ...base, view: "list" })}`, label: "List", active: viewKind === "list" },
         ]}
       />
       <MeasurementFilters stations={stations} value={base} />
@@ -200,7 +201,7 @@ async function List({ f, m, href }: { f: DashView["f"]; m: ReturnType<typeof par
                   <Td>{r.technician}</Td>
                   <Td>{r.station}</Td>
                   <Td>
-                    <Link href={`/quality/engineer/${r.sessionId}`} className="font-semibold text-primary-ink hover:underline">
+                    <Link href={`${ROLE_HOME.quality_engineer}/${r.sessionId}`} className="font-semibold text-primary-ink hover:underline">
                       View
                     </Link>
                   </Td>

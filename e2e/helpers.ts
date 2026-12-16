@@ -27,7 +27,7 @@ export async function assignTask(page: Page, station: string = DEFAULT_STATION):
   const card = page.getByTestId("signed-in-user");
   await expect(card).toBeVisible();
   const name = (await card.locator("span[title]").first().getAttribute("title")) as string;
-  const isTechnician = (await card.innerText()).includes("Quality Technician");
+  const isTechnician = (await card.innerText()).toLowerCase().includes("quality technician");
   const title = `First-off check ${Math.random().toString(36).slice(2, 8)}`;
   const task = { title, part: "B-pillar outer", station, priority: "medium" as const, assignee: isTechnician ? name : "Test Quality Technician" };
   const origin = new URL(page.url()).origin;

@@ -12,7 +12,7 @@ import { ENDED_STATUSES, STATUS_LABEL } from "@/lib/check/types";
 import { missedPoints } from "@/lib/dashboard/missed";
 import { getRepo, NotConfigured } from "@/lib/server/repo";
 import { isSessionId } from "@/lib/server/validate";
-import { canOpenSession, canViewSession } from "@/lib/auth/roles";
+import { canOpenSession, canViewSession, ROLE_HOME, ROLE_LABEL } from "@/lib/auth/roles";
 import { SupervisorShell } from "@/components/supervisor/SupervisorShell";
 import type { ReactNode } from "react";
 import { currentUser } from "@/lib/auth/server";
@@ -73,7 +73,7 @@ async function Detail({ params }: { params: PageProps<"/quality/technician/sessi
         <StatusChip status={s.status} />
         <span className="flex-1" />
         {open && canResume && (
-          <Link href={`/quality/technician/check/${s.id}`} className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-primary bg-primary px-6 text-[20px] font-semibold text-on-strong shadow-card hover:bg-primary-hover">
+          <Link href={`${ROLE_HOME.quality_technician}/check/${s.id}`} className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-primary bg-primary px-6 text-[20px] font-semibold text-on-strong shadow-card hover:bg-primary-hover">
             Resume this check
           </Link>
         )}
@@ -83,7 +83,7 @@ async function Detail({ params }: { params: PageProps<"/quality/technician/sessi
         <div className="flex flex-col gap-5">
           <Panel title="Session">
             <div>
-              <KV k="Quality Technician" v={s.operatorLabel} />
+              <KV k={ROLE_LABEL.quality_technician} v={s.operatorLabel} />
               <KV k="SOP" v={s.sop} />
               <KV k="Started" v={<LocalTime iso={s.startedAt.toISOString()} />} />
               <KV k="Ended" v={s.endedAt ? <LocalTime iso={s.endedAt.toISOString()} /> : "—"} />

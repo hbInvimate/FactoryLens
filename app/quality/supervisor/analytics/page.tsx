@@ -1,5 +1,6 @@
 // /quality/supervisor/analytics: four charts in a 2×2 grid (first-time right per week, typical time per step, most common
 // deviations, discrepancies by station), for the header's weeks and station. Bars and rows open Tasks filtered to them.
+import { ROLE_HOME } from "@/lib/auth/roles";
 import Form from "next/form";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -20,7 +21,7 @@ type SP = PageProps<"/quality/supervisor/analytics">["searchParams"];
 
 
 const query = (f: AnalyticsFilter) => new URLSearchParams({ weeks: String(f.weeks), ...(f.station ? { station: f.station } : {}) }).toString();
-const tasks = (p: Record<string, string>) => `/quality/supervisor/tasks?${new URLSearchParams({ status: "all", ...p })}`;
+const tasks = (p: Record<string, string>) => `${ROLE_HOME.quality_supervisor}/tasks?${new URLSearchParams({ status: "all", ...p })}`;
 
 async function Filters({ searchParams }: { searchParams: SP }) {
   const f = analyticsFilter(await searchParams);
@@ -91,7 +92,7 @@ async function Body({ searchParams }: { searchParams: SP }) {
           }))}
         />
 
-        <DiscrepanciesCard d={disc} stations={a.byStation} stationHref={(x) => tasks({ station: x })} openHref={(id) => `/quality/supervisor/live/${id}`} viewAllHref={tasks({})} />
+        <DiscrepanciesCard d={disc} stations={a.byStation} stationHref={(x) => tasks({ station: x })} openHref={(id) => `${ROLE_HOME.quality_supervisor}/live/${id}`} viewAllHref={tasks({})} />
       </div>
     </>
   );

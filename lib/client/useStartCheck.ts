@@ -2,6 +2,7 @@
 // Starting a check, shared by every Start a check button: create the check, then open it. The pending state resets
 // when the page is hidden (Next keeps visited pages mounted, so a stale "Starting…" would come back with it) and on
 // any path change. If the check screen has not opened within 10 s, the button offers a link to the check instead.
+import { ROLE_HOME } from "@/lib/auth/roles";
 import { usePathname, useRouter } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
 
@@ -39,7 +40,7 @@ export function useStartCheck() {
     const id = await create();
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setStalled(id), START_STALL_MS);
-    router.push(`/quality/technician/check/${id}`);
+    router.push(`${ROLE_HOME.quality_technician}/check/${id}`);
     // Sessions lists the new check (and the paused one) next time it shows.
     router.refresh();
     return id;

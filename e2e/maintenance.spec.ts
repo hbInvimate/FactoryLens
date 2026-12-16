@@ -42,7 +42,7 @@ test("the Maintenance Engineer lands on the Overview; each side panel item opens
     await expect(page.getByTestId(`tiles-${slug}`).filter({ visible: true })).toContainText(tile);
     await expect(page.getByTestId("no-jobs").filter({ visible: true })).toContainText("No jobs yet");
   }
-  await expect(page.getByTestId("signed-in-user").filter({ visible: true })).toContainText("Maintenance Engineer");
+  await expect(page.getByTestId("signed-in-user").filter({ visible: true })).toContainText("Maintenance engineer");
   // Same gate as the other roles: not the Reliability Engineer's or the Quality Engineer's pages.
   await page.goto("/maintenance/reliability");
   await expect(page.getByRole("heading", { name: "This page is for Reliability Engineers" })).toBeVisible();

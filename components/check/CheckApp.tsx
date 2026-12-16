@@ -1,4 +1,5 @@
 "use client";
+import { ROLE_HOME } from "@/lib/auth/roles";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -125,7 +126,7 @@ export function CheckApp({ id, revisions }: { id: string; revisions: SopRevision
   if (load === "missing") {
     return (
       <PageCenter title="This check was not found" body="It is not on this device or on the server.">
-        <Link href="/quality/technician" className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-primary bg-primary px-6 text-[20px] font-semibold text-on-strong shadow-card hover:bg-primary-hover">
+        <Link href={ROLE_HOME.quality_technician} className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-primary bg-primary px-6 text-[20px] font-semibold text-on-strong shadow-card hover:bg-primary-hover">
           Back to Sessions
         </Link>
       </PageCenter>
@@ -144,7 +145,7 @@ export function CheckApp({ id, revisions }: { id: string; revisions: SopRevision
   if (state.left) {
     return (
       <PageCenter title="This check was left, not finished" body={`Reason: ${state.left.reason}. A new check was started instead.`}>
-        <Link href="/quality/technician" className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-primary bg-primary px-6 text-[20px] font-semibold text-on-strong shadow-card hover:bg-primary-hover">
+        <Link href={ROLE_HOME.quality_technician} className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-primary bg-primary px-6 text-[20px] font-semibold text-on-strong shadow-card hover:bg-primary-hover">
           Back to Sessions
         </Link>
       </PageCenter>
@@ -298,7 +299,7 @@ export function CheckApp({ id, revisions }: { id: string; revisions: SopRevision
         onVoice={voice.toggle}
         onPause={() => act({ type: "pause" })}
         onLeave={() => {
-          setLeaveTo("/quality/technician");
+          setLeaveTo(ROLE_HOME.quality_technician);
           setLeaving(true);
         }}
         canPause={!ended && state.status !== "complete"}

@@ -7,7 +7,7 @@ import { Gate } from "@/components/auth/Gate";
 import { TechShell } from "@/components/tasks/TechShell";
 import { StatusChip } from "@/components/StatusChip";
 import { isTestMode } from "@/components/TestModeBanner";
-import { seesAllSessions } from "@/lib/auth/roles";
+import { seesAllSessions, ROLE_HOME, ROLE_LABEL } from "@/lib/auth/roles";
 import { currentUser } from "@/lib/auth/server";
 import { Chip } from "@/components/ui";
 import { conformanceLabel, includeSampleFor } from "@/lib/dashboard/metrics";
@@ -62,7 +62,7 @@ async function SessionTable({ searchParams }: { searchParams: PageProps<"/qualit
             <th className="px-5 py-3 font-medium">Started</th>
             <th className="px-3 py-3 font-medium">Part</th>
             <th className="px-3 py-3 font-medium">Cell and fixture</th>
-            <th className="px-3 py-3 font-medium">Quality Technician</th>
+            <th className="px-3 py-3 font-medium">{ROLE_LABEL.quality_technician}</th>
             <th className="px-3 py-3 font-medium">Status</th>
             <th className="px-3 py-3 font-medium">Duration</th>
             <th className="px-3 py-3 font-medium">Steps</th>
@@ -77,7 +77,7 @@ async function SessionTable({ searchParams }: { searchParams: PageProps<"/qualit
             <tr key={r.id} data-session={r.id} className="border-b border-line last:border-0 hover:bg-surface-2">
               <td className="px-5 py-1">
                 <span className="flex flex-wrap items-center gap-2">
-                  <Link href={`/quality/technician/sessions/${r.id}`} className="tap inline-flex items-center font-semibold text-primary-ink underline-offset-4 hover:underline">
+                  <Link href={`${ROLE_HOME.quality_technician}/sessions/${r.id}`} className="tap inline-flex items-center font-semibold text-primary-ink underline-offset-4 hover:underline">
                     <LocalTime iso={r.startedAt.toISOString()} />
                   </Link>
                   {r.isSample && (

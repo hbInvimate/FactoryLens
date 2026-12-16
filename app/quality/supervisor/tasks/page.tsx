@@ -1,4 +1,5 @@
 // /quality/supervisor/tasks: every check and assigned session, with filters. Read-only: Watch opens the live view of the check.
+import { ROLE_HOME, ROLE_LABEL } from "@/lib/auth/roles";
 import Form from "next/form";
 import { connection } from "next/server";
 import Link from "next/link";
@@ -83,7 +84,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/quality/superv
               </option>
             ))}
           </AutoSubmitSelect>
-          <AutoSubmitSelect name="who" value={who} label="Quality Technician">
+          <AutoSubmitSelect name="who" value={who} label={ROLE_LABEL.quality_technician}>
             <option value="all">Everyone</option>
             {people.map((p) => (
               <option key={p.id} value={p.id}>
@@ -100,7 +101,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/quality/superv
       {focus && (
         <p className="flex flex-wrap items-center gap-3 text-[16px]" data-testid="tasks-focus">
           <span className="rounded-full border border-primary-line bg-primary-soft px-4 py-2 font-semibold text-primary-ink">{focus}</span>
-          <Link href={`/quality/supervisor/tasks?status=${status}`} className="inline-flex min-h-[56px] items-center px-2 text-primary-ink underline">
+          <Link href={`${ROLE_HOME.quality_supervisor}/tasks?status=${status}`} className="inline-flex min-h-[56px] items-center px-2 text-primary-ink underline">
             Clear
           </Link>
         </p>
@@ -110,7 +111,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/quality/superv
         <thead>
           <tr>
             <Th>Check</Th>
-            <Th>Quality Technician</Th>
+            <Th>{ROLE_LABEL.quality_technician}</Th>
             <Th>Created</Th>
             <Th>Status</Th>
             <Th>Duration</Th>
@@ -143,7 +144,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/quality/superv
               </Td>
               <Td>
                 {t.sessionId ? (
-                  <ButtonLink href={`/quality/supervisor/live/${t.sessionId}`} className="min-h-[56px] px-4 text-[15px] shadow-none" aria-label={`Watch ${t.title}`}>
+                  <ButtonLink href={`${ROLE_HOME.quality_supervisor}/live/${t.sessionId}`} className="min-h-[56px] px-4 text-[15px] shadow-none" aria-label={`Watch ${t.title}`}>
                     Watch
                   </ButtonLink>
                 ) : (

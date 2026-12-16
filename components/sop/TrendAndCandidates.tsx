@@ -1,4 +1,5 @@
 // /quality/engineer/sop, c1: "Check CT trend" and "Ways of working worth a look" (one-click-flow.md part 1).
+import { ROLE_LABEL } from "@/lib/auth/roles";
 import { BigRing } from "@/components/check/CheckMetrics";
 import { Card, Chip, Table, Td, Th } from "@/components/ds";
 import { ReviewButton } from "./ReviewButton";
@@ -144,7 +145,7 @@ export function CandidatesCard({ candidates, view, closest }: {
         <Table minWidth={560} testId="candidates-table">
           <thead>
             <tr>
-              <Th>Quality Technician</Th>
+              <Th>{ROLE_LABEL.quality_technician}</Th>
               <Th>Median CT</Th>
               <Th>Faster than median</Th>
               <Th>First-time correct</Th>

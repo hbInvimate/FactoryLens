@@ -1,5 +1,6 @@
 // /quality/engineer/update-sop/[revision]: "Check what the platform found" (not changed yet), then, after Confirm,
 // "SOP updated to rev B". Quality Engineer and admin only.
+import { ROLE_HOME } from "@/lib/auth/roles";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -154,7 +155,7 @@ async function Body({ params }: { params: PageProps<"/quality/engineer/update-so
         </p>
         <div className="flex flex-wrap items-start justify-center gap-3">
           {prev && rev.status === "active" && <RollbackButton revisionId={prev.id} label={prev.label} cta={`Go back to rev ${prev.label}`} />}
-          <ButtonLink variant="primary" href="/quality/engineer">
+          <ButtonLink variant="primary" href={ROLE_HOME.quality_engineer}>
             Done
           </ButtonLink>
         </div>
@@ -204,7 +205,7 @@ async function Body({ params }: { params: PageProps<"/quality/engineer/update-so
             </p>
             <VerifyActions
               revisionId={rev.id}
-              afterDiscard={latest?.station ? `/quality/engineer/update-sop?station=${encodeURIComponent(latest.station)}` : "/quality/engineer/update-sop"}
+              afterDiscard={latest?.station ? `${ROLE_HOME.quality_engineer}/update-sop?station=${encodeURIComponent(latest.station)}` : "/quality/engineer/update-sop"}
             />
           </Card>
         </div>

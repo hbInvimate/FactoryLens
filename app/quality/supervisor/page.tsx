@@ -1,5 +1,6 @@
 // /quality/supervisor: the Supervisor's Home. KPIs for now and the last 7 days, a one-line summary, ongoing checks with
 // Watch, alerts, and the recent completed checks. Read-only: Watch opens the live view of the check.
+import { ROLE_HOME, ROLE_LABEL } from "@/lib/auth/roles";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -125,7 +126,7 @@ async function Body() {
               <thead>
                 <tr>
                   <Th>Part and station</Th>
-                  <Th>Quality Technician</Th>
+                  <Th>{ROLE_LABEL.quality_technician}</Th>
                   <Th>Step</Th>
                   <Th>Status</Th>
                   <Th>Action</Th>
@@ -148,7 +149,7 @@ async function Body() {
                       <StatusChip status={c.status} />
                     </Td>
                     <Td>
-                      <ButtonLink href={`/quality/supervisor/live/${c.id}`} className="min-h-[56px] px-4 text-[15px] shadow-none" aria-label={`Watch ${c.part}`}>
+                      <ButtonLink href={`${ROLE_HOME.quality_supervisor}/live/${c.id}`} className="min-h-[56px] px-4 text-[15px] shadow-none" aria-label={`Watch ${c.part}`}>
                         Watch
                       </ButtonLink>
                     </Td>
@@ -170,7 +171,7 @@ async function Body() {
                     {a.tone === "red" ? "Hold" : "Check"}
                   </Chip>
                   <span className="flex-1 text-[15px]">{a.text}</span>
-                  <ButtonLink href={`/quality/supervisor/live/${a.id}`} className="min-h-[56px] px-3 text-[14px] shadow-none">
+                  <ButtonLink href={`${ROLE_HOME.quality_supervisor}/live/${a.id}`} className="min-h-[56px] px-3 text-[14px] shadow-none">
                     Watch
                   </ButtonLink>
                 </li>
@@ -197,7 +198,7 @@ async function Body() {
             <thead>
               <tr>
                 <Th>Finished</Th>
-                <Th>Quality Technician</Th>
+                <Th>{ROLE_LABEL.quality_technician}</Th>
                 <Th>Part · Station</Th>
                 <Th>Result</Th>
                 <Th>Cycle time</Th>
@@ -238,7 +239,7 @@ async function Body() {
                   </Td>
                   <Td>{r.deviations}</Td>
                   <Td>
-                    <ButtonLink href={`/quality/supervisor/live/${r.id}`} className="min-h-[56px] px-4 text-[15px] shadow-none">
+                    <ButtonLink href={`${ROLE_HOME.quality_supervisor}/live/${r.id}`} className="min-h-[56px] px-4 text-[15px] shadow-none">
                       Watch replay
                     </ButtonLink>
                   </Td>
@@ -254,7 +255,7 @@ async function Body() {
 
 export default function SupervisorHome() {
   return (
-    <Gate area="supervisor" next="/quality/supervisor">
+    <Gate area="supervisor" next={ROLE_HOME.quality_supervisor}>
       <SupervisorPage current="home" title="Home" sub="Checks on the floor right now, and the last 7 days. Read-only.">
         <Suspense fallback={<p className="text-[17px] text-muted">Loading…</p>}>
           <Body />

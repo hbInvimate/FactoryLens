@@ -1,6 +1,7 @@
 "use client";
 // The sidebar items. The active one follows the page: SOP management for /quality/engineer/sop and below.
 // Two sets: the Quality Engineer's (/quality/engineer) and the Maintenance Engineer's (/maintenance/engineer).
+import { ROLE_HOME } from "@/lib/auth/roles";
 import { usePathname } from "next/navigation";
 import { NavItem } from ".";
 import { ENGINEER_BASE, MAINT_TYPES, typeHref } from "@/lib/maintenance/engineer";
@@ -10,10 +11,10 @@ const under = (p: string, base: string) => p === base || p.startsWith(`${base}/`
 
 /** The Quality Engineer's pages. The check app's pages are not here: they are for Quality Technicians. */
 const QUALITY = [
-  { href: "/quality/engineer", label: "Dashboard", icon: <IconChart />, match: (p: string) => under(p, "/quality/engineer") && !["/quality/engineer/sop", "/quality/engineer/update-sop", "/quality/engineer/measurements"].some((b) => under(p, b)) },
-  { href: "/quality/engineer/update-sop", label: "Update SOP", icon: <IconPlay />, match: (p: string) => under(p, "/quality/engineer/update-sop") },
-  { href: "/quality/engineer/sop", label: "SOP history", icon: <IconHistory />, match: (p: string) => under(p, "/quality/engineer/sop") },
-  { href: "/quality/engineer/measurements", label: "Measurements", icon: <IconTarget />, match: (p: string) => under(p, "/quality/engineer/measurements") },
+  { href: ROLE_HOME.quality_engineer, label: "Dashboard", icon: <IconChart />, match: (p: string) => under(p, ROLE_HOME.quality_engineer) && ![`${ROLE_HOME.quality_engineer}/sop`, `${ROLE_HOME.quality_engineer}/update-sop`, `${ROLE_HOME.quality_engineer}/measurements`].some((b) => under(p, b)) },
+  { href: `${ROLE_HOME.quality_engineer}/update-sop`, label: "Update SOP", icon: <IconPlay />, match: (p: string) => under(p, `${ROLE_HOME.quality_engineer}/update-sop`) },
+  { href: `${ROLE_HOME.quality_engineer}/sop`, label: "SOP history", icon: <IconHistory />, match: (p: string) => under(p, `${ROLE_HOME.quality_engineer}/sop`) },
+  { href: `${ROLE_HOME.quality_engineer}/measurements`, label: "Measurements", icon: <IconTarget />, match: (p: string) => under(p, `${ROLE_HOME.quality_engineer}/measurements`) },
 ];
 
 /** The Maintenance Engineer's pages: the Overview, then one page per maintenance type (lib/maintenance/engineer.ts). */

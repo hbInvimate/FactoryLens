@@ -1,4 +1,5 @@
 // The dashboard's filters live in the URL, so a view can be shared and survives a reload.
+import { ROLE_HOME } from "@/lib/auth/roles";
 import type { ShiftId } from "@/lib/config";
 import type { Range } from "./metrics";
 
@@ -21,7 +22,7 @@ export function parseDev(v: unknown): number | null {
 }
 
 /** The URL of a view with these filters. `base`: the page (/quality/engineer, /quality/engineer/sop). */
-export function dashHref(p: DashParams, change: Partial<DashParams> = {}, base = "/quality/engineer"): string {
+export function dashHref(p: DashParams, change: Partial<DashParams> = {}, base = ROLE_HOME.quality_engineer): string {
   const q = { ...p, ...change };
   const s = new URLSearchParams({ station: q.station, range: q.range, shift: q.shift ?? "all", sample: q.sample ? "1" : "0" });
   if (q.dev) s.set("dev", String(q.dev));

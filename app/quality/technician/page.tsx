@@ -10,7 +10,7 @@ import { BigRing } from "@/components/check/CheckMetrics";
 import { CountUp } from "@/components/ds/CountUp";
 import { StatusChip } from "@/components/StatusChip";
 import { HeroStart } from "@/components/tasks/HeroStart";
-import { ROLE_LABEL } from "@/lib/auth/roles";
+import { ROLE_LABEL, ROLE_HOME } from "@/lib/auth/roles";
 import { RFT_GOAL_PERCENT } from "@/lib/config";
 import { confTone } from "@/lib/conformance-tone";
 import { fmtClock } from "@/lib/format";
@@ -190,7 +190,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/quality/techni
                 {t.kind === "task" ? (
                   <OpenTask task={t} operatorName={user.name} sop={{ id: rev.id, label: rev.label }} big />
                 ) : (
-                  <ButtonLink variant="primary" href={`/quality/technician/check/${t.id}`} className="min-h-[56px] px-7 text-[18px] font-bold whitespace-nowrap" aria-label={`Resume ${t.title}`}>
+                  <ButtonLink variant="primary" href={`${ROLE_HOME.quality_technician}/check/${t.id}`} className="min-h-[56px] px-7 text-[18px] font-bold whitespace-nowrap" aria-label={`Resume ${t.title}`}>
                     ▶ Resume
                   </ButtonLink>
                 )}
@@ -277,7 +277,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/quality/techni
 
 export default function TasksPage(props: PageProps<"/quality/technician">) {
   return (
-    <Gate area="check" next="/quality/technician">
+    <Gate area="check" next={ROLE_HOME.quality_technician}>
       <TechShell current="tasks">
         <main className="page-main flex min-h-dvh flex-col gap-5">
           <Suspense fallback={<p className="text-[17px] text-muted">Loading sessions…</p>}>

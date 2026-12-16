@@ -1,5 +1,6 @@
 // /quality/engineer/update-sop: "Last sessions". Finished real checks done correctly first time, newest first.
 // The Quality Engineer's only choice is which check to use. Quality Engineer and admin only.
+import { ROLE_HOME, ROLE_LABEL } from "@/lib/auth/roles";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -73,7 +74,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/quality/engine
             <thead>
               <tr>
                 <Th>Started</Th>
-                <Th>Quality Technician</Th>
+                <Th>{ROLE_LABEL.quality_technician}</Th>
                 <Th>Shift</Th>
                 <Th>Check time</Th>
                 <Th>First-time correct</Th>
@@ -87,7 +88,7 @@ async function Body({ searchParams }: { searchParams: PageProps<"/quality/engine
               {rows.map((r) => (
                 <tr key={r.id} data-session={r.id}>
                   <Td>
-                    <Link href={`/quality/engineer/${r.id}`} className="font-semibold text-primary-ink hover:underline">
+                    <Link href={`${ROLE_HOME.quality_engineer}/${r.id}`} className="font-semibold text-primary-ink hover:underline">
                       <LocalTime iso={new Date(r.startedAt).toISOString()} />
                     </Link>
                   </Td>

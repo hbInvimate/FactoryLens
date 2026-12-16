@@ -1,5 +1,6 @@
 // The Supervisor's sidebar shell: same layout as the Quality Technician's (TechShell), with the Supervisor's
 // pages. Below 1024 px the sidebar is behind the ☰ menu.
+import { ROLE_HOME } from "@/lib/auth/roles";
 import type { ReactNode } from "react";
 import { SignedInUser } from "@/components/auth/SignedInUser";
 import { NavItem } from "@/components/ds";
@@ -8,7 +9,7 @@ import { MenuDrawer } from "@/components/tasks/MenuDrawer";
 import { Brand } from "@/components/tasks/TechShell";
 
 export const SUPERVISOR_NAV = [
-  { href: "/quality/supervisor", label: "Home", icon: <IconHome />, key: "home" },
+  { href: ROLE_HOME.quality_supervisor, label: "Home", icon: <IconHome />, key: "home" },
   { href: "/quality/supervisor/team", label: "Team", icon: <IconUsers />, key: "team" },
   { href: "/quality/supervisor/analytics", label: "Analytics", icon: <IconChart />, key: "analytics" },
   { href: "/quality/supervisor/tasks", label: "Tasks", icon: <IconChecklist />, key: "tasks" },

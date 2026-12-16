@@ -1,25 +1,49 @@
 // Who may use which part of the app. Shared by the server checks, the scripts and the sign-in pages.
+// ROLE_DEFS below is the only place a role is defined: its id, display name, department and home page.
+// Everything else (sign-in redirects, side panels, gates, labels, scripts) reads from it.
 
-export const ROLES = ["quality_technician", "quality_supervisor", "quality_engineer", "admin", "maintenance_technician", "maintenance_supervisor", "reliability_engineer", "maintenance_engineer"] as const;
-export type Role = (typeof ROLES)[number];
+export type Department = "Quality" | "Maintenance" | "Other";
 
-export const ROLE_LABEL: Record<Role, string> = {
-  quality_technician: "Quality technician",
-  quality_supervisor: "Quality supervisor",
-  quality_engineer: "Quality engineer",
-  admin: "Admin",
-  maintenance_technician: "Maintenance technician",
-  maintenance_supervisor: "Maintenance supervisor",
-  reliability_engineer: "Reliability Engineer",
-  maintenance_engineer: "Maintenance engineer",
+type RoleDef = {
+  label: string;
+  department: Department;
+  /** Where the person goes after sign-in. */
+  home: string;
+  /** The button to that home, when they open a page that is not theirs. */
+  homeText: string;
+  /** How long a sign-in lasts: a shift (12 h) or an office day (8 h). */
+  sessionHours: number;
 };
 
+export const ROLE_DEFS = {
+  quality_technician: { label: "Quality technician", department: "Quality", home: "/quality/technician", homeText: "Go to the check app", sessionHours: 12 },
+  quality_supervisor: { label: "Quality supervisor", department: "Quality", home: "/quality/supervisor", homeText: "Go to the Quality supervisor pages", sessionHours: 12 },
+  quality_engineer: { label: "Quality engineer", department: "Quality", home: "/quality/engineer", homeText: "Go to the dashboard", sessionHours: 8 },
+  maintenance_technician: { label: "Maintenance technician", department: "Maintenance", home: "/maintenance/technician", homeText: "Go to Repairs", sessionHours: 12 },
+  maintenance_supervisor: { label: "Maintenance supervisor", department: "Maintenance", home: "/maintenance/supervisor", homeText: "Go to the Maintenance supervisor pages", sessionHours: 12 },
+  maintenance_engineer: { label: "Maintenance engineer", department: "Maintenance", home: "/maintenance/engineer", homeText: "Go to the Maintenance engineer dashboard", sessionHours: 8 },
+  reliability_engineer: { label: "Reliability Engineer", department: "Other", home: "/maintenance/reliability", homeText: "Go to the Reliability Engineer pages", sessionHours: 8 },
+  admin: { label: "Admin", department: "Other", home: "/quality/technician", homeText: "Go to the check app", sessionHours: 8 },
+} as const satisfies Record<string, RoleDef>;
+
+export type Role = keyof typeof ROLE_DEFS;
+export const ROLES = Object.keys(ROLE_DEFS) as Role[];
+
+const each = <T>(pick: (d: RoleDef) => T) => Object.fromEntries(ROLES.map((r) => [r, pick(ROLE_DEFS[r])])) as Record<Role, T>;
+
+/** The role's display name. */
+export const ROLE_LABEL = each((d) => d.label);
+export const ROLE_DEPARTMENT = each((d) => d.department);
+/** Where each person goes after sign-in: their own pages, from their role. */
+export const ROLE_HOME = each((d) => d.home);
+export const ROLE_HOME_TEXT = each((d) => d.homeText);
+export const SESSION_HOURS = each((d) => d.sessionHours);
+
 /**
- * Quality: the check app (/, /quality/technician/check, /quality/technician/sessions and their APIs), the dashboard (/quality/engineer), the Supervisor pages
- * (/quality/supervisor) and one saved session's page (/quality/technician/sessions/[id]): a Supervisor reads it, never changes it.
- * Maintenance: the Maintenance Technician's pages (/maintenance/technician), the Maintenance Supervisor's
- * (/maintenance/supervisor), the Reliability Engineer's (/maintenance/reliability) and the Maintenance
- * Engineer's (/maintenance/engineer).
+ * Quality: the check app (/, /quality/technician/check, /quality/technician/sessions and their APIs), the dashboard
+ * (/quality/engineer), the Quality supervisor pages (/quality/supervisor) and one saved session's page
+ * (/quality/technician/sessions/[id]): a Quality supervisor reads it, never changes it.
+ * Maintenance: each Maintenance role's own pages, under its home.
  */
 export type Area = "check" | "dashboard" | "supervisor" | "session" | "maint" | "maint_supervisor" | "reliability" | "maint_engineer";
 
@@ -37,66 +61,15 @@ export const AREA_ROLES: Record<Area, Role[]> = {
 /** The one sign-in page for everyone. */
 export const SIGN_IN_PATH = "/signin";
 
-/** Where each person goes after sign-in: their own pages, from their role. */
-export const ROLE_HOME: Record<Role, string> = {
-  quality_technician: "/quality/technician",
-  quality_supervisor: "/quality/supervisor",
-  quality_engineer: "/quality/engineer",
-  admin: "/quality/technician",
-  maintenance_technician: "/maintenance/technician",
-  maintenance_supervisor: "/maintenance/supervisor",
-  reliability_engineer: "/maintenance/reliability",
-  maintenance_engineer: "/maintenance/engineer",
-};
-
-/** The button to a person's own home, when they open a page that is not theirs. */
-export const ROLE_HOME_TEXT: Record<Role, string> = {
-  quality_technician: "Go to the check app",
-  quality_supervisor: "Go to the Supervisor pages",
-  quality_engineer: "Go to the dashboard",
-  admin: "Go to the check app",
-  maintenance_technician: "Go to Repairs",
-  maintenance_supervisor: "Go to the Maintenance Supervisor pages",
-  reliability_engineer: "Go to the Reliability Engineer pages",
-  maintenance_engineer: "Go to the Maintenance Engineer dashboard",
-};
+const people = (a: Area) => AREA_ROLES[a].filter((r) => r !== "admin");
 
 /** Who each area is for, in the "This page is for ..." message. */
-export const AREA_FOR: Record<Area, string> = {
-  check: "Quality Technicians",
-  dashboard: "Quality Engineers",
-  supervisor: "Supervisors",
-  session: "Quality Technicians and Supervisors",
-  maint: "Maintenance Technicians",
-  maint_supervisor: "Maintenance Supervisors",
-  reliability: "Reliability Engineers",
-  maint_engineer: "Maintenance Engineers",
-};
+export const AREA_FOR = Object.fromEntries(
+  (Object.keys(AREA_ROLES) as Area[]).map((a) => [a, people(a).map((r) => `${ROLE_LABEL[r]}s`).join(" and ")]),
+) as Record<Area, string>;
 
-/** The account each area needs, in "Sign in as a ...". */
-export const AREA_NEEDS: Record<Area, string> = {
-  check: "Quality Technician",
-  dashboard: "Quality Engineer",
-  supervisor: "Supervisor",
-  session: "Quality Technician",
-  maint: "Maintenance Technician",
-  maint_supervisor: "Maintenance Supervisor",
-  reliability: "Reliability Engineer",
-  maint_engineer: "Maintenance Engineer",
-};
-
-
-/** Session length: a Quality Technician's or Supervisor's shift is longer than a Quality Engineer's sign-in. */
-export const SESSION_HOURS: Record<Role, number> = {
-  quality_technician: 12,
-  quality_supervisor: 12,
-  quality_engineer: 8,
-  admin: 8,
-  maintenance_technician: 12,
-  maintenance_supervisor: 12,
-  reliability_engineer: 8,
-  maintenance_engineer: 8,
-};
+/** The account each area needs, in "Sign in with a ... account". */
+export const AREA_NEEDS = Object.fromEntries((Object.keys(AREA_ROLES) as Area[]).map((a) => [a, ROLE_LABEL[people(a)[0]]])) as Record<Area, string>;
 
 export const MAX_SESSION_HOURS = Math.max(...Object.values(SESSION_HOURS));
 

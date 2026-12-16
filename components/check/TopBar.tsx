@@ -1,4 +1,5 @@
 "use client";
+import { ROLE_HOME, ROLE_LABEL } from "@/lib/auth/roles";
 import type { SessionMeta } from "@/lib/check/types";
 import type { SyncState } from "@/lib/client/useCheckSession";
 import { Dot, Info, Logo, cx } from "../ui";
@@ -60,7 +61,7 @@ export function TopBar({
       <Info label="Part" value={meta.part} />
       <Info label="SOP" value={meta.sop} />
       <Info label="Cell and fixture" value={meta.fixture} />
-      <Info label="Quality Technician" value={meta.operator} />
+      <Info label={ROLE_LABEL.quality_technician} value={meta.operator} />
       <span className="flex-1" />
       <span className="flex items-center gap-4">
         <Connection sync={sync} />
@@ -78,7 +79,7 @@ export function TopBar({
           {voice ? "Voice on" : "Voice off"}
         </BarButton>
         {canPause && <BarButton onClick={onPause}>Pause</BarButton>}
-        <BarButton onClick={() => onNavigate("/quality/technician")}>Sessions</BarButton>
+        <BarButton onClick={() => onNavigate(ROLE_HOME.quality_technician)}>Sessions</BarButton>
         <BarButton onClick={onLeave}>Leave</BarButton>
       </div>
     </header>

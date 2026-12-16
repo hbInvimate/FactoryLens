@@ -1,3 +1,4 @@
+import { ROLE_HOME, ROLE_LABEL } from "@/lib/auth/roles";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
@@ -34,7 +35,7 @@ function backHref(sp: Record<string, string | string[] | undefined>): string {
     if (typeof v === "string" && v) q.set(k, v);
   }
   const s = q.toString();
-  return s ? `/quality/engineer?${s}` : "/quality/engineer";
+  return s ? `${ROLE_HOME.quality_engineer}?${s}` : ROLE_HOME.quality_engineer;
 }
 
 function decisionText(d: Discrepancy): string {
@@ -307,7 +308,7 @@ async function Report({ id }: { id: string }) {
         <h1 className="text-[28px] font-bold">Post-session review</h1>
         <p className="flex flex-wrap gap-x-6 gap-y-1 text-[15px] text-ink-2">
           <span>
-            Quality Technician <b className="text-ink">{meta.operator}</b>
+            {ROLE_LABEL.quality_technician} <b className="text-ink">{meta.operator}</b>
           </span>
           <span>
             Station <b className="text-ink">{stationOf(meta)}</b>
@@ -365,7 +366,7 @@ async function Report({ id }: { id: string }) {
         </Button>
         <span className="text-[14px] text-muted">Coming later</span>
         <span className="flex-1" />
-        <ButtonLink href={`/quality/technician/check/${id}`}>Open in the check app</ButtonLink>
+        <ButtonLink href={`${ROLE_HOME.quality_technician}/check/${id}`}>Open in the check app</ButtonLink>
       </div>
 
       <h2 className="print-keep-heading pt-2 text-[20px] font-semibold">Every step, in order</h2>
@@ -415,7 +416,7 @@ async function Report({ id }: { id: string }) {
 async function ReportPageBody(props: PageProps<"/quality/engineer/[id]">) {
   const [{ id }, sp] = await Promise.all([props.params, props.searchParams]);
   return (
-    <Gate area="dashboard" next={`/quality/engineer/${id}`}>
+    <Gate area="dashboard" next={`${ROLE_HOME.quality_engineer}/${id}`}>
       <Link
         href={backHref(sp)}
         className="inline-flex min-h-[56px] w-fit items-center gap-2 text-[16px] font-semibold text-primary-ink hover:underline print:hidden"
