@@ -120,7 +120,7 @@ test("signed out, Maintenance pages go to the one sign-in and come back after it
   await expect(page).toHaveURL(/localhost:\d+\/maintenance\/supervisor$/);
 });
 
-test("the cost centers list only Internal labour & overtime; Preventive maintenance opens Coming soon", async ({ page }) => {
+test("the cost centers list only Internal labour & overtime; Preventive maintenance opens the PM page", async ({ page }) => {
   await signInAs(page, "maintenance_technician", "/signin");
   await expect(page).toHaveURL(/\/maintenance\/technician$/);
   const nav = page.getByRole("navigation", { name: "Main" });
@@ -132,7 +132,8 @@ test("the cost centers list only Internal labour & overtime; Preventive maintena
   await page.goto("/maintenance/technician/soon/spare-parts");
   await expect(page.getByTestId("coming-soon").filter({ visible: true })).toContainText("Spare parts & MRO inventory is coming soon");
   await nav.getByRole("link", { name: "Preventive maintenance" }).click();
-  await expect(page.getByTestId("coming-soon").filter({ visible: true })).toContainText("Preventive maintenance is coming soon");
+  await expect(page).toHaveURL(/\/maintenance\/technician\/pm$/);
+  await expect(page.getByRole("heading", { name: "Preventive maintenance", exact: true })).toBeVisible();
   await nav.getByRole("link", { name: "Breakdown repair" }).click();
   await expect(page).toHaveURL(/\/maintenance\/technician$/);
   await page.goto("/maintenance/technician/soon/not-a-page");
@@ -145,7 +146,8 @@ test("TPM: closed tickets on the left, the technician's open tickets on the righ
   const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
   await expect(nav.getByTestId("badge-tpm")).toHaveText("4");
   await expect(nav.getByTestId("badge-predictive")).toHaveCount(0);
-  await expect(nav.getByTestId("badge-preventive")).toHaveCount(0);
+  // Preventive maintenance: 2 past due + 2 today.
+  await expect(nav.getByTestId("badge-preventive")).toHaveText("4");
   await nav.getByRole("link", { name: "Total productive maintenance (TPM)" }).click();
   await expect(page).toHaveURL(/\/maintenance\/technician\/tpm$/);
   await expect(page.getByRole("heading", { name: "Total productive maintenance (TPM)" })).toBeVisible();
@@ -171,6 +173,39 @@ test("TPM: closed tickets on the left, the technician's open tickets on the righ
   expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
   // (In test runs the TEST MODE banner sits above the page.)
   expect(await page.locator("main").filter({ visible: true }).evaluate((el) => el.scrollHeight <= window.innerHeight)).toBe(true);
+});
+
+test("Preventive maintenance: past due, today, coming up and older than a month", async ({ page }) => {
+  await signInAs(page, "maintenance_technician", "/signin");
+  await page.waitForURL(/\/maintenance\/technician$/);
+  await page.goto("/maintenance/technician/pm");
+  await expect(page.getByRole("heading", { name: "Preventive maintenance", exact: true })).toBeVisible();
+  await expect(page.getByTestId("page-sub")).toContainText("tickets appear 7 days before they're due · 5 machines: HU-1, HU-2, HU-3, AL-1, AL-2");
+  const past = page.getByTestId("pm-past-due");
+  await expect(past.getByTestId("ticket-no")).toHaveText(["PM-2041", "PM-2038"]);
+  await expect(past.first().getByTestId("overdue")).toHaveText("3 days overdue");
+  await expect(past.first()).toContainText("Supervisor alerted · slot not booked");
+  await expect(past.nth(1)).toContainText("Parts reserved: caps ×8, shunt");
+  await expect(past.first().getByTestId("ask-for-slot")).toBeVisible();
+  await expect(past.nth(1).getByTestId("ask-for-slot")).toHaveCount(0);
+  const today = page.getByTestId("pm-today");
+  await expect(page.getByTestId("pm-col-today").getByTestId("column-count")).toHaveText("2 scheduled");
+  await expect(today.getByTestId("ticket-no")).toHaveText(["PM-2050", "PM-2051"]);
+  await expect(today.first().getByTestId("new-label")).toBeVisible();
+  await expect(today.first().getByTestId("slot")).toHaveText("07:00–09:00");
+  await expect(today.first()).toContainText("Hour counter 9,986 h · due at 10,000 h");
+  await expect(today.nth(1)).toContainText("Assembly line AL-1 (Body side) · 5 stations");
+  const coming = page.getByTestId("pm-coming");
+  await expect(coming.getByTestId("ticket-no")).toHaveText(["PM-2056", "PM-2058", "PM-2060", "PM-2061", "PM-2062"]);
+  await expect(coming.getByTestId("days")).toHaveText(["2", "3", "5", "6", "7"]);
+  await expect(coming.nth(3)).toContainText("Counter 3,940 / 4,000 h · ~4 h");
+  await expect(page.getByTestId("pm-col-done").getByTestId("column-count")).toHaveText("56 · scroll");
+  const done = (no: number) => page.locator(`[data-testid=pm-done][data-ticket="pm-demo-${no}"]`);
+  await expect(done(2000).getByTestId("outcome")).toHaveText("Completed on time");
+  await expect(done(1998).getByTestId("outcome")).toHaveText("Missed · not done");
+  await expect(done(1997).getByTestId("outcome")).toHaveText("Done 4 days late");
+  const list = page.getByTestId("pm-col-done").getByTestId("column-list");
+  expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
 });
 
 test("TPM with no open tickets: the empty state, and no TPM badge", async ({ page }) => {

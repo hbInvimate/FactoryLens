@@ -46,7 +46,7 @@ export const TECH_LABOUR_CHILDREN = [
   { key: "breakdown", label: "Breakdown repair", href: (b: string) => b, badge: "breakdown" },
   { key: "tpm", label: "Total productive maintenance (TPM)", href: (b: string) => `${b}/tpm`, badge: "tpm" },
   { key: "predictive-maintenance", label: "Predictive maintenance", href: (b: string) => `${b}/soon/predictive-maintenance`, badge: "predictive" },
-  { key: "preventive-maintenance", label: "Preventive maintenance", href: (b: string) => `${b}/soon/preventive-maintenance`, badge: "preventive" },
+  { key: "preventive-maintenance", label: "Preventive maintenance", href: (b: string) => `${b}/pm`, badge: "preventive" },
 ] as const;
 
 /** Each role's own pages, under the "Breakdown repair" heading. `soon` pages open the Coming soon page. */
