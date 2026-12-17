@@ -7,6 +7,7 @@ import type { CurrentUser } from "@/lib/auth/server";
 import { realOnly, showDemo } from "@/lib/demo";
 import { plantDay, shiftOf } from "@/lib/shifts";
 import { fmtDayTime, fmtTime } from "./model";
+import { pdmBadge } from "./pdm";
 import { pmBadge } from "./pm";
 import { maintDb } from "./server";
 
@@ -119,7 +120,7 @@ export async function tpmPage(user: CurrentUser, now = Date.now()): Promise<TpmP
   };
 }
 
-/** The technician's open tickets per side panel item. Preventive: past due + today. Predictive has no tickets yet. */
+/** The technician's open tickets per side panel item. Preventive: past due + today. Predictive: alarm + warning. */
 export interface OpenCounts {
   breakdown: number;
   tpm: number;
@@ -129,7 +130,7 @@ export interface OpenCounts {
 
 export async function openCounts(user: CurrentUser): Promise<OpenCounts> {
   const [db, demo] = await Promise.all([maintDb(), showDemo(user.id)]);
-  const [[b], [p], pm] = await Promise.all([
+  const [[b], [p], pm, pdm] = await Promise.all([
     db
       .select({ n: count() })
       .from(t.mntRepairs)
@@ -139,6 +140,7 @@ export async function openCounts(user: CurrentUser): Promise<OpenCounts> {
       .from(t.mntTpmTickets)
       .where(and(eq(t.mntTpmTickets.userId, user.id), ne(t.mntTpmTickets.status, "closed"), realOnly(t.mntTpmTickets.isSample, demo))),
     pmBadge(db, user, demo),
+    pdmBadge(db, user, demo),
   ]);
-  return { breakdown: b.n, tpm: p.n, predictive: 0, preventive: pm };
+  return { breakdown: b.n, tpm: p.n, predictive: pdm, preventive: pm };
 }
