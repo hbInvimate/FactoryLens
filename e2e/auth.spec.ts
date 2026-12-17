@@ -41,7 +41,7 @@ test("a Quality Engineer signs in at /signin and comes back to the dashboard", a
   await expect(page).toHaveURL(/\/quality\/engineer$/);
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await expect(page.getByTestId("signed-in-user")).toContainText(testUser("quality_engineer").name);
-  await expect(page.getByTestId("signed-in-user")).toContainText("Quality engineer");
+  await expect(page.getByTestId("signed-in-user")).toContainText("Quality Engineer");
 });
 
 test("a Quality Engineer cannot start a check, on the page or through the API", async ({ page, context }) => {
@@ -70,6 +70,7 @@ test("each role lands on its own home after sign-in", async ({ page }) => {
     ["maintenance_supervisor", /localhost:\d+\/maintenance\/supervisor$/],
     ["reliability_engineer", /localhost:\d+\/maintenance\/reliability$/],
     ["maintenance_engineer", /localhost:\d+\/maintenance\/engineer$/],
+    ["maintenance_manager", /localhost:\d+\/maintenance\/manager$/],
   ] as const;
   for (const [who, home] of HOME) {
     await signInAs(page, who, "/signin");

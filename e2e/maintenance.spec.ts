@@ -42,7 +42,7 @@ test("the Maintenance Engineer lands on the Overview; each side panel item opens
     await expect(page.getByTestId(`tiles-${slug}`).filter({ visible: true })).toContainText(tile);
     await expect(page.getByTestId("no-jobs").filter({ visible: true })).toContainText("No jobs yet");
   }
-  await expect(page.getByTestId("signed-in-user").filter({ visible: true })).toContainText("Maintenance engineer");
+  await expect(page.getByTestId("signed-in-user").filter({ visible: true })).toContainText("Maintenance Engineer");
   // Same gate as the other roles: not the Reliability Engineer's or the Quality Engineer's pages.
   await page.goto("/maintenance/reliability");
   await expect(page.getByRole("heading", { name: "This page is for Reliability Engineers" })).toBeVisible();
@@ -55,6 +55,40 @@ test("the Maintenance Engineer lands on the Overview; each side panel item opens
   await expect(page).toHaveURL(/\/maintenance\/reliability$/);
   await page.goto("/maintenance/engineer");
   await expect(page.getByRole("heading", { name: "This page is for Maintenance Engineers" })).toBeVisible();
+});
+
+test("the Maintenance Manager lands on its own Overview with the four types; only that role can open it", async ({ page, context }) => {
+  await signInAs(page, "maintenance_manager", "/signin");
+  await expect(page).toHaveURL(/localhost:\d+\/maintenance\/manager$/);
+  await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
+  for (const t of ["breakdown", "tpm", "predictive", "preventive"]) await expect(page.getByTestId(`card-${t}`).getByTestId("tile-value")).toHaveText(Array(6).fill("—"));
+  const nav = page.getByRole("navigation", { name: "Main" });
+  await expect(nav.getByRole("link")).toHaveText(["Overview", "Breakdown repair", "Total productive maintenance (TPM)", "Predictive maintenance", "Preventive maintenance"]);
+  for (const [label, slug] of [
+    ["Breakdown repair", "breakdown"],
+    ["Total productive maintenance (TPM)", "tpm"],
+    ["Predictive maintenance", "predictive"],
+    ["Preventive maintenance", "preventive"],
+  ] as const) {
+    await nav.getByRole("link", { name: label }).click();
+    await expect(page).toHaveURL(new RegExp(`/maintenance/manager/${slug}$`));
+    await expect(page.getByRole("heading", { name: label, exact: true })).toBeVisible();
+    await expect(page.getByTestId(`tiles-${slug}`).filter({ visible: true }).getByTestId("tile-value")).toHaveText(Array(6).fill("—"));
+  }
+  await expect(page.getByTestId("signed-in-user").filter({ visible: true })).toContainText("Maintenance Manager");
+  // Not the Maintenance Engineer's pages.
+  await page.goto("/maintenance/engineer");
+  await expect(page.getByRole("heading", { name: "This page is for Maintenance Engineers" })).toBeVisible();
+  await expect(page.getByTestId("own-home")).toHaveAttribute("href", "/maintenance/manager");
+  await context.clearCookies();
+  // Nobody else opens it: not the Maintenance Engineer, not even an admin.
+  for (const who of ["maintenance_engineer", "admin"] as const) {
+    await signInAs(page, who, "/signin");
+    await page.waitForURL((u) => u.pathname !== "/signin");
+    await page.goto("/maintenance/manager/tpm");
+    await expect(page.getByRole("heading", { name: "This page is for Maintenance Managers" })).toBeVisible();
+    await context.clearCookies();
+  }
 });
 
 test("Quality and Maintenance accounts are kept apart", async ({ page, context }) => {

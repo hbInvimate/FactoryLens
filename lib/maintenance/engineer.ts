@@ -1,8 +1,9 @@
 import { ROLE_HOME } from "@/lib/auth/roles";
-// The Maintenance Engineer's pages: one per maintenance type, plus the Overview with all four.
+// The Maintenance Engineer's and the Maintenance Manager's pages: one per maintenance type, plus the Overview with all four.
 // Screens only for now: nothing is read, so every tile shows "—".
 
 export const ENGINEER_BASE = ROLE_HOME.maintenance_engineer;
+export const MANAGER_BASE = ROLE_HOME.maintenance_manager;
 
 export const MAINT_TYPES = [
   {
@@ -31,4 +32,4 @@ export type MaintTypeSlug = (typeof MAINT_TYPES)[number]["slug"];
 
 export const maintType = (slug: MaintTypeSlug) => MAINT_TYPES.find((t) => t.slug === slug)!;
 
-export const typeHref = (slug: MaintTypeSlug) => `${ENGINEER_BASE}/${slug}`;
+export const typeHref = (slug: MaintTypeSlug, base: string = ENGINEER_BASE) => `${base}/${slug}`;

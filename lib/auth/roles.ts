@@ -16,12 +16,13 @@ type RoleDef = {
 };
 
 export const ROLE_DEFS = {
-  quality_technician: { label: "Quality technician", department: "Quality", home: "/quality/technician", homeText: "Go to the check app", sessionHours: 12 },
-  quality_supervisor: { label: "Quality supervisor", department: "Quality", home: "/quality/supervisor", homeText: "Go to the Quality supervisor pages", sessionHours: 12 },
-  quality_engineer: { label: "Quality engineer", department: "Quality", home: "/quality/engineer", homeText: "Go to the dashboard", sessionHours: 8 },
-  maintenance_technician: { label: "Maintenance technician", department: "Maintenance", home: "/maintenance/technician", homeText: "Go to Repairs", sessionHours: 12 },
-  maintenance_supervisor: { label: "Maintenance supervisor", department: "Maintenance", home: "/maintenance/supervisor", homeText: "Go to the Maintenance supervisor pages", sessionHours: 12 },
-  maintenance_engineer: { label: "Maintenance engineer", department: "Maintenance", home: "/maintenance/engineer", homeText: "Go to the Maintenance engineer dashboard", sessionHours: 8 },
+  quality_technician: { label: "Quality Technician", department: "Quality", home: "/quality/technician", homeText: "Go to the check app", sessionHours: 12 },
+  quality_supervisor: { label: "Quality Supervisor", department: "Quality", home: "/quality/supervisor", homeText: "Go to the Quality Supervisor pages", sessionHours: 12 },
+  quality_engineer: { label: "Quality Engineer", department: "Quality", home: "/quality/engineer", homeText: "Go to the dashboard", sessionHours: 8 },
+  maintenance_technician: { label: "Maintenance Technician", department: "Maintenance", home: "/maintenance/technician", homeText: "Go to Repairs", sessionHours: 12 },
+  maintenance_supervisor: { label: "Maintenance Supervisor", department: "Maintenance", home: "/maintenance/supervisor", homeText: "Go to the Maintenance Supervisor pages", sessionHours: 12 },
+  maintenance_engineer: { label: "Maintenance Engineer", department: "Maintenance", home: "/maintenance/engineer", homeText: "Go to the Maintenance Engineer dashboard", sessionHours: 8 },
+  maintenance_manager: { label: "Maintenance Manager", department: "Maintenance", home: "/maintenance/manager", homeText: "Go to the Maintenance Manager overview", sessionHours: 8 },
   reliability_engineer: { label: "Reliability Engineer", department: "Other", home: "/maintenance/reliability", homeText: "Go to the Reliability Engineer pages", sessionHours: 8 },
   admin: { label: "Admin", department: "Other", home: "/quality/technician", homeText: "Go to the check app", sessionHours: 8 },
 } as const satisfies Record<string, RoleDef>;
@@ -45,7 +46,7 @@ export const SESSION_HOURS = each((d) => d.sessionHours);
  * (/quality/technician/sessions/[id]): a Quality supervisor reads it, never changes it.
  * Maintenance: each Maintenance role's own pages, under its home.
  */
-export type Area = "check" | "dashboard" | "supervisor" | "session" | "maint" | "maint_supervisor" | "reliability" | "maint_engineer";
+export type Area = "check" | "dashboard" | "supervisor" | "session" | "maint" | "maint_supervisor" | "reliability" | "maint_engineer" | "maint_manager";
 
 export const AREA_ROLES: Record<Area, Role[]> = {
   check: ["quality_technician", "admin"],
@@ -56,6 +57,8 @@ export const AREA_ROLES: Record<Area, Role[]> = {
   maint_supervisor: ["maintenance_supervisor", "admin"],
   reliability: ["reliability_engineer", "admin"],
   maint_engineer: ["maintenance_engineer", "admin"],
+  // Only the Maintenance Manager: not even an admin.
+  maint_manager: ["maintenance_manager"],
 };
 
 /** The one sign-in page for everyone. */
@@ -121,6 +124,7 @@ function areaOf(path: string): Area {
   if (under("/maintenance/supervisor")) return "maint_supervisor";
   if (under("/maintenance/reliability")) return "reliability";
   if (under("/maintenance/engineer")) return "maint_engineer";
+  if (under("/maintenance/manager")) return "maint_manager";
   if (under("/maintenance/technician")) return "maint";
   return "check";
 }

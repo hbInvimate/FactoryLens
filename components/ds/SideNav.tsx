@@ -4,7 +4,7 @@
 import { ROLE_HOME } from "@/lib/auth/roles";
 import { usePathname } from "next/navigation";
 import { NavItem } from ".";
-import { ENGINEER_BASE, MAINT_TYPES, typeHref } from "@/lib/maintenance/engineer";
+import { ENGINEER_BASE, MAINT_TYPES, MANAGER_BASE, typeHref } from "@/lib/maintenance/engineer";
 import { IconAlert, IconChart, IconChecklist, IconClock, IconHistory, IconHome, IconPlay, IconTarget, IconWrench } from "./icons";
 
 const under = (p: string, base: string) => p === base || p.startsWith(`${base}/`);
@@ -19,13 +19,16 @@ const QUALITY = [
 
 /** The Maintenance Engineer's pages: the Overview, then one page per maintenance type (lib/maintenance/engineer.ts). */
 const TYPE_ICON = { breakdown: <IconWrench />, tpm: <IconChecklist />, predictive: <IconAlert />, preventive: <IconClock /> } as const;
-const MAINT_ENGINEER = [
-  { href: ENGINEER_BASE, label: "Overview", icon: <IconHome />, match: (p: string) => p === ENGINEER_BASE },
-  ...MAINT_TYPES.map((t) => ({ href: typeHref(t.slug), label: t.title, icon: TYPE_ICON[t.slug], match: (p: string) => under(p, typeHref(t.slug)) })),
+const maintTypesNav = (base: string) => [
+  { href: base, label: "Overview", icon: <IconHome />, match: (p: string) => p === base },
+  ...MAINT_TYPES.map((t) => ({ href: typeHref(t.slug, base), label: t.title, icon: TYPE_ICON[t.slug], match: (p: string) => under(p, typeHref(t.slug, base)) })),
 ];
+const MAINT_ENGINEER = maintTypesNav(ENGINEER_BASE);
+/** The Maintenance Manager's pages: the same four types under /maintenance/manager. */
+const MAINT_MANAGER = maintTypesNav(MANAGER_BASE);
 
-export type NavSet = "quality" | "maint_engineer";
-const NAVS = { quality: QUALITY, maint_engineer: MAINT_ENGINEER } as const;
+export type NavSet = "quality" | "maint_engineer" | "maint_manager";
+const NAVS = { quality: QUALITY, maint_engineer: MAINT_ENGINEER, maint_manager: MAINT_MANAGER } as const;
 
 /** The items for a path. With no path (before the URL is known), none is marked active. */
 export function NavLinks({ path, set = "quality" }: { path: string; set?: NavSet }) {
