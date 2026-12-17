@@ -145,7 +145,8 @@ test("TPM: closed tickets on the left, the technician's open tickets on the righ
   await expect(page).toHaveURL(/\/maintenance\/technician$/);
   const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
   await expect(nav.getByTestId("badge-tpm")).toHaveText("4");
-  await expect(nav.getByTestId("badge-predictive")).toHaveCount(0);
+  // Predictive maintenance: 2 open sensor alarms.
+  await expect(nav.getByTestId("badge-predictive")).toHaveText("2");
   // Preventive maintenance: 2 past due + 2 today.
   await expect(nav.getByTestId("badge-preventive")).toHaveText("4");
   await nav.getByRole("link", { name: "Total productive maintenance (TPM)" }).click();
@@ -282,6 +283,89 @@ test("a whole PM ticket on a line: weekly steps, the station row, every answer, 
   // The next weekly ticket is due in 7 days: in Coming up.
   const next = page.getByTestId("pm-coming").filter({ hasText: "Assembly line AL-2 (Rear floor)" });
   await expect(next.getByTestId("days")).toHaveText("7");
+});
+
+test("PdM ticket HU-2 pump vibration: trend chart, 5 steps, Next locked, pause keeps answers", async ({ page }) => {
+  await signInAs(page, "maintenance_technician", "/signin");
+  await page.waitForURL(/\/maintenance\/technician$/);
+  await page.goto("/maintenance/technician/pdm");
+  const alarm = page.getByTestId("pdm-col-alarm").getByTestId("pdm-open");
+  await expect(alarm.getByTestId("ticket-no")).toHaveText(["PDM-311", "PDM-309"]);
+  await expect(alarm.first().getByTestId("levels")).toHaveText("Warning 4.5 · alarm 7.1 mm/s");
+  await expect(alarm.nth(1).getByTestId("machine")).toHaveText("Assembly line AL-1 (Body side) · ST-30 gun R31");
+  await expect(alarm.nth(1).getByTestId("levels")).toHaveText("Warning below 6 · alarm below 4 L/min");
+  await alarm.first().getByTestId("open-ticket-button").click();
+  await expect(page).toHaveURL(/\/maintenance\/technician\/pdm\/pdm-test-311$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hydraulic press HU-2 (Cold press 2) · Pump vibration high");
+  await expect(page.getByTestId("ticket-eyebrow")).toContainText("alarm");
+  await expect(page.getByTestId("ticket-sub")).toContainText("Sensor VIB-HU2-P1 on main pump bearing · now 7.4 mm/s · checksheet PDM-HU-VIB rev A");
+  await expect(page.getByTestId("trend-levels")).toHaveText("amber = warning 4.5 · red = alarm 7.1 mm/s");
+  await expect(page.getByTestId("trend-chart").getByTestId("sparkline")).toBeVisible();
+  const tracker = page.getByTestId("tracker");
+  await expect(tracker.locator("li > span:last-child")).toHaveText(["Confirm the reading", "Make safe", "Inspect & find cause", "Fix or plan the repair", "Verify & close"]);
+  await expect(page.getByTestId("next-step")).toHaveText("Finish the checklist to continue");
+  await expect(page.getByTestId("stations")).toHaveCount(0);
+  // Step 3 has the checksheet's questions.
+  await tracker.getByRole("button", { name: "Step 3: Inspect & find cause" }).click();
+  await expect(page.getByTestId("step-card")).toContainText("Find why the pump is vibrating");
+  await expect(page.getByTestId("step-checklist").locator("li")).toContainText(["Coupling insert", "Alignment", "Mounting bolts", "Strainer & oil", "Bearing noise"]);
+  // An answer, then pause: the answer is kept.
+  await page.getByTestId("question-3.1").getByRole("button", { name: "Worn" }).click();
+  await expect(page.getByTestId("pdm-status")).toHaveText("In progress");
+  await page.getByTestId("pause").click();
+  await expect(page.getByTestId("paused")).toBeVisible();
+  await page.reload();
+  await expect(page.getByTestId("pdm-status")).toHaveText("Paused");
+  await page.getByTestId("tracker").getByRole("button", { name: "Step 3: Inspect & find cause" }).click();
+  await expect(page.getByTestId("question-3.1").getByRole("button", { name: "Worn" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByTestId("resume").click();
+  await expect(page.getByTestId("pdm-status")).toHaveText("In progress");
+});
+
+test("a whole PdM ticket on a line: station row, step 5 back in range, cause, close goes back to the list", async ({ page }) => {
+  // The second technician's own ticket (PDM-312, AL-2 ST-20 gun R22 cooling water, warning).
+  await signInAs(page, "maintenance_technician2", "/signin");
+  await page.waitForURL(/\/maintenance\/technician$/);
+  await page.goto("/maintenance/technician/pdm/pdm-test-312");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Assembly line AL-2 (Rear floor) · ST-20 gun R22 · Cooling water flow low");
+  await expect(page.getByTestId("station-ST-20")).toHaveText("ST-20 · R22");
+  await expect(page.getByTestId("station-ST-20")).toHaveAttribute("aria-current", "true");
+  for (let i = 1; i <= 5; i++) {
+    const card = page.getByTestId("step-card");
+    const questions = card.locator("[data-testid^=question-]");
+    const n = await questions.count();
+    for (let j = 0; j < n; j++) {
+      const q = questions.nth(j);
+      const input = q.getByRole("textbox");
+      if (await input.count()) {
+        // Step 5's flow first stays low: the ticket cannot close until it is back above 6.5 L/min.
+        await input.fill(i === 5 ? "5" : "7");
+        await input.press("Enter");
+      } else {
+        await q.getByRole("button").first().click();
+      }
+      await expect(q).toHaveAttribute("data-answered", "true");
+    }
+    if (i < 5) {
+      await page.getByTestId("next-step").click();
+      await expect(page.getByTestId("step-of")).toHaveText(`Step ${i + 1} of 5 · click any step to open it`);
+    }
+  }
+  await expect(page.getByTestId("close-ticket")).toHaveText("Flow after is not back in range yet");
+  await expect(page.getByTestId("not-in-range")).toBeVisible();
+  const flow = page.getByTestId("question-5.2").getByRole("textbox");
+  await flow.fill("7.6");
+  await flow.press("Enter");
+  await expect(page.getByTestId("close-ticket")).toHaveText("Write the cause and what was done");
+  await page.getByLabel("Cause found").fill("Kinked hose");
+  await page.getByLabel("What was done").fill("Kinked hose replaced · 7.6 L/min");
+  await page.getByLabel("What was done").press("Tab");
+  await expect(page.getByTestId("close-ticket")).toHaveText("Close ticket ✓");
+  await page.getByTestId("close-ticket").click();
+  await expect(page).toHaveURL(/\/maintenance\/technician\/pdm(\?|$)/);
+  await expect(page.getByTestId("closed-notice")).toHaveText("PDM-312 closed");
+  const closed = page.locator('[data-testid=pdm-closed][data-ticket="pdm-test-312"]');
+  await expect(closed).toContainText("Kinked hose replaced · 7.6 L/min");
 });
 
 test("TPM with no open tickets: the empty state, and no TPM badge", async ({ page }) => {

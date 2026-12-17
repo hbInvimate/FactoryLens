@@ -6,10 +6,12 @@ import { connection } from "next/server";
 import { Suspense, type ReactNode } from "react";
 import { Gate } from "@/components/auth/Gate";
 import { ButtonLink, Card, Chip, cx } from "@/components/ds";
+import { ClosedNotice } from "@/components/maintenance/ClosedNotice";
 import { MaintShell } from "@/components/maintenance/MaintShell";
 import { Sparkline } from "@/components/maintenance/Sparkline";
 import { ROLE_HOME, ROLE_LABEL } from "@/lib/auth/roles";
 import { currentUser } from "@/lib/auth/server";
+import { closedParam } from "@/lib/maintenance/model";
 import { pdmPage, type PdmClosed, type PdmOpen, type PdmPage } from "@/lib/maintenance/pdm";
 import { NotConfigured } from "@/lib/server/repo";
 
@@ -135,10 +137,11 @@ function Body({ p }: { p: PdmPage }) {
   );
 }
 
-async function Content() {
+async function Content({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await connection();
-  const user = await currentUser();
+  const [user, sp] = await Promise.all([currentUser(), searchParams]);
   if (!user) return null;
+  const closedNo = closedParam(sp.closed);
   let p: PdmPage;
   try {
     p = await pdmPage(user);
@@ -165,18 +168,19 @@ async function Content() {
           {p.machines.length > 0 && ` · ${p.machines.length} machines: ${p.machines.join(", ")}`} · dashed lines: amber = warning, red = alarm
         </p>
       </div>
+      {closedNo && <ClosedNotice text={`${closedNo} closed`} />}
       <Body p={p} />
     </>
   );
 }
 
-export default function PdmHome() {
+export default function PdmHome({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   return (
     <Gate area="maint" next={PDM_BASE}>
       <MaintShell area="maint" current={{ costCenter: "predictive-maintenance" }}>
         <main className="page-main flex flex-1 flex-col gap-5 xl:h-dvh xl:max-h-dvh xl:flex-none xl:overflow-hidden">
           <Suspense fallback={<p className="text-[17px] text-muted">Loading…</p>}>
-            <Content />
+            <Content searchParams={searchParams} />
           </Suspense>
         </main>
       </MaintShell>

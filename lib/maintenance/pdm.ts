@@ -92,14 +92,14 @@ function trendWord(s: Sensor, points: Trend["points"], now: number): string | nu
   const worse = (a: number, b: number) => (s.direction === "low" ? b < a : b > a);
   // Walk back while the readings keep getting worse: that is where the slide started.
   let i = points.length - 1;
-  while (i > 0 && (worse(points[i - 1].value, points[i].value) || Math.abs(points[i - 1].value - points[i].value) < span * 0.02)) i--;
+  while (i > 0 && (worse(points[i - 1].value, points[i].value) || Math.abs(points[i - 1].value - points[i].value) < span * 0.15)) i--;
   if (!worse(points[i].value, last) || Math.abs(points[i].value - last) < span * 0.05) return "Steady";
   const word = s.direction === "low" ? "Dropping" : "Rising";
   const days = Math.max(1, Math.round((now - points[i].at) / DAY));
   return days >= 7 ? `${word} for ${days} days` : `${word} since ${weekday(new Date(points[i].at))}`;
 }
 
-function machineName(s: Sensor, asset: typeof t.mntAssets.$inferSelect | undefined): string {
+export function machineName(s: Sensor, asset: typeof t.mntAssets.$inferSelect | undefined): string {
   const name = asset?.name ?? s.assetId;
   return s.station ? `${name} · ${s.station}${s.point ? ` ${s.point}` : ""}` : name;
 }

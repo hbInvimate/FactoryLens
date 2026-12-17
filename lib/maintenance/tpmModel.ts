@@ -137,8 +137,11 @@ export function parseTpmAction(v: unknown): TpmAction | null {
   }
 }
 
-/** A SAFETY line whose "No" is an allowed answer ("If No: stop the press and tell the shift lead"). */
-const noIsAllowed = (q: TpmQuestion) => /^If No\b/.test(q.hint);
+/**
+ * A SAFETY line where either answer is allowed, because the hint says what to do: "If No: stop the press and tell the
+ * shift lead", "If Yes: replace it in step 4".
+ */
+const noIsAllowed = (q: TpmQuestion) => /^If (No|Yes)\b/.test(q.hint);
 
 export function inLimits(q: TpmQuestion, x: number): boolean {
   return (q.min === null || x >= q.min) && (q.max === null || x <= q.max);
