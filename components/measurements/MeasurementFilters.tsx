@@ -7,10 +7,21 @@ import { POINT_GROUPS, groupLabel } from "@/lib/measure-judge";
 
 const SELECT = "min-h-[56px] rounded-lg border border-line-strong bg-surface px-3 text-[16px] text-ink";
 
-export function MeasurementFilters({ stations, value }: { stations: string[]; value: { view: string; station: string; range: string; shift: string; step: string; source: string; sort: string; dir: string; group: string } }) {
+export function MeasurementFilters({
+  stations, value, action = "/quality/engineer/measurements",
+}: {
+  stations: string[];
+  value: { view: string; station: string; range: string; shift: string; step: string; source: string; sort: string; dir: string; group: string };
+  /** The page the form opens. A query on it (the Maintenance pages' ?type=) is kept as hidden fields. */
+  action?: string;
+}) {
   const submit = (e: React.ChangeEvent<HTMLSelectElement>) => e.currentTarget.form?.requestSubmit();
+  const [path, own] = action.split("?");
   return (
-    <Form action="/quality/engineer/measurements" className="flex flex-wrap items-center gap-3" data-testid="measurement-filters">
+    <Form action={path} className="flex flex-wrap items-center gap-3" data-testid="measurement-filters">
+      {[...new URLSearchParams(own)].map(([k, v]) => (
+        <input key={k} type="hidden" name={k} value={v} />
+      ))}
       <input type="hidden" name="view" value={value.view} />
       <input type="hidden" name="sort" value={value.sort} />
       <input type="hidden" name="dir" value={value.dir} />

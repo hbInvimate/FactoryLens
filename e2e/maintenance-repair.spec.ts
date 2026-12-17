@@ -28,9 +28,9 @@ test("the Technician home shows their breakdown tickets, not pickers or stat car
   await expect(first.getByTestId("ticket-raised")).toHaveText(/\d\d \w{3}, \d\d:\d\d/);
   await expect(first.getByRole("button", { name: /^Start / })).toBeVisible();
   await expect(tickets.nth(1).getByRole("link", { name: /^Continue / })).toBeVisible();
-  // Recent repairs and Before you start are as before.
-  const recent = page.getByTestId("recent-repairs");
-  await expect(recent).toContainText("Guard switch · Laser cell 3");
+  // Past repairs are on the same page, under the tickets; Before you start beside them.
+  const recent = page.getByTestId("past-repairs");
+  await expect(recent).toContainText("Laser cell 3");
   await expect(recent).toContainText("2 visits");
   await expect(page.getByTestId("tip")).toContainText("Check PS-3 first.");
   await expect(page.getByTestId("guide-version")).toContainText("Guide rev C");
@@ -167,8 +167,12 @@ test("a whole repair: lock-out, readings, a step done again, a discrepancy, Repa
   await expect(page.getByTestId("cause-hint")).toContainText("Cause confirmed");
   await expect(page.getByTestId("cmms")).toContainText("1 × PS-3 from B-14");
 
-  // It is in their Past repairs, and nobody else can open it.
+  // It is in their Past repairs (on the Repairs page; the old address goes there too), and nobody else can open it.
   await page.getByRole("link", { name: "Past repairs" }).click();
+  await expect(page).toHaveURL(/\/maintenance\/technician#past$/);
+  await expect(page.locator(`tr[data-repair="${id}"]`)).toContainText("Pressure sensor PS-3");
+  await page.goto("/maintenance/technician/past");
+  await expect(page).toHaveURL(/\/maintenance\/technician#past$/);
   await expect(page.locator(`tr[data-repair="${id}"]`)).toContainText("Pressure sensor PS-3");
   await context.clearCookies();
   await asTechnician(page);

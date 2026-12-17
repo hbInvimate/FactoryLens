@@ -48,7 +48,6 @@ function TopBar({ v, saving, voice, onVoice, onPause }: { v: ClientRepair; savin
     <header className="flex min-h-[72px] flex-none flex-wrap items-center gap-x-5 gap-y-2 border-b border-line bg-surface px-5 py-2 xl:flex-nowrap xl:gap-x-4">
       <MenuDrawer>
         <NavItem href="/maintenance/technician">Repairs</NavItem>
-        <NavItem href="/maintenance/technician/past">Past repairs</NavItem>
       </MenuDrawer>
       <Logo />
       <span aria-hidden className="h-9 w-px flex-none bg-line" />
@@ -745,7 +744,7 @@ function Complete({ v, onLodge }: { v: ClientRepair; onLodge: () => void }) {
             <Link href="/maintenance/technician" className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-primary bg-primary px-6 text-[17px] font-semibold text-on-strong shadow-card hover:bg-primary-hover">
               Back to Repairs
             </Link>
-            <Link href="/maintenance/technician/past" className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-line-strong bg-surface px-6 text-[17px] font-semibold shadow-card hover:bg-surface-2">
+            <Link href="/maintenance/technician#past" className="tap inline-flex items-center rounded-[var(--fl-radius-md)] border border-line-strong bg-surface px-6 text-[17px] font-semibold shadow-card hover:bg-surface-2">
               Past repairs
             </Link>
           </div>

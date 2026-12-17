@@ -1,8 +1,6 @@
-// /maintenance/engineer/preventive: the Maintenance Engineer's Preventive maintenance page.
-import { EngineerTypePage } from "@/components/maintenance/EngineerScreens";
-
-export const metadata = { title: "FactoryLens AI: Preventive maintenance" };
+// /maintenance/engineer/preventive: moved. Preventive maintenance is now a card on the Maintenance Engineer's Dashboard.
+import { permanentRedirect } from "next/navigation";
 
 export default function EngineerPreventive() {
-  return <EngineerTypePage slug="preventive" />;
+  permanentRedirect("/maintenance/engineer?type=preventive");
 }

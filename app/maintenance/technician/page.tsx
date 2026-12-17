@@ -1,16 +1,16 @@
-// /maintenance/technician: the Maintenance Technician's home (Breakdown repair). Their breakdown tickets (Start or Continue: the
-// asset, fault and guide come from the ticket), their recent repairs, and Before you start.
-import Link from "next/link";
+// /maintenance/technician: the Maintenance Technician's Repairs (Breakdown repair). Their breakdown tickets (Start or Continue:
+// the asset, fault and guide come from the ticket), Before you start, and all their past repairs (#past).
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { Gate } from "@/components/auth/Gate";
 import { ButtonLink, Card, Chip, cx, type ChipTone } from "@/components/ds";
 import { ClosedNotice } from "@/components/maintenance/ClosedNotice";
 import { MaintShell } from "@/components/maintenance/MaintShell";
+import { PastRepairs, type PastRepair } from "@/components/maintenance/PastRepairs";
 import { TicketStart } from "@/components/maintenance/TicketStart";
 import { currentUser } from "@/lib/auth/server";
-import { REPAIR_STATUS_LABEL, closedParam, fmtDayTime, fmtMin } from "@/lib/maintenance/model";
-import { maintTechHome, type MaintTechHome, type Priority } from "@/lib/maintenance/server";
+import { REPAIR_STATUS_LABEL, closedParam, fmtDayTime } from "@/lib/maintenance/model";
+import { maintTechHome, pastRepairs, type MaintTechHome, type Priority } from "@/lib/maintenance/server";
 import { NotConfigured } from "@/lib/server/repo";
 
 export const metadata = { title: "FactoryLens AI: Repairs" };
@@ -24,7 +24,7 @@ function Tickets({ h }: { h: MaintTechHome }) {
     <section className="flex min-w-0 flex-col gap-4 rounded-[22px] border border-line bg-surface px-6 py-5 shadow-card" data-testid="tickets">
       <h2 className="text-[22px] font-bold">Your breakdown tickets</h2>
       {h.tickets.length > 0 ? (
-        <ul className="grid gap-3 lg:grid-cols-2" data-testid="ticket-list">
+        <ul className="grid gap-3 2xl:grid-cols-2" data-testid="ticket-list">
           {h.tickets.map((r) => {
             const going = r.status === "in_progress";
             const paused = r.status === "paused";
@@ -83,43 +83,6 @@ function Tickets({ h }: { h: MaintTechHome }) {
   );
 }
 
-function Recent({ h }: { h: MaintTechHome }) {
-  return (
-    <section className="flex min-w-0 flex-col gap-4 rounded-[22px] border border-line bg-surface px-6 py-5 shadow-card" data-testid="recent">
-      <h2 className="text-[22px] font-bold">Recent repairs</h2>
-      {h.recent.length === 0 ? (
-        <p className="text-[15px] text-muted">No finished repairs yet.</p>
-      ) : (
-        <ul className="flex min-h-[147px] flex-1 basis-0 flex-col flex-wrap content-start overflow-hidden" data-testid="recent-repairs">
-          {/* As many rows as fit (at least 3): rows that do not fit wrap into a hidden column. */}
-          {h.recent.map((r) => (
-            <li key={r.id} className="flex h-[49px] w-full flex-none items-center gap-x-6 border-b border-line text-[16px]" data-repair={r.id}>
-              <b className="w-[120px] whitespace-nowrap">{fmtDayTime(r.endedAt)}</b>
-              <span className="min-w-0 flex-1 truncate">
-                {r.linked ? (
-                  <Link href={`/maintenance/technician/repair/${r.id}`} className="hover:underline">
-                    {r.title}
-                  </Link>
-                ) : (
-                  r.title
-                )}
-              </span>
-              <Chip tone="green" size="sm">
-                Complete
-              </Chip>
-              <span className="w-16 text-right font-semibold tabular-nums">{r.repairSeconds === null ? "—" : fmtMin(r.repairSeconds)}</span>
-              <b className="w-20 text-right text-primary-ink">{r.visits === 1 ? "First fix" : `${r.visits} visits`}</b>
-            </li>
-          ))}
-        </ul>
-      )}
-      <Link href="/maintenance/technician/past" className="w-fit font-semibold text-primary-ink underline">
-        See all past repairs
-      </Link>
-    </section>
-  );
-}
-
 function BeforeYouStart({ h }: { h: MaintTechHome }) {
   return (
     <section className="flex min-w-0 flex-col gap-3 rounded-[22px] border border-line bg-surface px-6 py-5 shadow-card" data-testid="before-you-start">
@@ -154,8 +117,9 @@ async function Body({ searchParams }: { searchParams: Promise<Record<string, str
   const closedNo = closedParam(sp.closed);
   if (!user) return null;
   let h: MaintTechHome;
+  let past: PastRepair[];
   try {
-    h = await maintTechHome(user);
+    [h, past] = await Promise.all([maintTechHome(user), pastRepairs(user)]);
   } catch (e) {
     if (e instanceof NotConfigured) return <Card className="px-6 py-5 text-[17px]">{e.message}</Card>;
     throw e;
@@ -169,12 +133,11 @@ async function Body({ searchParams }: { searchParams: Promise<Record<string, str
         <p className="text-[16px] text-muted">{h.sub}</p>
       </div>
       {closedNo && <ClosedNotice text={`${closedNo} closed`} />}
-      <Tickets h={h} />
-      {/* The bottom row fills the rest of the screen; both cards are as tall as the taller one. */}
-      <div className="grid flex-1 items-stretch gap-4 xl:grid-cols-[1.6fr_1fr]">
-        <Recent h={h} />
+      <div className="grid items-start gap-4 xl:grid-cols-[1.6fr_1fr]">
+        <Tickets h={h} />
         <BeforeYouStart h={h} />
       </div>
+      <PastRepairs rows={past} />
     </>
   );
 }

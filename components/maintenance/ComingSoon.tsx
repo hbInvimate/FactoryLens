@@ -2,11 +2,21 @@
 import { ButtonLink, Card, Chip } from "@/components/ds";
 import { MAINT_BASE, SOON, soonCurrent, type MaintArea, type SoonSlug } from "@/lib/maintenance/nav";
 import { MaintPage } from "./MaintShell";
+import { WorkHeader } from "./TypeHeader";
+
+/** The Maintenance Technician's Predictive and Preventive pages are tabs of their work pages. */
+const WORK_TYPE = { "predictive-maintenance": "predictive", "preventive-maintenance": "preventive" } as const;
 
 export function ComingSoonPage({ area, slug }: { area: MaintArea; slug: SoonSlug }) {
   const s = SOON[slug];
   return (
-    <MaintPage area={area} current={soonCurrent(slug)} title={s.title} sub="FactoryLens Maintenance">
+    <MaintPage
+      area={area}
+      current={soonCurrent(slug)}
+      title={s.title}
+      sub="FactoryLens Maintenance"
+      header={area === "maint" && Object.hasOwn(WORK_TYPE, slug) ? <WorkHeader type={WORK_TYPE[slug as keyof typeof WORK_TYPE]} /> : undefined}
+    >
       <Card className="flex max-w-[720px] flex-col items-start gap-4 px-7 py-7" testId="coming-soon">
         <Chip tone="gray" size="sm">
           Coming soon

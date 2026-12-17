@@ -1,8 +1,6 @@
-// /maintenance/engineer/predictive: the Maintenance Engineer's Predictive maintenance page.
-import { EngineerTypePage } from "@/components/maintenance/EngineerScreens";
-
-export const metadata = { title: "FactoryLens AI: Predictive maintenance" };
+// /maintenance/engineer/predictive: moved. Predictive maintenance is now a card on the Maintenance Engineer's Dashboard.
+import { permanentRedirect } from "next/navigation";
 
 export default function EngineerPredictive() {
-  return <EngineerTypePage slug="predictive" />;
+  permanentRedirect("/maintenance/engineer?type=predictive");
 }

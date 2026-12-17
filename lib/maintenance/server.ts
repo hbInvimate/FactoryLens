@@ -289,7 +289,6 @@ export interface MaintTechHome {
   sub: string;
   /** Open breakdown tickets assigned to this technician: by priority, then newest first. */
   tickets: MaintTicket[];
-  recent: { id: string; linked: boolean; endedAt: number; title: string; repairSeconds: number | null; visits: number }[];
   hint: Hint | null;
   guide: { revision: string; changedSinceLast: boolean };
 }
@@ -306,7 +305,6 @@ export async function maintTechHome(user: CurrentUser, now = Date.now()): Promis
   const asset = new Map(assets.map((a) => [a.id, a]));
   const fault = new Map(faults.map((f) => [f.code, f]));
   const scen = asset.get(SCENARIO.assetId);
-  const done = mine.filter((r) => r.status === "complete" && r.endedAt);
   const hour = Math.floor(plantMinutes(now) / 60);
   const before = hints.find((h) => h.kind === "before_start");
   const lastStart = mine.find((r) => r.guideId === SCENARIO.guideId && r.status === "complete");
@@ -330,14 +328,6 @@ export async function maintTechHome(user: CurrentUser, now = Date.now()): Promis
           status: r.status as MaintTicket["status"],
         };
       }),
-    recent: done.slice(0, 6).map((r) => ({
-      id: r.id,
-      linked: r.guideId !== null,
-      endedAt: r.endedAt!.getTime(),
-      title: `${r.summary ?? r.faultCode} · ${asset.get(r.assetId)?.shortName ?? r.assetId}`,
-      repairSeconds: r.repairSeconds,
-      visits: r.visits,
-    })),
     hint: before ? { lead: before.lead, text: before.text } : null,
     guide: { revision: guide?.revision ?? "", changedSinceLast: !!(guide && lastStart && guide.updatedAt > lastStart.andonAt) },
   };

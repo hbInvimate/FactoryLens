@@ -1,92 +1,36 @@
-// The Maintenance sidebar shell, for all three Maintenance roles: same layout as the Quality shells (TechShell,
-// SupervisorShell). On top the cost centers (for the Maintenance Technician with a red badge of their open tickets
-// on each), then the role's own pages.
+// The Maintenance sidebar shell, for all four Maintenance roles: same layout as the Quality shells (TechShell,
+// SupervisorShell): Dashboard, Update SOP, SOP history and Measurements for the picked type, then the role's own pages.
+// The maintenance types are tabs in each page's header (TypeHeader), with the technician's open-ticket badges.
 // Below 1024 px the sidebar is behind the ☰ menu.
-import { Suspense, cache, type ReactNode } from "react";
-import { connection } from "next/server";
+import type { ReactNode } from "react";
 import { SignedInUser } from "@/components/auth/SignedInUser";
 import { NavItem } from "@/components/ds";
 import { MenuDrawer } from "@/components/tasks/MenuDrawer";
 import { Brand } from "@/components/tasks/TechShell";
-import { currentUser } from "@/lib/auth/server";
-import { LABOUR_CHILDREN, MAINT_BASE, ROLE_NAV, TECH_LABOUR_CHILDREN, type MaintArea, type MaintCurrent } from "@/lib/maintenance/nav";
-import { openCounts, type OpenCounts } from "@/lib/maintenance/tpm";
-
-/** Once per request: the side panel is drawn twice (the menu and the sidebar). */
-const techCounts = cache(async (): Promise<OpenCounts | null> => {
-  await connection();
-  try {
-    const user = await currentUser();
-    return user ? await openCounts(user) : null;
-  } catch {
-    return null;
-  }
-});
-
-/** A red number that pulses: the technician's open tickets. Nothing when there are none. */
-function Badge({ n, name }: { n: number; name: string }) {
-  if (n <= 0) return null;
-  return (
-    <span
-      className="ml-auto inline-flex h-6 min-w-6 flex-none animate-pulse items-center justify-center rounded-full bg-red px-1.5 text-[13px] font-bold text-on-strong motion-reduce:animate-none"
-      aria-label={`${n} open`}
-      data-testid={`badge-${name}`}
-    >
-      {n}
-    </span>
-  );
-}
-
-function TechLinks({ base, current, counts }: { base: string; current: MaintCurrent; counts: OpenCounts | null }) {
-  return TECH_LABOUR_CHILDREN.map((c) => (
-    <NavItem key={c.key} href={c.href(base)} active={current.costCenter === c.key} className="min-h-[44px] text-[15px]">
-      <span className="min-w-0">{c.label}</span>
-      {counts && <Badge n={counts[c.badge]} name={c.badge} />}
-    </NavItem>
-  ));
-}
-
-async function TechLinksWithCounts({ base, current }: { base: string; current: MaintCurrent }) {
-  return <TechLinks base={base} current={current} counts={await techCounts()} />;
-}
-
-function Heading({ children }: { children: string }) {
-  return <p className="px-4 pt-2 text-[12px] font-semibold tracking-[0.12em] text-subtle uppercase">{children}</p>;
-}
+import { INSIGHT_PAGES, MAINT_BASE, ROLE_NAV, currentType, insightHref, type MaintArea, type MaintCurrent } from "@/lib/maintenance/nav";
 
 function Items({ area, current, extra }: { area: MaintArea; current: MaintCurrent; extra?: ReactNode }) {
   const base = MAINT_BASE[area];
-  const cc = (key: string) => (key === "breakdown" ? base : `${base}/soon/${key}`);
+  const type = currentType(current);
   return (
     <>
-      <Heading>Cost centers</Heading>
-      <details open className="group flex flex-col" data-testid="cost-centers">
-        <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between gap-2 rounded-[12px] px-4 text-[15px] font-semibold whitespace-nowrap text-ink hover:bg-surface-2">
-          Internal labour &amp; overtime
-          <span aria-hidden className="text-[12px] text-muted transition group-open:rotate-0 -rotate-90">
-            ▼
-          </span>
-        </summary>
-        <div className="ml-4 flex flex-col gap-1 border-l border-line pl-2">
-          {area === "maint" ? (
-            <Suspense fallback={<TechLinks base={base} current={current} counts={null} />}>
-              <TechLinksWithCounts base={base} current={current} />
-            </Suspense>
-          ) : (
-            LABOUR_CHILDREN.map((c) => (
-              <NavItem key={c.key} href={cc(c.key)} active={current.costCenter === c.key} className="min-h-[44px] text-[15px]">
-                {c.label}
-              </NavItem>
-            ))
-          )}
-        </div>
-      </details>
-      <Heading>Breakdown repair</Heading>
-      {ROLE_NAV[area].map((n) => (
-        <NavItem key={n.key} href={n.href(base)} active={current.costCenter === "breakdown" && current.page === n.key} activeTone="gray">
-          {n.label}
-        </NavItem>
-      ))}
+      {/* The four pages, for the type picked in the header's tabs or the Dashboard's cards (Breakdown repair first). */}
+      <div className="flex flex-col gap-1.5" data-testid="insight-nav">
+        {INSIGHT_PAGES.map((p) => (
+          <NavItem key={p.key} href={insightHref(area, p.key, type)} active={current.insight === p.key} activeTone="gray">
+            {p.label}
+          </NavItem>
+        ))}
+      </div>
+      {ROLE_NAV[area].length > 0 && (
+        <>
+          {ROLE_NAV[area].map((n) => (
+            <NavItem key={n.key} href={n.href(base)} active={!current.insight && current.page === n.key} activeTone="gray">
+              {n.label}
+            </NavItem>
+          ))}
+        </>
+      )}
       {extra}
     </>
   );
@@ -116,10 +60,11 @@ export function MaintShell({ area, current, extra, children }: { area: MaintArea
 
 /** A Maintenance page: the shell, the heading and the page body. Same heading as the Quality Supervisor pages. */
 export function MaintPage({
-  area, current, title, sub, actions, extra, children,
-}: { area: MaintArea; current: MaintCurrent; title: string; sub: ReactNode; actions?: ReactNode; extra?: ReactNode; children: ReactNode }) {
+  area, current, title, sub, actions, extra, header, children,
+}: { area: MaintArea; current: MaintCurrent; title: string; sub: ReactNode; actions?: ReactNode; extra?: ReactNode; /** Above the page: the type tabs. */ header?: ReactNode; children: ReactNode }) {
   return (
     <MaintShell area={area} current={current} extra={extra}>
+      {header}
       <main className="page-main flex flex-col gap-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col">

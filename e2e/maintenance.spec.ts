@@ -19,30 +19,71 @@ test("each Maintenance role signs in to its own home", async ({ page, context })
   await expect(page.getByTestId("reliability-placeholder")).toBeVisible();
 });
 
-test("the Maintenance Engineer lands on the Overview; each side panel item opens its own page, every number shows —", async ({ page, context }) => {
+const TYPE_TITLES = {
+  breakdown: "Breakdown repair",
+  tpm: "Total productive maintenance (TPM)",
+  predictive: "Predictive maintenance",
+  preventive: "Preventive maintenance",
+} as const;
+
+test("the Maintenance Engineer lands on the Dashboard: Breakdown repair picked, the Quality Engineer's screens under each card and tab", async ({ page }) => {
   await signInAs(page, "maintenance_engineer", "/signin");
   await expect(page).toHaveURL(/localhost:\d+\/maintenance\/engineer$/);
-  await expect(page.getByRole("heading", { name: "Overview", exact: true })).toBeVisible();
-  await expect(page.getByTestId("empty-note")).toHaveText("Empty screen - numbers fill in once jobs are logged. No demo data.");
-  for (const t of ["breakdown", "tpm", "predictive", "preventive"]) await expect(page.getByTestId(`card-${t}`).getByTestId("tile-value")).toHaveText(Array(6).fill("—"));
-  await expect(page.getByTestId("card-breakdown")).toContainText("Top failing machine");
-  // Each side panel item opens its own page: the same six tiles and No jobs yet.
-  const nav = page.getByRole("navigation", { name: "Main" });
-  await expect(nav.getByRole("link")).toHaveText(["Overview", "Breakdown repair", "Total productive maintenance (TPM)", "Predictive maintenance", "Preventive maintenance"]);
-  for (const [label, slug, tile] of [
-    ["Breakdown repair", "breakdown", "MTTR"],
-    ["Total productive maintenance (TPM)", "tpm", "OEE"],
-    ["Predictive maintenance", "predictive", "False alarms"],
-    ["Preventive maintenance", "preventive", "Parts waiting"],
-  ] as const) {
-    await nav.getByRole("link", { name: label }).click();
-    await expect(page).toHaveURL(new RegExp(`/maintenance/engineer/${slug}$`));
-    await expect(page.getByRole("heading", { name: label, exact: true })).toBeVisible();
-    await expect(page.getByTestId(`tiles-${slug}`).filter({ visible: true }).getByTestId("tile-value")).toHaveText(Array(6).fill("—"));
-    await expect(page.getByTestId(`tiles-${slug}`).filter({ visible: true })).toContainText(tile);
-    await expect(page.getByTestId("no-jobs").filter({ visible: true })).toContainText("No jobs yet");
+  const shown = (id: string) => page.getByTestId(id).filter({ visible: true });
+  // The Quality Engineer's Dashboard under the cards.
+  await expect(shown("insight-dashboard").getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
+  await expect(shown("insight-dashboard").getByTestId("dashboard-sub")).toBeVisible();
+  const cards = page.getByTestId("type-cards");
+  await expect(cards.getByRole("link")).toHaveText([/Breakdown repair/, /Total productive maintenance \(TPM\)/, /Predictive maintenance/, /Preventive maintenance/]);
+  await expect(page.getByTestId("type-card-breakdown")).toHaveAttribute("aria-current", "page");
+  for (const slug of ["tpm", "predictive", "preventive", "breakdown"] as const) {
+    await page.getByTestId(`type-card-${slug}`).filter({ visible: true }).click();
+    await expect(page).toHaveURL(slug === "breakdown" ? /\/maintenance\/engineer$/ : new RegExp(`/maintenance/engineer\\?type=${slug}$`));
+    await expect(shown(`type-card-${slug}`)).toHaveAttribute("aria-current", "page");
+    await expect(shown("insight-dashboard").getByTestId("dashboard-sub")).toBeVisible();
+    // The picked type itself under the cards: its name and six numbers.
+    await expect(shown(`type-section-${slug}`).getByTestId("type-title")).toHaveText(TYPE_TITLES[slug]);
+    await expect(shown(`tiles-${slug}`).getByTestId("tile")).toHaveCount(6);
   }
+  // Its links stay on the Maintenance pages and keep the type.
+  await page.getByTestId("type-card-tpm").filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/maintenance\/engineer\?type=tpm$/);
+  await expect(shown("update-sop-button")).toHaveAttribute("href", /^\/maintenance\/engineer\/update-sop\?type=tpm&station=/);
+  // The side panel: no cost centers, the four pages for the picked type.
+  const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
+  await expect(nav.getByTestId("insight-nav").getByRole("link")).toHaveText(["Dashboard", "Update SOP", "SOP history", "Measurements"]);
+  await expect(nav.getByTestId("cost-centers")).toHaveCount(0);
+  // No headings in the side panel: no type name over the four pages, no "Your pages".
+  await expect(nav.locator("p", { hasText: /^(Total productive maintenance \(TPM\)|Breakdown repair|Your pages)$/ })).toHaveCount(0);
+  await nav.getByRole("link", { name: "SOP history" }).click();
+  await expect(page).toHaveURL(/\/maintenance\/engineer\/sop\?type=tpm$/);
+  const tabs = page.getByRole("navigation", { name: "Pick a type" }).filter({ visible: true });
+  await expect(tabs.getByRole("link")).toHaveText(["Breakdown", "TPM", "Predictive", "Preventive"]);
+  await expect(tabs.getByRole("link", { name: "TPM", exact: true })).toHaveAttribute("aria-current", "page");
+  await expect(shown("crumb-type")).toHaveText("TPM");
+  await expect(shown("insight-sop").getByRole("heading", { name: "SOP history", exact: true })).toBeVisible();
+  await expect(shown("type-section-tpm").getByTestId("type-title")).toHaveText(TYPE_TITLES.tpm);
+  await tabs.getByRole("link", { name: "Preventive", exact: true }).click();
+  await expect(page).toHaveURL(/\/maintenance\/engineer\/sop\?type=preventive$/);
+  await expect(shown("type-section-preventive").getByTestId("type-title")).toHaveText(TYPE_TITLES.preventive);
+  for (const [label, path] of [["Update SOP", "update-sop"], ["Measurements", "measurements"]] as const) {
+    await nav.getByRole("link", { name: label }).click();
+    await expect(page).toHaveURL(new RegExp(`/maintenance/engineer/${path}\\?type=preventive$`));
+    await expect(shown(`insight-${path}`).getByRole("heading", { name: label, exact: true })).toBeVisible();
+  }
+  // A filter on the Measurements screen stays on this page and keeps the type.
+  await shown("measurement-filters").getByLabel("Shift").selectOption("B");
+  await expect(page).toHaveURL(/\/maintenance\/engineer\/measurements\?type=preventive&.*shift=B/);
+  await expect(tabs.getByRole("link", { name: "Preventive", exact: true })).toHaveAttribute("aria-current", "page");
+  // The old per-type pages open the Dashboard on that type.
+  await page.goto("/maintenance/engineer/tpm");
+  await expect(page).toHaveURL(/\/maintenance\/engineer\?type=tpm$/);
   await expect(page.getByTestId("signed-in-user").filter({ visible: true })).toContainText("Maintenance Engineer");
+});
+
+test("the Maintenance Engineer stays out of the other roles' pages and the Quality Engineer's", async ({ page, context }) => {
+  await signInAs(page, "maintenance_engineer", "/signin");
+  await expect(page).toHaveURL(/localhost:\d+\/maintenance\/engineer$/);
   // Same gate as the other roles: not the Reliability Engineer's or the Quality Engineer's pages.
   await page.goto("/maintenance/reliability");
   await expect(page.getByRole("heading", { name: "This page is for Reliability Engineers" })).toBeVisible();
@@ -55,6 +96,26 @@ test("the Maintenance Engineer lands on the Overview; each side panel item opens
   await expect(page).toHaveURL(/\/maintenance\/reliability$/);
   await page.goto("/maintenance/engineer");
   await expect(page.getByRole("heading", { name: "This page is for Maintenance Engineers" })).toBeVisible();
+});
+
+test("every Maintenance role has Dashboard, Update SOP, SOP history and Measurements for the picked type", async ({ page, context }) => {
+  for (const [who, base] of [["maintenance_technician", "/maintenance/technician"], ["maintenance_supervisor", "/maintenance/supervisor"], ["reliability_engineer", "/maintenance/reliability"]] as const) {
+    await signInAs(page, who, "/signin");
+    await expect(page).toHaveURL(new RegExp(`${base}$`));
+    const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
+    await expect(nav.getByTestId("insight-nav").getByRole("link")).toHaveText(["Dashboard", "Update SOP", "SOP history", "Measurements"]);
+    await nav.getByTestId("insight-nav").getByRole("link", { name: "Dashboard" }).click();
+    await expect(page).toHaveURL(new RegExp(`${base}/dashboard$`));
+    await expect(page.getByTestId("type-card-breakdown")).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("insight-dashboard").filter({ visible: true }).getByTestId("dashboard-sub")).toBeVisible();
+    await page.getByTestId("type-card-tpm").click();
+    await expect(page).toHaveURL(new RegExp(`${base}/dashboard\\?type=tpm$`));
+    await expect(page.getByTestId("insight-dashboard").filter({ visible: true }).getByTestId("dashboard-sub")).toBeVisible();
+    await nav.getByRole("link", { name: "Measurements" }).click();
+    await expect(page).toHaveURL(new RegExp(`${base}/measurements\\?type=tpm$`));
+    await expect(page.getByTestId("insight-measurements").filter({ visible: true }).getByTestId("measurement-filters")).toBeVisible();
+    await context.clearCookies();
+  }
 });
 
 test("Quality and Maintenance accounts are kept apart", async ({ page, context }) => {
@@ -86,34 +147,45 @@ test("signed out, Maintenance pages go to the one sign-in and come back after it
   await expect(page).toHaveURL(/localhost:\d+\/maintenance\/supervisor$/);
 });
 
-test("the cost centers list only Internal labour & overtime; Preventive maintenance opens Coming soon", async ({ page }) => {
+test("the technician's work pages switch types with tabs in the header; Preventive maintenance opens Coming soon", async ({ page }) => {
   await signInAs(page, "maintenance_technician", "/signin");
   await expect(page).toHaveURL(/\/maintenance\/technician$/);
-  const nav = page.getByRole("navigation", { name: "Main" });
-  // Only Internal labour & overtime is listed; the other cost centers are not linked, but their pages remain.
-  for (const gone of ["Spare parts & MRO inventory", "External contractors & OEM services", "Software, sensors & compliance"]) {
-    await expect(nav.getByRole("link", { name: gone })).toHaveCount(0);
-  }
-  await expect(nav.getByText("Internal labour & overtime")).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
+  // No cost centers in the side panel: the types are the tabs in the header. One Repairs item, no Past repairs.
+  await expect(nav.getByTestId("cost-centers")).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Spare parts & MRO inventory" })).toHaveCount(0);
+  await expect(nav.getByRole("link", { name: "Repairs", exact: true })).toHaveCount(1);
+  await expect(nav.getByRole("link", { name: "Past repairs" })).toHaveCount(0);
+  // The Repairs page has no type tabs; the TPM and Coming soon pages do.
+  const tabs = page.getByRole("navigation", { name: "Pick a type" }).filter({ visible: true });
+  await expect(page.getByTestId("type-header")).toHaveCount(0);
+  await page.goto("/maintenance/technician/tpm");
+  await expect(tabs.getByRole("link")).toHaveText([/^Breakdown/, /^TPM/, /^Predictive/, /^Preventive/]);
+  await expect(tabs.getByRole("link", { name: "TPM" })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("link", { name: "Breakdown" }).click();
+  await expect(page).toHaveURL(/\/maintenance\/technician$/);
+  await expect(page.getByTestId("type-header").filter({ visible: true })).toHaveCount(0);
   await page.goto("/maintenance/technician/soon/spare-parts");
   await expect(page.getByTestId("coming-soon").filter({ visible: true })).toContainText("Spare parts & MRO inventory is coming soon");
-  await nav.getByRole("link", { name: "Preventive maintenance" }).click();
+  await page.goto("/maintenance/technician/tpm");
+  await tabs.getByRole("link", { name: "Preventive" }).click();
   await expect(page.getByTestId("coming-soon").filter({ visible: true })).toContainText("Preventive maintenance is coming soon");
-  await nav.getByRole("link", { name: "Breakdown repair" }).click();
+  await expect(tabs.getByRole("link", { name: "Preventive" })).toHaveAttribute("aria-current", "page");
+  await tabs.getByRole("link", { name: "Breakdown" }).click();
   await expect(page).toHaveURL(/\/maintenance\/technician$/);
   await page.goto("/maintenance/technician/soon/not-a-page");
   await expect(page.getByText(/could not be found|not found/i).first()).toBeVisible();
 });
 
-test("TPM: closed tickets on the left, the technician's open tickets on the right, badges on the side panel", async ({ page }) => {
+test("TPM: closed tickets on the left, the technician's open tickets on the right, badges on the type tabs", async ({ page }) => {
   await signInAs(page, "maintenance_technician", "/signin");
   await expect(page).toHaveURL(/\/maintenance\/technician$/);
-  const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
+  await page.goto("/maintenance/technician/tpm");
+  const nav = page.getByRole("navigation", { name: "Pick a type" }).filter({ visible: true });
   await expect(nav.getByTestId("badge-tpm")).toHaveText("4");
   await expect(nav.getByTestId("badge-predictive")).toHaveCount(0);
   await expect(nav.getByTestId("badge-preventive")).toHaveCount(0);
-  await nav.getByRole("link", { name: "Total productive maintenance (TPM)" }).click();
-  await expect(page).toHaveURL(/\/maintenance\/technician\/tpm$/);
+  await expect(nav.getByRole("link", { name: "TPM" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Total productive maintenance (TPM)" })).toBeVisible();
 
   const open = page.getByTestId("open-ticket");
@@ -267,7 +339,7 @@ test("a whole TPM ticket: the PDF checks, SAFETY stops, a leak with photo and ta
   await expect(page.getByTestId("closed-notice")).toHaveText("TPM-1185 closed");
   await expect(page.getByTestId("closed-ticket").first()).toHaveAttribute("data-ticket", "tpm-demo-1185");
   await expect(page.getByTestId("no-open-tickets")).toBeVisible();
-  const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
+  const nav = page.getByRole("navigation", { name: "Pick a type" }).filter({ visible: true });
   await expect(nav.getByTestId("badge-tpm")).toHaveCount(0);
   await page.goto("/maintenance/technician/tpm/tpm-demo-1185");
   await expect(page.getByTestId("tpm-status")).toHaveText("Closed");

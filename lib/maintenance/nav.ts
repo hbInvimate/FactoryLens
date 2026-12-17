@@ -1,14 +1,17 @@
-// The Maintenance sidebar: the cost centers (only Breakdown repair is built) and each role's own pages.
+// The Maintenance sidebar: Dashboard, Update SOP, SOP history and Measurements, and each role's own pages.
+// The maintenance types are tabs in the page header (components/maintenance/TypeHeader.tsx).
 // Everything not built yet opens one "Coming soon" page, at <role base>/soon/<slug>.
 import type { Area } from "@/lib/auth/roles";
+import { MAINT_TYPES, type MaintTypeSlug } from "./engineer";
 
-export type MaintArea = Extract<Area, "maint" | "maint_supervisor" | "reliability">;
+export type MaintArea = Extract<Area, "maint" | "maint_supervisor" | "reliability" | "maint_engineer">;
 
 /** Where each Maintenance role's pages start. */
 export const MAINT_BASE: Record<MaintArea, string> = {
   maint: "/maintenance/technician",
   maint_supervisor: "/maintenance/supervisor",
   reliability: "/maintenance/reliability",
+  maint_engineer: "/maintenance/engineer",
 };
 
 /** The pages that are not built yet. The title is the page heading; `line` says what it will be for. */
@@ -29,31 +32,11 @@ export type SoonSlug = keyof typeof SOON;
 
 export const isSoonSlug = (s: string): s is SoonSlug => Object.hasOwn(SOON, s);
 
-/**
- * The cost centers in the sidebar: only Internal labour & overtime, with Breakdown repair and Preventive maintenance
- * under it. Spare parts, contractors and software/sensors are no longer linked; their Coming soon pages stay.
- */
-export const LABOUR_CHILDREN = [
-  { key: "breakdown", label: "Breakdown repair" },
-  { key: "preventive-maintenance", label: "Preventive maintenance" },
-] as const;
-
-/**
- * The Maintenance Technician's items under Internal labour & overtime: each shows a red badge with their open tickets.
- * `badge` is the key in OpenCounts.
- */
-export const TECH_LABOUR_CHILDREN = [
-  { key: "breakdown", label: "Breakdown repair", href: (b: string) => b, badge: "breakdown" },
-  { key: "tpm", label: "Total productive maintenance (TPM)", href: (b: string) => `${b}/tpm`, badge: "tpm" },
-  { key: "predictive-maintenance", label: "Predictive maintenance", href: (b: string) => `${b}/soon/predictive-maintenance`, badge: "predictive" },
-  { key: "preventive-maintenance", label: "Preventive maintenance", href: (b: string) => `${b}/soon/preventive-maintenance`, badge: "preventive" },
-] as const;
-
-/** Each role's own pages, under the "Breakdown repair" heading. `soon` pages open the Coming soon page. */
+/** Each role's own pages, below the four pages. `soon` pages open the Coming soon page. */
 export const ROLE_NAV: Record<MaintArea, { key: string; label: string; href: (base: string) => string }[]> = {
   maint: [
+    // Open tickets and past repairs, on one page.
     { key: "repairs", label: "Repairs", href: (b) => b },
-    { key: "past", label: "Past repairs", href: (b) => `${b}/past` },
   ],
   maint_supervisor: [
     { key: "home", label: "Home", href: (b) => b },
@@ -62,12 +45,55 @@ export const ROLE_NAV: Record<MaintArea, { key: string; label: string; href: (ba
     { key: "tasks", label: "Tasks", href: (b) => `${b}/soon/tasks` },
   ],
   reliability: [{ key: "home", label: "Home", href: (b) => b }],
+  // The Maintenance Engineer's home is the Dashboard.
+  maint_engineer: [],
 };
+
+/**
+ * The pages every Maintenance role has, for each maintenance type: the sidebar shows them under the type that is
+ * picked (Breakdown repair first), and each page switches between the types with cards (Dashboard) or tabs.
+ */
+export const INSIGHT_PAGES = [
+  { key: "dashboard", label: "Dashboard" },
+  { key: "update-sop", label: "Update SOP" },
+  { key: "sop", label: "SOP history" },
+  { key: "measurements", label: "Measurements" },
+] as const;
+
+export type InsightKey = (typeof INSIGHT_PAGES)[number]["key"];
+
+export const DEFAULT_TYPE: MaintTypeSlug = "breakdown";
+
+export const isMaintType = (s: unknown): s is MaintTypeSlug => MAINT_TYPES.some((t) => t.slug === s);
+
+/** An insight page of a role, for one type. The Maintenance Engineer's Dashboard is their home. Breakdown needs no ?type. */
+export function insightHref(area: MaintArea, page: InsightKey, type: MaintTypeSlug = DEFAULT_TYPE): string {
+  const base = MAINT_BASE[area];
+  const path = page === "dashboard" ? (area === "maint_engineer" ? base : `${base}/dashboard`) : `${base}/${page}`;
+  return type === DEFAULT_TYPE ? path : `${path}?type=${type}`;
+}
+
+/** The cost center a type is: what a page is about. */
+const TYPE_CC: Record<MaintTypeSlug, MaintCurrent["costCenter"]> = {
+  breakdown: "breakdown",
+  tpm: "tpm",
+  predictive: "predictive-maintenance",
+  preventive: "preventive-maintenance",
+};
+
+export const typeCurrent = (type: MaintTypeSlug, insight: InsightKey): MaintCurrent => ({ costCenter: TYPE_CC[type], insight });
+
+/** The type a page is about: from its cost center, Breakdown repair for everything else. */
+export function currentType(c: MaintCurrent): MaintTypeSlug {
+  return (Object.keys(TYPE_CC) as MaintTypeSlug[]).find((t) => TYPE_CC[t] === c.costCenter) ?? DEFAULT_TYPE;
+}
 
 /** Which sidebar items a page marks: the cost center and the role page. */
 export interface MaintCurrent {
   costCenter: "breakdown" | "tpm" | SoonSlug;
   page?: string;
+  /** On a Dashboard, Update SOP, SOP history or Measurements page. */
+  insight?: InsightKey;
 }
 
 export function soonCurrent(slug: SoonSlug): MaintCurrent {

@@ -1,8 +1,6 @@
-// /maintenance/engineer/breakdown: the Maintenance Engineer's Breakdown repair page.
-import { EngineerTypePage } from "@/components/maintenance/EngineerScreens";
-
-export const metadata = { title: "FactoryLens AI: Breakdown repair" };
+// /maintenance/engineer/breakdown: moved. Breakdown repair is now a card on the Maintenance Engineer's Dashboard.
+import { permanentRedirect } from "next/navigation";
 
 export default function EngineerBreakdown() {
-  return <EngineerTypePage slug="breakdown" />;
+  permanentRedirect("/maintenance/engineer");
 }

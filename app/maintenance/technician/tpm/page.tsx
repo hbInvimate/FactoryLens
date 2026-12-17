@@ -9,6 +9,7 @@ import { ButtonLink, Card, Chip, cx } from "@/components/ds";
 import { ClosedNotice } from "@/components/maintenance/ClosedNotice";
 import { ResetTpmDemo } from "@/components/maintenance/ResetTpmDemo";
 import { MaintShell } from "@/components/maintenance/MaintShell";
+import { WorkHeader } from "@/components/maintenance/TypeHeader";
 import { ROLE_LABEL } from "@/lib/auth/roles";
 import { currentUser } from "@/lib/auth/server";
 import { closedParam } from "@/lib/maintenance/model";
@@ -171,7 +172,9 @@ export default function TpmHome({ searchParams }: { searchParams: Promise<Record
   return (
     <Gate area="maint" next="/maintenance/technician/tpm">
       <MaintShell area="maint" current={{ costCenter: "tpm" }}>
-        <main className="page-main flex flex-1 flex-col gap-5 lg:h-dvh lg:max-h-dvh lg:flex-none lg:overflow-hidden">
+        <WorkHeader type="tpm" />
+        {/* One screen tall on a wide screen: the screen less the 64 px header. */}
+        <main className="page-main flex flex-1 flex-col gap-5 lg:h-[calc(100dvh-64px)] lg:max-h-[calc(100dvh-64px)] lg:flex-none lg:overflow-hidden">
           <Suspense fallback={<p className="text-[17px] text-muted">Loading…</p>}>
             <Content searchParams={searchParams} />
           </Suspense>

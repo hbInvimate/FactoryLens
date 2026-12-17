@@ -1,8 +1,6 @@
-// /maintenance/engineer/tpm: the Maintenance Engineer's Total productive maintenance page.
-import { EngineerTypePage } from "@/components/maintenance/EngineerScreens";
-
-export const metadata = { title: "FactoryLens AI: Total productive maintenance" };
+// /maintenance/engineer/tpm: moved. TPM is now a card on the Maintenance Engineer's Dashboard.
+import { permanentRedirect } from "next/navigation";
 
 export default function EngineerTpm() {
-  return <EngineerTypePage slug="tpm" />;
+  permanentRedirect("/maintenance/engineer?type=tpm");
 }
