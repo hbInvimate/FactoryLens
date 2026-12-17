@@ -33,7 +33,7 @@ export interface PmPastDue extends Base {
   daysOverdue: number;
   /** "Was due Tue 15 Dec · ~1.5 h" */
   wasDue: string;
-  /** "Supervisor alerted · slot not booked", "Parts reserved: caps ×8, shunt" */
+  /** "Supervisor alerted · slot not booked", "Parts reserved: electrode caps ×8, shunt" */
   note: string;
   /** No downtime booked: "Ask for a slot" shows. */
   noSlot: boolean;

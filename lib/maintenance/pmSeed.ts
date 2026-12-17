@@ -71,7 +71,7 @@ const PLANS: Plan[] = [
     summary: "servo gun 2",
     days: 30,
     minutes: 45,
-    parts: [{ name: "Caps", qty: 8, step: 4 }, { name: "Shunt", qty: 1, step: 4 }],
+    parts: [{ name: "Electrode caps", qty: 8, step: 4 }, { name: "Shunt", qty: 1, step: 4 }],
   },
 ];
 const plan = (id: string) => PLANS.find((p) => p.id === id)!;

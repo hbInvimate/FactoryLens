@@ -185,7 +185,7 @@ test("Preventive maintenance: past due, today, coming up and older than a month"
   await expect(past.getByTestId("ticket-no")).toHaveText(["PM-2041", "PM-2038"]);
   await expect(past.first().getByTestId("overdue")).toHaveText("3 days overdue");
   await expect(past.first()).toContainText("Supervisor alerted · slot not booked");
-  await expect(past.nth(1)).toContainText("Parts reserved: caps ×8, shunt");
+  await expect(past.nth(1)).toContainText("Parts reserved: electrode caps ×8, shunt");
   await expect(past.first().getByTestId("ask-for-slot")).toBeVisible();
   await expect(past.nth(1).getByTestId("ask-for-slot")).toHaveCount(0);
   const today = page.getByTestId("pm-today");
