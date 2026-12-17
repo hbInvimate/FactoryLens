@@ -1,9 +1,11 @@
 // The Maintenance sidebar shell, for all three Maintenance roles: same layout as the Quality shells (TechShell,
-// SupervisorShell). On top the cost centers (for the Maintenance Technician with a red badge of their open tickets
-// on each), then the role's own pages.
+// SupervisorShell). Supervisor and Reliability Engineer: the cost centers, then the role's own pages, the user box at
+// the bottom. Maintenance Technician: only the four maintenance types with a red badge of their open tickets on each,
+// and a profile menu at the top right instead of the user box.
 // Below 1024 px the sidebar is behind the ☰ menu.
 import { Suspense, cache, type ReactNode } from "react";
 import { connection } from "next/server";
+import { ProfileMenu } from "@/components/auth/ProfileMenu";
 import { SignedInUser } from "@/components/auth/SignedInUser";
 import { NavItem } from "@/components/ds";
 import { MenuDrawer } from "@/components/tasks/MenuDrawer";
@@ -57,6 +59,18 @@ function Heading({ children }: { children: string }) {
 function Items({ area, current, extra }: { area: MaintArea; current: MaintCurrent; extra?: ReactNode }) {
   const base = MAINT_BASE[area];
   const cc = (key: string) => (key === "breakdown" ? base : `${base}/soon/${key}`);
+  // The Maintenance Technician: only the four maintenance types, each with its badge. Repairs and Past repairs open
+  // from inside Breakdown repair ("See all past repairs").
+  if (area === "maint") {
+    return (
+      <>
+        <Suspense fallback={<TechLinks base={base} current={current} counts={null} />}>
+          <TechLinksWithCounts base={base} current={current} />
+        </Suspense>
+        {extra}
+      </>
+    );
+  }
   return (
     <>
       <Heading>Cost centers</Heading>
@@ -68,17 +82,11 @@ function Items({ area, current, extra }: { area: MaintArea; current: MaintCurren
           </span>
         </summary>
         <div className="ml-4 flex flex-col gap-1 border-l border-line pl-2">
-          {area === "maint" ? (
-            <Suspense fallback={<TechLinks base={base} current={current} counts={null} />}>
-              <TechLinksWithCounts base={base} current={current} />
-            </Suspense>
-          ) : (
-            LABOUR_CHILDREN.map((c) => (
-              <NavItem key={c.key} href={cc(c.key)} active={current.costCenter === c.key} className="min-h-[44px] text-[15px]">
-                {c.label}
-              </NavItem>
-            ))
-          )}
+          {LABOUR_CHILDREN.map((c) => (
+            <NavItem key={c.key} href={cc(c.key)} active={current.costCenter === c.key} className="min-h-[44px] text-[15px]">
+              {c.label}
+            </NavItem>
+          ))}
         </div>
       </details>
       <Heading>Breakdown repair</Heading>
@@ -93,6 +101,7 @@ function Items({ area, current, extra }: { area: MaintArea; current: MaintCurren
 }
 
 export function MaintShell({ area, current, extra, children }: { area: MaintArea; current: MaintCurrent; /** Below the role's pages (Start a repair). */ extra?: ReactNode; children: ReactNode }) {
+  if (area === "maint") return <MaintTechShell current={current} extra={extra}>{children}</MaintTechShell>;
   return (
     <div className="flex min-h-dvh flex-1 flex-col bg-page lg:flex-row print:block print:min-h-0">
       <header className="flex flex-none items-center gap-3 border-b border-line bg-surface px-4 py-2 lg:hidden print:hidden">
@@ -110,6 +119,38 @@ export function MaintShell({ area, current, extra, children }: { area: MaintArea
         <SignedInUser area={area} />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * The Maintenance Technician's shell: the four maintenance types in the sidebar, no user box; the profile menu (name,
+ * Show demo data, Reset demo, Sign out) at the top right of every page. One top bar for every width: on a narrow
+ * screen it also holds the ☰ menu and the logo.
+ */
+function MaintTechShell({ current, extra, children }: { current: MaintCurrent; extra?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex min-h-dvh flex-1 flex-col bg-page lg:flex-row print:block print:min-h-0">
+      <aside className="hidden flex-none flex-col gap-4 overflow-y-auto border-r border-line bg-surface px-4 py-6 lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-[264px] print:hidden">
+        <Brand />
+        <nav aria-label="Main" className="flex flex-col gap-1.5">
+          <Items area="maint" current={current} extra={extra} />
+        </nav>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="flex h-14 flex-none items-center gap-3 border-b border-line bg-surface px-4 lg:border-none lg:bg-transparent lg:px-8 print:hidden">
+          <span className="flex items-center gap-3 lg:hidden">
+            <MenuDrawer>
+              <Items area="maint" current={current} extra={extra} />
+            </MenuDrawer>
+            <Brand />
+          </span>
+          <span className="ml-auto">
+            <ProfileMenu />
+          </span>
+        </header>
+        {children}
+      </div>
     </div>
   );
 }

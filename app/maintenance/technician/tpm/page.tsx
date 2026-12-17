@@ -171,7 +171,7 @@ export default function TpmHome({ searchParams }: { searchParams: Promise<Record
   return (
     <Gate area="maint" next="/maintenance/technician/tpm">
       <MaintShell area="maint" current={{ costCenter: "tpm" }}>
-        <main className="page-main flex flex-1 flex-col gap-5 lg:h-dvh lg:max-h-dvh lg:flex-none lg:overflow-hidden">
+        <main className="page-main flex flex-1 flex-col gap-5 lg:h-[calc(100dvh-3.5rem)] lg:max-h-[calc(100dvh-3.5rem)] lg:flex-none lg:overflow-hidden">
           <Suspense fallback={<p className="text-[17px] text-muted">Loading…</p>}>
             <Content searchParams={searchParams} />
           </Suspense>

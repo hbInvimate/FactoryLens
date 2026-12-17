@@ -236,7 +236,7 @@ export default function PmHome({ searchParams }: { searchParams: Promise<Record<
   return (
     <Gate area="maint" next={PM_BASE}>
       <MaintShell area="maint" current={{ costCenter: "preventive-maintenance" }}>
-        <main className="page-main flex flex-1 flex-col gap-5 xl:h-dvh xl:max-h-dvh xl:flex-none xl:overflow-hidden">
+        <main className="page-main flex flex-1 flex-col gap-5 xl:h-[calc(100dvh-3.5rem)] xl:max-h-[calc(100dvh-3.5rem)] xl:flex-none xl:overflow-hidden">
           <Suspense fallback={<p className="text-[17px] text-muted">Loading…</p>}>
             <Content searchParams={searchParams} />
           </Suspense>

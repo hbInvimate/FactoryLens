@@ -7,7 +7,14 @@ import { signInAs } from "./auth-helpers";
 test.use({ storageState: { cookies: [], origins: [] } });
 test.describe.configure({ mode: "serial" });
 
-const userBox = (page: Page) => page.getByTestId("signed-in-user").filter({ visible: true });
+/** The signed-in person's box: on Maintenance Technician pages it is in the profile menu, opened first. */
+async function userBox(page: Page) {
+  const box = page.getByTestId("signed-in-user").filter({ visible: true });
+  const button = page.getByTestId("profile-button").filter({ visible: true });
+  await button.or(box).first().waitFor();
+  if (!(await box.count())) await button.click();
+  return box;
+}
 const nav = (page: Page) => page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
 const ticket1184 = (page: Page) => page.locator('[data-testid=open-ticket][data-ticket="tpm-demo-1184"]');
 
@@ -21,9 +28,9 @@ test("Show demo data OFF hides every demo ticket, ON shows them, and Reset TPM d
 
   // OFF: no demo tickets, label, Reset TPM demo or badges, on the TPM page and the Breakdown repair home.
   await page.goto("/maintenance/technician/tpm");
-  await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "true");
-  await userBox(page).getByTestId("demo-switch").click();
-  await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
+  await expect((await userBox(page)).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "true");
+  await (await userBox(page)).getByTestId("demo-switch").click();
+  await expect((await userBox(page)).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
   await expect(page.getByTestId("no-open-tickets")).toBeVisible();
   await expect(page.getByTestId("no-closed-tickets")).toBeVisible();
   await expect(page.getByText("Demo data", { exact: true })).toHaveCount(0);
@@ -33,10 +40,10 @@ test("Show demo data OFF hides every demo ticket, ON shows them, and Reset TPM d
   await nav(page).getByRole("link", { name: "Breakdown repair" }).click();
   await expect(page).toHaveURL(/\/maintenance\/technician$/);
   await expect(page.getByTestId("no-tickets")).toBeVisible();
-  await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
+  await expect((await userBox(page)).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
 
   // ON: the demo tickets, the label and Reset TPM demo are back.
-  await userBox(page).getByTestId("demo-switch").click();
+  await (await userBox(page)).getByTestId("demo-switch").click();
   await expect(page.getByTestId("ticket").first()).toBeVisible();
   await expect(nav(page).getByTestId("badge-tpm")).toHaveText("4");
   await nav(page).getByRole("link", { name: "Total productive maintenance (TPM)" }).click();
@@ -68,7 +75,7 @@ test("Reset demo in the user box puts every demo ticket back to the start", asyn
   await page.goto("/maintenance/technician/tpm");
   await expect(ticket1184(page)).toHaveAttribute("data-status", "in_progress");
   page.once("dialog", (d) => void d.accept());
-  await userBox(page).getByTestId("reset-demo").click();
+  await (await userBox(page)).getByTestId("reset-demo").click();
   await expect(ticket1184(page)).toHaveAttribute("data-status", "not_started");
   await expect(page.getByTestId("closed-count")).toHaveText("60 closed · scroll for more");
   await expect(nav(page).getByTestId("badge-tpm")).toHaveText("4");
@@ -85,22 +92,22 @@ test("the demo switch and the lists agree after navigating with the side panel",
   // Let the side panel prefetch the TPM page while OFF.
   await side.getByRole("link", { name: "Total productive maintenance (TPM)" }).hover();
   await page.waitForTimeout(1500);
-  await userBox(page).getByTestId("demo-switch").click();
-  await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "true");
+  await (await userBox(page)).getByTestId("demo-switch").click();
+  await expect((await userBox(page)).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "true");
   await page.waitForTimeout(1500);
   await side.getByRole("link", { name: "Total productive maintenance (TPM)" }).click();
   await expect(page).toHaveURL(/\/maintenance\/technician\/tpm$/);
   await expect(page.getByTestId("closed-count").filter({ visible: true })).toHaveText(/^6[01] closed/);
-  await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "true");
+  await expect((await userBox(page)).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "true");
   // OFF on the TPM page, then back to Breakdown repair and TPM again: OFF everywhere.
-  await userBox(page).getByTestId("demo-switch").click();
+  await (await userBox(page)).getByTestId("demo-switch").click();
   await expect(page.getByTestId("no-closed-tickets").filter({ visible: true })).toBeVisible();
   await side.getByRole("link", { name: "Breakdown repair" }).click();
   await expect(page).toHaveURL(/\/maintenance\/technician$/);
-  await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
+  await expect((await userBox(page)).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
   await side.getByRole("link", { name: "Total productive maintenance (TPM)" }).click();
   await expect(page).toHaveURL(/\/maintenance\/technician\/tpm$/);
-  await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
+  await expect((await userBox(page)).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
   await expect(page.getByTestId("no-closed-tickets").filter({ visible: true })).toBeVisible();
   await expect(page.getByText("Demo data", { exact: true }).filter({ visible: true })).toHaveCount(0);
 });

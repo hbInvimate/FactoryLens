@@ -7,7 +7,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 test("each Maintenance role signs in to its own home", async ({ page, context }) => {
   await signInAs(page, "maintenance_technician", "/signin");
   await expect(page).toHaveURL(/\/maintenance\/technician$/);
-  await expect(page.getByTestId("signed-in-user")).toContainText(testUser("maintenance_technician").name);
+  await expect(await userBox(page)).toContainText(testUser("maintenance_technician").name);
   await context.clearCookies();
 
   await signInAs(page, "maintenance_supervisor", "/signin");
@@ -120,15 +120,21 @@ test("signed out, Maintenance pages go to the one sign-in and come back after it
   await expect(page).toHaveURL(/localhost:\d+\/maintenance\/supervisor$/);
 });
 
-test("the cost centers list only Internal labour & overtime; Preventive maintenance opens the PM page", async ({ page }) => {
+test("the side panel lists only the four maintenance types; Preventive maintenance opens the PM page", async ({ page }) => {
   await signInAs(page, "maintenance_technician", "/signin");
   await expect(page).toHaveURL(/\/maintenance\/technician$/);
-  const nav = page.getByRole("navigation", { name: "Main" });
-  // Only Internal labour & overtime is listed; the other cost centers are not linked, but their pages remain.
+  const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
+  await expect(nav.getByRole("link")).toHaveText([/^Breakdown repair/, /^Total productive maintenance \(TPM\)/, /^Predictive maintenance/, /^Preventive maintenance/]);
+  // No cost center headings, no Repairs / Past repairs section and no user box: those moved into the pages and the profile menu.
+  await expect(page.getByText("Internal labour & overtime")).toHaveCount(0);
+  await expect(page.getByText("Cost centers", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("complementary").getByTestId("demo-switch")).toHaveCount(0);
+  await page.getByRole("link", { name: "See all past repairs" }).click();
+  await expect(page).toHaveURL(/\/maintenance\/technician\/past$/);
+  // The other cost centers are not linked, but their pages remain.
   for (const gone of ["Spare parts & MRO inventory", "External contractors & OEM services", "Software, sensors & compliance"]) {
     await expect(nav.getByRole("link", { name: gone })).toHaveCount(0);
   }
-  await expect(nav.getByText("Internal labour & overtime")).toBeVisible();
   await page.goto("/maintenance/technician/soon/spare-parts");
   await expect(page.getByTestId("coming-soon").filter({ visible: true })).toContainText("Spare parts & MRO inventory is coming soon");
   await nav.getByRole("link", { name: "Preventive maintenance" }).click();
@@ -515,27 +521,34 @@ test("a whole TPM ticket: the PDF checks, SAFETY stops, a leak with photo and ta
   await expect(ticket.getByTestId("repair-status")).toHaveText("Not started");
 });
 
-const userBox = (page: Page) => page.getByTestId("signed-in-user").filter({ visible: true });
+/** The signed-in person's box: on Maintenance Technician pages it is in the profile menu, opened first. */
+async function userBox(page: Page) {
+  const box = page.getByTestId("signed-in-user").filter({ visible: true });
+  const button = page.getByTestId("profile-button").filter({ visible: true });
+  await button.or(box).first().waitFor();
+  if (!(await box.count())) await button.click();
+  return box;
+}
 
 test("Show demo data: OFF hides the demo tickets, ON shows them with Reset demo; saved per person", async ({ page }) => {
   // Only this test signs in as the third technician; their switch starts OFF.
   await signInAs(page, "maintenance_technician3", "/signin");
   await expect(page).toHaveURL(/\/maintenance\/technician$/);
-  await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
-  await expect(userBox(page).getByTestId("reset-demo")).toHaveCount(0);
+  await expect((await userBox(page)).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
+  await expect((await userBox(page)).getByTestId("reset-demo")).toHaveCount(0);
   await page.goto("/maintenance/technician/tpm");
   await expect(page.getByTestId("no-closed-tickets")).toBeVisible();
   await expect(page.getByTestId("closed-count")).toHaveText("0 closed");
   await expect(page.getByText("Demo data", { exact: true })).toHaveCount(0);
 
   // ON: the demo tickets show, with the label, and Reset demo is there.
-  await userBox(page).getByTestId("demo-switch").click();
+  await (await userBox(page)).getByTestId("demo-switch").click();
   await expect(page.getByTestId("closed-count")).toHaveText(/^6[01] closed/);
   await expect(page.getByText("Demo data", { exact: true })).toBeVisible();
-  await expect(userBox(page).getByTestId("reset-demo")).toBeVisible();
+  await expect((await userBox(page)).getByTestId("reset-demo")).toBeVisible();
   // Saved: still ON after a reload.
   await page.reload();
-  await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "true");
+  await expect((await userBox(page)).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "true");
   await expect(page.getByTestId("closed-ticket").first()).toBeVisible();
   // Reset demo asks first; Cancel changes nothing.
   let asked = "";
@@ -543,18 +556,18 @@ test("Show demo data: OFF hides the demo tickets, ON shows them with Reset demo;
     asked = d.message();
     void d.dismiss();
   });
-  await userBox(page).getByTestId("reset-demo").click();
+  await (await userBox(page)).getByTestId("reset-demo").click();
   await expect.poll(() => asked).toBe("Reset all demo tickets to the start?");
   await expect(page.getByTestId("closed-count")).toHaveText(/^6[01] closed/);
 
   // OFF again: the empty states.
-  await userBox(page).getByTestId("demo-switch").click();
+  await (await userBox(page)).getByTestId("demo-switch").click();
   await expect(page.getByTestId("no-closed-tickets")).toBeVisible();
-  await expect(userBox(page).getByTestId("reset-demo")).toHaveCount(0);
+  await expect((await userBox(page)).getByTestId("reset-demo")).toHaveCount(0);
 });
 
 test("the Show demo data switch is in every role's user box", async ({ page }) => {
   await signInAs(page, "quality_technician", "/signin");
   await expect(page).toHaveURL(/\/quality\/technician$/);
-  await expect(userBox(page).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
+  await expect((await userBox(page)).getByTestId("demo-switch")).toHaveAttribute("aria-checked", "false");
 });
