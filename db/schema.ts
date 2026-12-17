@@ -620,7 +620,7 @@ export const mntTpmChecklists = pgTable("mnt_tpm_checklists", {
   /** Null: for any machine. */
   assetId: text("asset_id"),
   cadence: text("cadence").notNull().default("daily"),
-  /** tpm (daily / shift TPM) or pm (a PM plan's checklist, docs/maintenance/pm). */
+  /** tpm (daily / shift TPM), pm (a PM plan's checklist, docs/maintenance/pm) or pdm (a sensor alarm checksheet). */
   kind: text("kind").notNull().default("tpm"),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
@@ -901,4 +901,125 @@ export const mntPmPartsUsed = pgTable(
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [primaryKey({ name: "mnt_pm_parts_used_pk", columns: [t.ticketId, t.n] })],
+);
+
+// ---------- Predictive maintenance (docs/maintenance/pdm) ----------
+// The 12 checksheets are mnt_tpm_checklists with kind = "pdm"; the machines are mnt_assets.
+
+/**
+ * A sensor on a machine (station / gun on a line). direction: high (alarm above the level) or low (below).
+ * Levels are in the sensor's unit; warningText / alarmText show the PDF's wording where a number is not enough.
+ */
+export const mntPdmSensors = pgTable(
+  "mnt_pdm_sensors",
+  {
+    id: text("id").primaryKey(),
+    /** "VIB-HU2-P1", "FLW-AL1-R31" */
+    code: text("code").notNull(),
+    assetId: text("asset_id").notNull(),
+    /** "ST-30" on a line; null on a press. */
+    station: text("station"),
+    /** "main pump bearing", "gun R31 return line" */
+    point: text("point").notNull().default(""),
+    /** "Pump vibration", "Cooling water flow" */
+    measures: text("measures").notNull(),
+    /** "mm/s", "L/min", "% vs baseline" */
+    unit: text("unit").notNull(),
+    direction: text("direction").notNull().default("high"),
+    warningLevel: doublePrecision("warning_level").notNull(),
+    alarmLevel: doublePrecision("alarm_level").notNull(),
+    warningText: text("warning_text"),
+    alarmText: text("alarm_text"),
+    baseline: doublePrecision("baseline"),
+    /** The checksheet its tickets run. */
+    checklistId: text("checklist_id").notNull().references(() => mntTpmChecklists.id),
+    /** "Pump vibration high" */
+    alarmTitle: text("alarm_title").notNull(),
+    active: boolean("active").notNull().default(true),
+    isSample: boolean("is_sample").notNull().default(false),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("mnt_pdm_sensors_code_idx").on(t.code),
+    index("mnt_pdm_sensors_asset_idx").on(t.assetId, t.active),
+    check("mnt_pdm_sensors_direction_ck", sql`${t.direction} IN ('high', 'low')`),
+  ],
+);
+
+/** Readings over time: one value per sensor and instant. */
+export const mntPdmReadings = pgTable(
+  "mnt_pdm_readings",
+  {
+    sensorId: text("sensor_id").notNull().references(() => mntPdmSensors.id, { onDelete: "cascade" }),
+    at: ts("at").notNull(),
+    value: doublePrecision("value").notNull(),
+    isSample: boolean("is_sample").notNull().default(false),
+  },
+  (t) => [primaryKey({ name: "mnt_pdm_readings_pk", columns: [t.sensorId, t.at] })],
+);
+
+/**
+ * One PdM ticket ("PDM-311"), raised when a sensor reaches its warning or alarm level. status: open, in_progress or
+ * closed. A bigger job becomes a repair ticket (repairId / repairWorkOrder); the PdM ticket stays open until fixed.
+ */
+export const mntPdmTickets = pgTable(
+  "mnt_pdm_tickets",
+  {
+    id: text("id").primaryKey(),
+    ticketNo: text("ticket_no").notNull(),
+    sensorId: text("sensor_id").notNull().references(() => mntPdmSensors.id),
+    assetId: text("asset_id").notNull(),
+    station: text("station"),
+    checklistId: text("checklist_id").notNull().references(() => mntTpmChecklists.id),
+    /** "Pump vibration high" */
+    title: text("title").notNull(),
+    /** warning or alarm. */
+    level: text("level").notNull(),
+    valueAtRaise: doublePrecision("value_at_raise").notNull(),
+    raisedAt: ts("raised_at").notNull(),
+    userId: text("user_id"),
+    technicianName: text("technician_name"),
+    assignedBy: text("assigned_by"),
+    assignedAt: ts("assigned_at"),
+    status: text("status").notNull().default("open"),
+    currentStep: integer("current_step").notNull().default(1),
+    stepsDone: integer("steps_done").notNull().default(0),
+    startedAt: ts("started_at"),
+    closedAt: ts("closed_at"),
+    durationSeconds: integer("duration_seconds"),
+    /** What was found ("Kinked hose"), for "What usually causes this". */
+    cause: text("cause"),
+    /** What was done, for the Closed list ("Kinked hose replaced · 7.6 L/min"). */
+    outcome: text("outcome"),
+    repairId: text("repair_id").references(() => mntRepairs.id, { onDelete: "set null" }),
+    repairWorkOrder: text("repair_work_order"),
+    isSample: boolean("is_sample").notNull().default(false),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("mnt_pdm_tickets_no_idx").on(t.ticketNo),
+    index("mnt_pdm_tickets_queue_idx").on(t.userId, t.status, t.raisedAt),
+    index("mnt_pdm_tickets_closed_idx").on(t.status, t.closedAt),
+    index("mnt_pdm_tickets_sensor_idx").on(t.sensorId, t.status),
+    check("mnt_pdm_tickets_level_ck", sql`${t.level} IN ('warning', 'alarm')`),
+    check("mnt_pdm_tickets_status_ck", sql`${t.status} IN ('open', 'in_progress', 'closed')`),
+  ],
+);
+
+/** One answer per ticket, step and question, as for TPM and PM. */
+export const mntPdmAnswers = pgTable(
+  "mnt_pdm_answers",
+  {
+    ticketId: text("ticket_id").notNull().references(() => mntPdmTickets.id, { onDelete: "cascade" }),
+    step: integer("step").notNull(),
+    question: integer("question").notNull(),
+    value: text("value"),
+    number: doublePrecision("number"),
+    abnormal: boolean("abnormal").notNull().default(false),
+    note: text("note"),
+    answeredAt: ts("answered_at").notNull().defaultNow(),
+    userId: text("user_id"),
+  },
+  (t) => [primaryKey({ name: "mnt_pdm_answers_pk", columns: [t.ticketId, t.step, t.question] })],
 );
