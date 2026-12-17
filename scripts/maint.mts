@@ -29,10 +29,27 @@ if (cmd === "seed") {
   console.log(tpm.skipped ? "The demo TPM tickets are there already." : `Added ${tpm.added} demo TPM tickets (4 open for ${u.name}).`);
   const pm = await seedPmDemo(conn.db, { id: u.id, name: u.name });
   console.log(pm.skipped ? "The demo PM tickets are there already." : `Added ${pm.added} demo PM tickets (9 open for ${u.name}).`);
+} else if (cmd === "seed-pm") {
+  // npm run maint:seed-pm -- <email> --host <neon-host>: only the demo PM tickets (screen 01), for that technician.
+  const i = process.argv.indexOf("--host");
+  const host = i > 0 ? process.argv[i + 1] : undefined;
+  const dbHost = new URL(process.env.DATABASE_URL!).hostname;
+  if (!host || !dbHost.startsWith(host)) {
+    console.error(`Refusing: give --host <neon-host> matching the database (${dbHost.split(".")[0]}).`);
+    process.exit(1);
+  }
+  const u = email ? await findUser(conn.db, normalizeEmail(email)) : null;
+  if (!u || u.role !== "maintenance_technician") {
+    console.error("Use npm run maint:seed-pm -- <email of a Maintenance Technician> --host <neon-host>.");
+    process.exit(1);
+  }
+  const pm = await seedPmDemo(conn.db, { id: u.id, name: u.name });
+  console.log(`Database host: ${dbHost.split(".")[0]}.`);
+  console.log(pm.skipped ? "The demo PM tickets are there already. Reset demo starts them over." : `Added ${pm.added} demo PM tickets (9 open for ${u.name}).`);
 } else if (cmd === "clear") {
   console.log(`Removed ${await clearMaintenanceDemo(conn.db)} demo work orders. Real repairs are untouched.`);
   console.log(`Removed ${await clearTpmDemo(conn.db)} demo TPM tickets. Real tickets are untouched.`);
 } else {
-  console.error("Use npm run maint:seed -- <email> or npm run maint:clear.");
+  console.error("Use npm run maint:seed -- <email>, npm run maint:seed-pm -- <email> --host <neon-host> or npm run maint:clear.");
   process.exitCode = 1;
 }

@@ -117,10 +117,10 @@ export async function ensurePmPlans(db: AnyDb, now = Date.now()): Promise<void> 
     .insert(t.mntAssets)
     .values(ASSETS.map((a) => ({ ...a, hourCounterAt: a.hourCounter === null ? null : new Date(now) })))
     .onConflictDoNothing();
-  // The presses were added by the TPM demo without a counter: give them one.
+  // The presses may have been added by the TPM demo: give them the screen's names ("(Cold press 1)") and a counter.
   for (const a of ASSETS) {
     if (a.hourCounter !== null) {
-      await db.update(t.mntAssets).set({ hourCounter: a.hourCounter, hourCounterAt: new Date(now) }).where(eq(t.mntAssets.id, a.id));
+      await db.update(t.mntAssets).set({ name: a.name, hourCounter: a.hourCounter, hourCounterAt: new Date(now) }).where(eq(t.mntAssets.id, a.id));
     }
   }
   const [has] = await db.select({ id: t.mntPmPlans.id }).from(t.mntPmPlans).limit(1);
