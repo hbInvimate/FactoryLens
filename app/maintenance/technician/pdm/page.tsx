@@ -7,8 +7,10 @@ import { Suspense, type ReactNode } from "react";
 import { Gate } from "@/components/auth/Gate";
 import { ButtonLink, Card, Chip, cx } from "@/components/ds";
 import { ClosedNotice } from "@/components/maintenance/ClosedNotice";
+import { KpiRings } from "@/components/maintenance/KpiRings";
 import { MaintShell } from "@/components/maintenance/MaintShell";
-import { Sparkline } from "@/components/maintenance/Sparkline";
+import { pdmKpis, type Kpis } from "@/lib/maintenance/kpi";
+import { LevelBar } from "@/components/maintenance/LevelBar";
 import { ROLE_HOME, ROLE_LABEL } from "@/lib/auth/roles";
 import { currentUser } from "@/lib/auth/server";
 import { closedParam } from "@/lib/maintenance/model";
@@ -82,12 +84,12 @@ function OpenCard({ r, newest }: { r: PdmOpen; newest: boolean }) {
             {r.since}
           </span>
         </div>
-        <div className="flex w-[150px] flex-none flex-col items-end gap-1 pt-1">
+        <div className="flex w-[160px] flex-none flex-col items-end gap-2 pt-1">
           <span className={cx("leading-none font-bold tabular-nums", alarm ? "text-red-ink" : "text-amber-ink")} data-testid="value">
             <span className="text-[22px]">{r.value}</span>
             <span className="text-[12px]">&nbsp;{r.unit}</span>
           </span>
-          <Sparkline trend={r.trend} />
+          <LevelBar level={r.bar} />
         </div>
       </div>
       <ButtonLink variant="primary" href={ticketHref(r.id)} className={cx(BTN, "mt-2 w-fit")} data-testid="open-ticket-button">
@@ -143,8 +145,9 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
   if (!user) return null;
   const closedNo = closedParam(sp.closed);
   let p: PdmPage;
+  let kpis: Kpis;
   try {
-    p = await pdmPage(user);
+    [p, kpis] = await Promise.all([pdmPage(user), pdmKpis(user)]);
   } catch (e) {
     if (e instanceof NotConfigured) return <Card className="px-6 py-5 text-[17px]">{e.message}</Card>;
     throw e;
@@ -168,6 +171,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
           {p.machines.length > 0 && ` · ${p.machines.length} machines: ${p.machines.join(", ")}`} · dashed lines: amber = warning, red = alarm
         </p>
       </div>
+      <KpiRings kpis={kpis} onTimeHint="alarm within 24 h, warning within 7 days" />
       {closedNo && <ClosedNotice text={`${closedNo} closed`} />}
       <Body p={p} />
     </>

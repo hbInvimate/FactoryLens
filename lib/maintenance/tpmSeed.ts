@@ -5,6 +5,7 @@ import { eq } from "drizzle-orm";
 import type { AnyDb } from "@/db/client";
 import * as t from "@/db/schema";
 import { shiftOf } from "@/lib/shifts";
+import { answersFor, insertChunks, questionsOf } from "./demoAnswers";
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -266,6 +267,16 @@ export async function seedTpmDemo(db: AnyDb, tech: { id: string; name: string },
 
   await db.insert(t.mntTpmTickets).values(tickets);
   if (tags.length) await db.insert(t.mntTpmTags).values(tags);
+  // The closed tickets' answers (Compliance ring): all passed, except one question left out on every 4th ticket whose
+  // checklist has questions.
+  const closedTickets = tickets.filter((x) => x.status === "closed");
+  const questions = await questionsOf(db, [...new Set(closedTickets.map((x) => x.checklistId))]);
+  let asked = 0;
+  const answers = closedTickets.flatMap((x) => {
+    const qs = questions.filter((q) => q.checklistId === x.checklistId);
+    return answersFor(x.id!, qs, x.closedAt as Date, qs.length > 0 && asked++ % 4 === 1);
+  });
+  await insertChunks(answers, (c) => db.insert(t.mntTpmAnswers).values(c));
   return { added: tickets.length, skipped: false };
 }
 

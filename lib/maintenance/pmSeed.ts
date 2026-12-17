@@ -7,7 +7,9 @@ import { eq } from "drizzle-orm";
 import type { AnyDb } from "@/db/client";
 import * as t from "@/db/schema";
 import { fromPlantLocal, plantDay } from "@/lib/shifts";
+import { answersFor, insertChunks, questionsOf } from "./demoAnswers";
 import { ensurePmChecklists } from "./pmChecklists";
+import { questionApplies, stepApplies } from "./pmModel";
 
 const MIN = 60_000;
 
@@ -211,7 +213,43 @@ export async function seedPmDemo(db: AnyDb, tech: { id: string; name: string }, 
     off -= GAPS[i % GAPS.length];
   }
 
+  // Completed in the last 30 days by other technicians (the rings on the page; not in the list columns, which show
+  // only finished tickets older than a month): PM-2001 to PM-2028, 3 done late.
+  const recent: Ticket[] = [];
+  for (let k = 0; k < 28; k++) {
+    const no = 2001 + k;
+    const planId = PLANS[k % PLANS.length].id;
+    const due = at(-(1 + Math.floor((k * 22) / 27)), "08:00");
+    const late = k === 4 ? 2 : k === 13 || k === 21 ? 1 : 0;
+    const minutes = 45 + ((k * 11) % 70);
+    const done = new Date(due.getTime() + late * 86_400_000 + 90 * MIN);
+    recent.push(
+      row(no, planId, {
+        dueAt: due,
+        userId: null,
+        technicianName: PEOPLE[k % PEOPLE.length],
+        status: "completed",
+        startedAt: new Date(done.getTime() - minutes * MIN),
+        completedAt: done,
+        durationSeconds: minutes * 60,
+        daysLate: late || null,
+        stepsDone: 7,
+        currentStep: 7,
+      }),
+    );
+  }
+  tickets.push(...recent);
   await db.insert(t.mntPmTickets).values(tickets);
+
+  // Their answers (Compliance ring): the steps and questions of each PM type, all passed, one left out on every 12th.
+  const ids = [...new Set(recent.map((x) => x.checklistId))];
+  const [questions, steps] = await Promise.all([questionsOf(db, ids), db.select().from(t.mntTpmChecklistSteps)]);
+  const answers = recent.flatMap((x, i) => {
+    const mine = steps.filter((s) => s.checklistId === x.checklistId && stepApplies(s.appliesTo, x.pmType)).map((s) => s.n);
+    const qs = questions.filter((q) => q.checklistId === x.checklistId && mine.includes(q.step) && questionApplies(x.checklistId, q.step, q.n, x.pmType));
+    return answersFor(x.id!, qs, x.completedAt as Date, i % 12 === 5);
+  });
+  await insertChunks(answers, (c) => db.insert(t.mntPmAnswers).values(c));
   return { added: tickets.length, skipped: false };
 }
 

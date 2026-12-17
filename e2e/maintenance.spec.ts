@@ -207,6 +207,9 @@ test("Preventive maintenance: past due, today, coming up and older than a month"
   await expect(coming.getByTestId("days")).toHaveText(["2", "3", "5", "6", "7"]);
   await expect(coming.nth(3)).toContainText("Counter 3,940 / 4,000 h · ~4 h");
   await expect(page.getByTestId("pm-col-done").getByTestId("column-count")).toHaveText("56 · scroll");
+  // The rings: 28 demo PMs done in the last 30 days, 3 of them late (one more once the close test has run).
+  await expect(page.getByTestId("kpi-on-time").getByTestId("kpi-count")).toHaveText(/^(25 of 28|26 of 29)$/);
+  await expect(page.getByTestId("kpi-on-time")).toHaveAttribute("data-tone", "amber");
   const done = (no: number) => page.locator(`[data-testid=pm-done][data-ticket="pm-demo-${no}"]`);
   await expect(done(2000).getByTestId("outcome")).toHaveText("Completed on time");
   await expect(done(1998).getByTestId("outcome")).toHaveText("Missed · not done");
@@ -303,6 +306,17 @@ test("PdM ticket HU-2 pump vibration: trend chart, 5 steps, Next locked, pause k
   await expect(page.getByTestId("pdm-col-closed").getByTestId("column-count")).toHaveText(/^[78]$/);
   await expect(page.locator('[data-testid=pdm-closed][data-ticket="pdm-demo-296"]')).toContainText("Kinked hose replaced · 7.6 L/min");
   await expect(page.getByTestId("page-sub")).toContainText("5 machines: HU-1, HU-2, HU-3, AL-1, AL-2");
+  // The level bar: normal, warning, alarm left to right; flipped for cooling water flow (alarm when below).
+  await expect(alarm.first().getByTestId("level-bar")).toHaveAttribute("data-low", "false");
+  await expect(alarm.first().getByTestId("level-label")).toHaveText(["Normal", "Warning", "Alarm"]);
+  await expect(alarm.first().getByTestId("level-number")).toHaveText(["4.5", "7.1"]);
+  await expect(alarm.nth(1).getByTestId("level-bar")).toHaveAttribute("data-low", "true");
+  await expect(alarm.nth(1).getByTestId("level-label")).toHaveText(["Alarm", "Warning", "Normal"]);
+  await expect(alarm.first().getByTestId("sparkline")).toHaveCount(0);
+  // The rings: every alarm closed within 24 h and warning within 7 days (one more once the close test has run).
+  await expect(page.getByTestId("kpi-on-time").getByTestId("kpi-count")).toHaveText(/^(7 of 7|8 of 8)$/);
+  await expect(page.getByTestId("kpi-on-time")).toHaveAttribute("data-tone", "green");
+  await expect(page.getByTestId("kpi-compliance").getByTestId("kpi-count")).toHaveText(/^(6 of 7|7 of 8)$/);
   await expect(alarm.nth(1).getByTestId("machine")).toHaveText("Assembly line AL-1 (Body side) · ST-30 gun R31");
   await expect(alarm.nth(1).getByTestId("levels")).toHaveText("Warning below 6 · alarm below 4 L/min");
   await alarm.first().getByTestId("open-ticket-button").click();
@@ -539,6 +553,11 @@ test("Show demo data: OFF hides the demo tickets, ON shows them with Reset demo;
   await page.goto("/maintenance/technician/tpm");
   await expect(page.getByTestId("no-closed-tickets")).toBeVisible();
   await expect(page.getByTestId("closed-count")).toHaveText("0 closed");
+  // The rings count nothing: "0 of 0" on a grey ring.
+  for (const k of ["kpi-completed", "kpi-on-time", "kpi-compliance"]) {
+    await expect(page.getByTestId(k).getByTestId("kpi-count")).toHaveText("0 of 0");
+    await expect(page.getByTestId(k)).toHaveAttribute("data-tone", "none");
+  }
   await expect(page.getByText("Demo data", { exact: true })).toHaveCount(0);
 
   // ON: the demo tickets show, with the label, and Reset demo is there.

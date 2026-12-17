@@ -8,7 +8,9 @@ import { Gate } from "@/components/auth/Gate";
 import { ButtonLink, Card, Chip, cx } from "@/components/ds";
 import { AskForSlot } from "@/components/maintenance/AskForSlot";
 import { ClosedNotice } from "@/components/maintenance/ClosedNotice";
+import { KpiRings } from "@/components/maintenance/KpiRings";
 import { MaintShell } from "@/components/maintenance/MaintShell";
+import { pmKpis, type Kpis } from "@/lib/maintenance/kpi";
 import { ROLE_HOME, ROLE_LABEL } from "@/lib/auth/roles";
 import { currentUser } from "@/lib/auth/server";
 import { closedParam } from "@/lib/maintenance/model";
@@ -200,9 +202,10 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
   if (!user) return null;
   const closedNo = closedParam(sp.closed);
   let p: PmPage;
+  let kpis: Kpis;
   let closed: string | null = null;
   try {
-    [p, closed] = await Promise.all([pmPage(user), closedNo ? pmClosedText(closedNo) : null]);
+    [p, closed, kpis] = await Promise.all([pmPage(user), closedNo ? pmClosedText(closedNo) : null, pmKpis(user)]);
   } catch (e) {
     if (e instanceof NotConfigured) return <Card className="px-6 py-5 text-[17px]">{e.message}</Card>;
     throw e;
@@ -226,6 +229,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
           {p.machines.length > 0 && ` · ${p.machines.length} machines: ${p.machines.join(", ")}`} · history on the right
         </p>
       </div>
+      <KpiRings kpis={kpis} onTimeHint="done by the due date" />
       {closed && <ClosedNotice text={closed} />}
       <Body p={p} />
     </>

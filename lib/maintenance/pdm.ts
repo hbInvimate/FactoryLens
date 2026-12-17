@@ -11,6 +11,7 @@ import { realOnly, showDemo } from "@/lib/demo";
 import { PLANT_TIME_ZONE } from "@/lib/config";
 import { plantDay } from "@/lib/shifts";
 import { fmtDay, fmtTime } from "./model";
+import type { Level } from "@/components/maintenance/LevelBar";
 import { maintDb } from "./server";
 
 const DAY = 86_400_000;
@@ -41,6 +42,8 @@ export interface PdmOpen {
   /** "Rising for 14 days · raised today 05:40", "Falling · since 16 Dec" */
   since: string;
   trend: Trend;
+  /** Today's reading against the warning and alarm levels, for the level bar. */
+  bar: Level;
 }
 
 export interface PdmClosed {
@@ -145,6 +148,14 @@ export async function pdmPage(user: CurrentUser, now = Date.now()): Promise<PdmP
       levels: levelsText(s),
       since: [trendWord(s, points, now), raised].filter(Boolean).join(" · "),
       trend: { points, warning: s.warningLevel, alarm: s.alarmLevel },
+      bar: {
+        current,
+        warning: s.warningLevel,
+        alarm: s.alarmLevel,
+        low: s.direction === "low",
+        warningLabel: fmtValue(s, s.warningLevel).value,
+        alarmLabel: fmtValue(s, s.alarmLevel).value,
+      },
     };
   };
   const cards = open.filter((r) => sensor.has(r.sensorId)).map(card);

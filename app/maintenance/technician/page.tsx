@@ -7,7 +7,9 @@ import { Suspense } from "react";
 import { Gate } from "@/components/auth/Gate";
 import { ButtonLink, Card, Chip, cx, type ChipTone } from "@/components/ds";
 import { ClosedNotice } from "@/components/maintenance/ClosedNotice";
+import { KpiRings } from "@/components/maintenance/KpiRings";
 import { MaintShell } from "@/components/maintenance/MaintShell";
+import { breakdownKpis, type Kpis } from "@/lib/maintenance/kpi";
 import { TicketStart } from "@/components/maintenance/TicketStart";
 import { currentUser } from "@/lib/auth/server";
 import { REPAIR_STATUS_LABEL, closedParam, fmtDayTime, fmtMin } from "@/lib/maintenance/model";
@@ -155,8 +157,9 @@ async function Body({ searchParams }: { searchParams: Promise<Record<string, str
   const closedNo = closedParam(sp.closed);
   if (!user) return null;
   let h: MaintTechHome;
+  let kpis: Kpis;
   try {
-    h = await maintTechHome(user);
+    [h, kpis] = await Promise.all([maintTechHome(user), breakdownKpis(user)]);
   } catch (e) {
     if (e instanceof NotConfigured) return <Card className="px-6 py-5 text-[17px]">{e.message}</Card>;
     throw e;
@@ -169,6 +172,7 @@ async function Body({ searchParams }: { searchParams: Promise<Record<string, str
         </h1>
         <p className="text-[16px] text-muted">{h.sub}</p>
       </div>
+      <KpiRings kpis={kpis} onTimeHint="within target repair time" />
       {closedNo && <ClosedNotice text={`${closedNo} closed`} />}
       <Tickets h={h} />
       {/* The bottom row fills the rest of the screen; both cards are as tall as the taller one. */}

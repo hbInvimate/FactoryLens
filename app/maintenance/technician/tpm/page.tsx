@@ -8,7 +8,9 @@ import { Gate } from "@/components/auth/Gate";
 import { ButtonLink, Card, Chip, cx } from "@/components/ds";
 import { ClosedNotice } from "@/components/maintenance/ClosedNotice";
 import { ResetTpmDemo } from "@/components/maintenance/ResetTpmDemo";
+import { KpiRings } from "@/components/maintenance/KpiRings";
 import { MaintShell } from "@/components/maintenance/MaintShell";
+import { tpmKpis, type Kpis } from "@/lib/maintenance/kpi";
 import { ROLE_LABEL, ROLE_HOME } from "@/lib/auth/roles";
 import { currentUser } from "@/lib/auth/server";
 import { closedParam } from "@/lib/maintenance/model";
@@ -138,8 +140,9 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
   const closedNo = closedParam(sp.closed);
   if (!user) return null;
   let p: TpmPage;
+  let kpis: Kpis;
   try {
-    p = await tpmPage(user);
+    [p, kpis] = await Promise.all([tpmPage(user), tpmKpis(user)]);
   } catch (e) {
     if (e instanceof NotConfigured) return <Card className="px-6 py-5 text-[17px]">{e.message}</Card>;
     throw e;
@@ -161,6 +164,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
         </div>
         <p className="text-[16px] text-muted">Open tickets on the right, newest first. Past closed tickets on the left.</p>
       </div>
+      <KpiRings kpis={kpis} onTimeHint="closed in the same shift" />
       {closedNo && <ClosedNotice text={`${closedNo} closed`} />}
       <Body p={p} />
     </>

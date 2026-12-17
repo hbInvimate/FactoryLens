@@ -6,6 +6,7 @@
 import { eq } from "drizzle-orm";
 import type { AnyDb } from "@/db/client";
 import * as t from "@/db/schema";
+import { answersFor, insertChunks, questionsOf } from "./demoAnswers";
 import { ensurePdmChecklists } from "./pdmChecklists";
 
 const MIN = 60_000;
@@ -170,6 +171,11 @@ export async function seedPdmDemo(db: AnyDb, tech: Person, now = Date.now(), sec
     ...(second ? series("flw-al2-r22", now, 7.5, 5.4, 0.6) : []),
   ];
   await db.insert(t.mntPdmTickets).values(tickets);
+  // The answers of the tickets closed in the last 30 days (Compliance ring): all passed, except one on PDM-291.
+  const recent = tickets.filter((x) => x.status === "closed" && (x.closedAt as Date).getTime() >= now - 30 * DAY);
+  const questions = await questionsOf(db, [...new Set(recent.map((x) => x.checklistId))]);
+  const answers = recent.flatMap((x) => answersFor(x.id!, questions.filter((q) => q.checklistId === x.checklistId), x.closedAt as Date, x.ticketNo === "PDM-291"));
+  await insertChunks(answers, (c) => db.insert(t.mntPdmAnswers).values(c));
   await db.insert(t.mntPdmReadings).values(readings).onConflictDoNothing();
   return { added: tickets.length, readings: readings.length, skipped: false };
 }
