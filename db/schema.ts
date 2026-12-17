@@ -959,8 +959,8 @@ export const mntPdmReadings = pgTable(
 );
 
 /**
- * One PdM ticket ("PDM-311"), raised when a sensor reaches its warning or alarm level. status: open, in_progress or
- * closed. A bigger job becomes a repair ticket (repairId / repairWorkOrder); the PdM ticket stays open until fixed.
+ * One PdM ticket ("PDM-311"), raised when a sensor reaches its warning or alarm level. status: open, in_progress,
+ * paused or closed (as TPM and PM). A bigger job becomes a repair ticket (repairId / repairWorkOrder); the PdM ticket stays open until fixed.
  */
 export const mntPdmTickets = pgTable(
   "mnt_pdm_tickets",
@@ -984,6 +984,8 @@ export const mntPdmTickets = pgTable(
     status: text("status").notNull().default("open"),
     currentStep: integer("current_step").notNull().default(1),
     stepsDone: integer("steps_done").notNull().default(0),
+    /** Paused spans: [{ from, to }] in ms; `to` null while paused. */
+    pauses: jsonb("pauses").$type<{ from: number; to: number | null }[]>().notNull().default(sql`'[]'::jsonb`),
     startedAt: ts("started_at"),
     closedAt: ts("closed_at"),
     durationSeconds: integer("duration_seconds"),
@@ -1003,7 +1005,7 @@ export const mntPdmTickets = pgTable(
     index("mnt_pdm_tickets_closed_idx").on(t.status, t.closedAt),
     index("mnt_pdm_tickets_sensor_idx").on(t.sensorId, t.status),
     check("mnt_pdm_tickets_level_ck", sql`${t.level} IN ('warning', 'alarm')`),
-    check("mnt_pdm_tickets_status_ck", sql`${t.status} IN ('open', 'in_progress', 'closed')`),
+    check("mnt_pdm_tickets_status_ck", sql`${t.status} IN ('open', 'in_progress', 'paused', 'closed')`),
   ],
 );
 

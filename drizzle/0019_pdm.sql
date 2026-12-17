@@ -64,6 +64,7 @@ CREATE TABLE IF NOT EXISTS "mnt_pdm_tickets" (
 	"status" text DEFAULT 'open' NOT NULL,
 	"current_step" integer DEFAULT 1 NOT NULL,
 	"steps_done" integer DEFAULT 0 NOT NULL,
+	"pauses" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"started_at" timestamp with time zone,
 	"closed_at" timestamp with time zone,
 	"duration_seconds" integer,
@@ -78,7 +79,7 @@ CREATE TABLE IF NOT EXISTS "mnt_pdm_tickets" (
 	CONSTRAINT "mnt_pdm_tickets_checklist_fk" FOREIGN KEY ("checklist_id") REFERENCES "public"."mnt_tpm_checklists"("id"),
 	CONSTRAINT "mnt_pdm_tickets_repair_fk" FOREIGN KEY ("repair_id") REFERENCES "public"."mnt_repairs"("id") ON DELETE set null,
 	CONSTRAINT "mnt_pdm_tickets_level_ck" CHECK ("level" IN ('warning', 'alarm')),
-	CONSTRAINT "mnt_pdm_tickets_status_ck" CHECK ("status" IN ('open', 'in_progress', 'closed'))
+	CONSTRAINT "mnt_pdm_tickets_status_ck" CHECK ("status" IN ('open', 'in_progress', 'paused', 'closed'))
 );
 --> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "mnt_pdm_tickets_no_idx" ON "mnt_pdm_tickets" ("ticket_no");--> statement-breakpoint
