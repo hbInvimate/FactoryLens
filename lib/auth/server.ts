@@ -40,8 +40,18 @@ export function authSecret(): string {
   throw new AuthNotConfigured();
 }
 
+/**
+ * The site's address, worked out per deployment so no branch needs its own BETTER_AUTH_URL:
+ * on Vercel the branch address (stays the same across deployments of a branch), else the deployment
+ * address; locally http://localhost:3000.
+ */
+export function authBaseUrl(): string {
+  const host = process.env.VERCEL === "1" ? (process.env.VERCEL_BRANCH_URL ?? process.env.VERCEL_URL) : undefined;
+  return host ? `https://${host}` : "http://localhost:3000";
+}
+
 /** Secure cookies wherever the site is served over HTTPS (Vercel). Plain http://localhost cannot keep them. */
-const secureCookies = () => process.env.VERCEL === "1" || (process.env.BETTER_AUTH_URL ?? "").startsWith("https://");
+const secureCookies = () => authBaseUrl().startsWith("https://");
 
 export async function authConn(): Promise<Conn> {
   if (memory()) return memoryConnection();
@@ -55,7 +65,7 @@ function build(conn: Conn) {
   return betterAuth({
     appName: "FactoryLens AI",
     secret: authSecret(),
-    baseURL: process.env.BETTER_AUTH_URL ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000"),
+    baseURL: authBaseUrl(),
     database: drizzleAdapter(conn.db, {
       provider: "pg",
       schema: { users: t.users, authSessions: t.authSessions, authAccounts: t.authAccounts, authVerifications: t.authVerifications },

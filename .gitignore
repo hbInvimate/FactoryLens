@@ -49,3 +49,6 @@ next-env.d.ts
 
 # db:cleanup-long backups (real data)
 backups/
+
+# npm run users:sync: real emails and passwords, never committed
+/users.local.json

@@ -27,7 +27,7 @@ export function getDb(): Db | null {
   return getNeon(url).db as unknown as Db;
 }
 
-function getNeon(url: string): Conn {
+export function getNeon(url: string): Conn {
   if (!neonConn || neonUrl !== url) {
     neonUrl = url;
     const db = drizzle(neon(url), { schema });

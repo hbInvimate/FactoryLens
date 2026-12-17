@@ -23,7 +23,8 @@
     "users:check": "node --env-file-if-exists=.env.local --import tsx scripts/users-check.mts",
     "task:create": "node --env-file-if-exists=.env.local --import tsx scripts/task.mts create",
     "maint:seed": "node --env-file-if-exists=.env.local --import tsx scripts/maint.mts seed",
-    "maint:clear": "node --env-file-if-exists=.env.local --import tsx scripts/maint.mts clear"
+    "maint:clear": "node --env-file-if-exists=.env.local --import tsx scripts/maint.mts clear",
+    "users:sync": "node --env-file-if-exists=.env.local --import tsx scripts/users-sync.mts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0",

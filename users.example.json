@@ -1,0 +1,4 @@
+[
+  { "email": "maintenance.technician@example.com", "role": "maintenance_technician", "password": "at-least-the-minimum-length" },
+  { "email": "quality.engineer@example.com", "role": "quality_engineer", "passwordEnv": "QUALITY_ENGINEER_PASSWORD" }
+]
