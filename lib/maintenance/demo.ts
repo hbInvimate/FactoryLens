@@ -1,12 +1,13 @@
 // "Reset demo" in the user box: every maintenance row marked demo (is_sample) is deleted and added again as the seed
 // adds it, so the demo starts over: TPM-1184 HU-2 open again, 4 open and 60 closed TPM tickets, 3 open breakdown
-// tickets, the finished demo repairs, and the PM tickets (9 open, 56 finished). Rows not marked demo, the machines and the checklists are not touched.
+// tickets, the finished demo repairs, the PM tickets (9 open, 56 finished) and the PdM tickets and readings. Rows not marked demo, the machines and the checklists are not touched.
 import "server-only";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import type { AnyDb } from "@/db/client";
 import * as t from "@/db/schema";
 import { ActionError, maintDb } from "./server";
 import { seedOpenBreakdownTickets, seedRepairHistory } from "./seed";
+import { clearPdmDemo, seedPdmDemo } from "./pdmSeed";
 import { seedPmDemo } from "./pmSeed";
 import { seedTpmDemo } from "./tpmSeed";
 
@@ -52,11 +53,13 @@ export async function resetDemo(now = Date.now()): Promise<void> {
   await db.delete(t.mntTpmTickets).where(eq(t.mntTpmTickets.isSample, true));
   await db.delete(t.mntRepairs).where(eq(t.mntRepairs.isSample, true));
   await db.delete(t.mntPmTickets).where(eq(t.mntPmTickets.isSample, true));
+  await clearPdmDemo(db);
 
   await seedRepairHistory(db, tech, now);
   await seedOpenBreakdownTickets(db, tech, now, second);
   await seedTpmDemo(db, tech, now, second);
   await seedPmDemo(db, tech, now, second);
+  await seedPdmDemo(db, tech, now, second);
 }
 
 /** "Reset TPM demo": only the demo TPM tickets (with their answers and tags) go back to the start. */

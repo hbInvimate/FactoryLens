@@ -145,8 +145,8 @@ test("TPM: closed tickets on the left, the technician's open tickets on the righ
   await expect(page).toHaveURL(/\/maintenance\/technician$/);
   const nav = page.getByRole("navigation", { name: "Main" }).filter({ visible: true });
   await expect(nav.getByTestId("badge-tpm")).toHaveText("4");
-  // Predictive maintenance: 2 open sensor alarms.
-  await expect(nav.getByTestId("badge-predictive")).toHaveText("2");
+  // Predictive maintenance: 2 alarms + 5 warnings.
+  await expect(nav.getByTestId("badge-predictive")).toHaveText("7");
   // Preventive maintenance: 2 past due + 2 today.
   await expect(nav.getByTestId("badge-preventive")).toHaveText("4");
   await nav.getByRole("link", { name: "Total productive maintenance (TPM)" }).click();
@@ -292,10 +292,15 @@ test("PdM ticket HU-2 pump vibration: trend chart, 5 steps, Next locked, pause k
   const alarm = page.getByTestId("pdm-col-alarm").getByTestId("pdm-open");
   await expect(alarm.getByTestId("ticket-no")).toHaveText(["PDM-311", "PDM-309"]);
   await expect(alarm.first().getByTestId("levels")).toHaveText("Warning 4.5 · alarm 7.1 mm/s");
+  // Screen 01: 2 alarms, 5 warnings, 7 closed in the last 30 days (8 once the close test below has run).
+  await expect(page.getByTestId("pdm-col-warning").getByTestId("ticket-no")).toHaveText(["PDM-307", "PDM-305", "PDM-304", "PDM-302", "PDM-300"]);
+  await expect(page.getByTestId("pdm-col-closed").getByTestId("column-count")).toHaveText(/^[78]$/);
+  await expect(page.locator('[data-testid=pdm-closed][data-ticket="pdm-demo-296"]')).toContainText("Kinked hose replaced · 7.6 L/min");
+  await expect(page.getByTestId("page-sub")).toContainText("5 machines: HU-1, HU-2, HU-3, AL-1, AL-2");
   await expect(alarm.nth(1).getByTestId("machine")).toHaveText("Assembly line AL-1 (Body side) · ST-30 gun R31");
   await expect(alarm.nth(1).getByTestId("levels")).toHaveText("Warning below 6 · alarm below 4 L/min");
   await alarm.first().getByTestId("open-ticket-button").click();
-  await expect(page).toHaveURL(/\/maintenance\/technician\/pdm\/pdm-test-311$/);
+  await expect(page).toHaveURL(/\/maintenance\/technician\/pdm\/pdm-demo-311$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hydraulic press HU-2 (Cold press 2) · Pump vibration high");
   await expect(page.getByTestId("ticket-eyebrow")).toContainText("alarm");
   await expect(page.getByTestId("ticket-sub")).toContainText("Sensor VIB-HU2-P1 on main pump bearing · now 7.4 mm/s · checksheet PDM-HU-VIB rev A");
@@ -326,7 +331,7 @@ test("a whole PdM ticket on a line: station row, step 5 back in range, cause, cl
   // The second technician's own ticket (PDM-312, AL-2 ST-20 gun R22 cooling water, warning).
   await signInAs(page, "maintenance_technician2", "/signin");
   await page.waitForURL(/\/maintenance\/technician$/);
-  await page.goto("/maintenance/technician/pdm/pdm-test-312");
+  await page.goto("/maintenance/technician/pdm/pdm-demo-312");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Assembly line AL-2 (Rear floor) · ST-20 gun R22 · Cooling water flow low");
   await expect(page.getByTestId("station-ST-20")).toHaveText("ST-20 · R22");
   await expect(page.getByTestId("station-ST-20")).toHaveAttribute("aria-current", "true");
@@ -364,7 +369,7 @@ test("a whole PdM ticket on a line: station row, step 5 back in range, cause, cl
   await page.getByTestId("close-ticket").click();
   await expect(page).toHaveURL(/\/maintenance\/technician\/pdm(\?|$)/);
   await expect(page.getByTestId("closed-notice")).toHaveText("PDM-312 closed");
-  const closed = page.locator('[data-testid=pdm-closed][data-ticket="pdm-test-312"]');
+  const closed = page.locator('[data-testid=pdm-closed][data-ticket="pdm-demo-312"]');
   await expect(closed).toContainText("Kinked hose replaced · 7.6 L/min");
 });
 

@@ -15,7 +15,7 @@ import {
   REPAIR_STEP, activeMs, median, ps3Pattern, type Hint, type Pause, type RepairAction, type RepairStatus, type RepairView, type StepKind, type StepView,
 } from "./model";
 import { seedMaintenanceDemo } from "./seed";
-import { seedPdmTestTickets } from "./pdmTestSeed";
+import { seedPdmDemo } from "./pdmSeed";
 import { seedPmDemo } from "./pmSeed";
 import { seedTpmDemo } from "./tpmSeed";
 
@@ -53,7 +53,7 @@ function memoryDemo(db: AnyDb): Promise<void> {
       await seedMaintenanceDemo(db, { id: u.id, name: u.name }, Date.now(), u2 ? { id: u2.id, name: u2.name } : undefined);
       await seedTpmDemo(db, { id: u.id, name: u.name }, Date.now(), u2 ? { id: u2.id, name: u2.name } : undefined);
       await seedPmDemo(db, { id: u.id, name: u.name }, Date.now(), u2 ? { id: u2.id, name: u2.name } : undefined);
-      await seedPdmTestTickets(db, { id: u.id, name: u.name }, u2 ? { id: u2.id, name: u2.name } : undefined);
+      await seedPdmDemo(db, { id: u.id, name: u.name }, Date.now(), u2 ? { id: u2.id, name: u2.name } : undefined);
     }
   })();
   g.__flMaintDemo.catch(() => delete g.__flMaintDemo);
