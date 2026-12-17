@@ -7,10 +7,12 @@ import { Suspense, type ReactNode } from "react";
 import { Gate } from "@/components/auth/Gate";
 import { ButtonLink, Card, Chip, cx } from "@/components/ds";
 import { AskForSlot } from "@/components/maintenance/AskForSlot";
+import { ClosedNotice } from "@/components/maintenance/ClosedNotice";
 import { MaintShell } from "@/components/maintenance/MaintShell";
 import { ROLE_HOME, ROLE_LABEL } from "@/lib/auth/roles";
 import { currentUser } from "@/lib/auth/server";
-import { PM_LEAD_DAYS, pmPage, type PmComing, type PmDone, type PmPage, type PmPastDue, type PmToday } from "@/lib/maintenance/pm";
+import { closedParam } from "@/lib/maintenance/model";
+import { PM_LEAD_DAYS, pmClosedText, pmPage, type PmComing, type PmDone, type PmPage, type PmPastDue, type PmToday } from "@/lib/maintenance/pm";
 import { NotConfigured } from "@/lib/server/repo";
 
 export const metadata = { title: "FactoryLens AI: Preventive maintenance" };
@@ -192,13 +194,15 @@ function Body({ p }: { p: PmPage }) {
   );
 }
 
-async function Content() {
+async function Content({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await connection();
-  const user = await currentUser();
+  const [user, sp] = await Promise.all([currentUser(), searchParams]);
   if (!user) return null;
+  const closedNo = closedParam(sp.closed);
   let p: PmPage;
+  let closed: string | null = null;
   try {
-    p = await pmPage(user);
+    [p, closed] = await Promise.all([pmPage(user), closedNo ? pmClosedText(closedNo) : null]);
   } catch (e) {
     if (e instanceof NotConfigured) return <Card className="px-6 py-5 text-[17px]">{e.message}</Card>;
     throw e;
@@ -222,18 +226,19 @@ async function Content() {
           {p.machines.length > 0 && ` · ${p.machines.length} machines: ${p.machines.join(", ")}`} · history on the right
         </p>
       </div>
+      {closed && <ClosedNotice text={closed} />}
       <Body p={p} />
     </>
   );
 }
 
-export default function PmHome() {
+export default function PmHome({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   return (
     <Gate area="maint" next={PM_BASE}>
       <MaintShell area="maint" current={{ costCenter: "preventive-maintenance" }}>
         <main className="page-main flex flex-1 flex-col gap-5 xl:h-dvh xl:max-h-dvh xl:flex-none xl:overflow-hidden">
           <Suspense fallback={<p className="text-[17px] text-muted">Loading…</p>}>
-            <Content />
+            <Content searchParams={searchParams} />
           </Suspense>
         </main>
       </MaintShell>

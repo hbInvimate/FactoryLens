@@ -56,7 +56,7 @@ export async function resetDemo(now = Date.now()): Promise<void> {
   await seedRepairHistory(db, tech, now);
   await seedOpenBreakdownTickets(db, tech, now, second);
   await seedTpmDemo(db, tech, now, second);
-  await seedPmDemo(db, tech, now);
+  await seedPmDemo(db, tech, now, second);
 }
 
 /** "Reset TPM demo": only the demo TPM tickets (with their answers and tags) go back to the start. */

@@ -1,5 +1,5 @@
 // Demo Preventive maintenance data (docs/maintenance/pm, screen 01), relative to `now`: the PM checklists for the
-// hydraulic presses and the assembly lines (steps from PM_Checklists_Presses_and_Assembly_Lines.pdf), the PM plans
+// hydraulic presses and the assembly lines (lib/maintenance/pmChecklists.ts, from the PDF), the PM plans
 // and their parts kits, and the tickets: 2 past due, 2 today, 5 coming up (assigned to one Maintenance Technician)
 // and 56 finished tickets older than a month by other people. Only the tickets are is_sample: Reset demo deletes
 // and adds them again. The machines, checklists and plans are added once and left in place.
@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import type { AnyDb } from "@/db/client";
 import * as t from "@/db/schema";
 import { fromPlantLocal, plantDay } from "@/lib/shifts";
+import { ensurePmChecklists } from "./pmChecklists";
 
 const MIN = 60_000;
 
@@ -22,42 +23,6 @@ const ASSETS = [
 ] as const;
 type AssetId = (typeof ASSETS)[number]["id"];
 
-const STATIONS = ["ST-10", "ST-20", "ST-30", "ST-40", "ST-50"];
-
-/** The two PM checklists. Steps only for now; the questions come with the PM ticket screen. */
-const CHECKLISTS = [
-  {
-    id: "pm-hu",
-    code: "PM-HU",
-    revision: "C",
-    name: "Preventive maintenance · Hydraulic press",
-    steps: [
-      { phase: "Prepare & parts", title: "Prepare and check parts", appliesTo: [] },
-      { phase: "Lock-out", title: "Lock out all energy", appliesTo: [], kind: "lockout", points: ["Electrical isolator", "Pump motor", "Accumulator", "Air supply"] },
-      { phase: "Filter & oil", title: "Change the return filter and sample the oil", appliesTo: ["500h", "2000h"] },
-      { phase: "Grease & inspect", title: "Grease and inspect", appliesTo: [] },
-      { phase: "Valves & accumulator", title: "Valves and accumulator", appliesTo: ["6month"] },
-      { phase: "Restart & test", title: "Remove lock-out, restart and test", appliesTo: [] },
-      { phase: "Parts & close", title: "Parts and close", appliesTo: [] },
-    ],
-  },
-  {
-    id: "pm-al",
-    code: "PM-AL",
-    revision: "B",
-    name: "Preventive maintenance · Assembly line, 5 stations",
-    steps: [
-      { phase: "Prepare & lock-out", title: "Prepare and lock out the line", appliesTo: [], kind: "lockout", points: ["Line isolator", "Cell gates"] },
-      { phase: "ST-10 Load & clamp", title: "ST-10 load and clamp", appliesTo: ["monthly"] },
-      { phase: "ST-20 Spot weld 1", title: "Two robot spot-weld guns: R21 and R22", appliesTo: [], stations: STATIONS },
-      { phase: "ST-30 Spot weld 2", title: "Two robot spot-weld guns: R31 and R32", appliesTo: [] },
-      { phase: "ST-40 Stud weld", title: "ST-40 stud weld", appliesTo: ["monthly"] },
-      { phase: "ST-50 Inspect & unload", title: "ST-50 inspect and unload", appliesTo: ["monthly"] },
-      { phase: "Test welds & close", title: "Test welds and close", appliesTo: [] },
-    ],
-  },
-] as const;
-
 type Part = { partCode?: string; name: string; qty: number; unit?: string; step?: number; spare?: boolean };
 const HU_500_KIT: Part[] = [
   { partCode: "HF-R-25", name: "Return filter", qty: 1, step: 3 },
@@ -66,7 +31,7 @@ const HU_500_KIT: Part[] = [
   { name: "Grease EP2 cartridge", qty: 2, step: 4 },
 ];
 const WELD_KIT: Part[] = [
-  { name: "Weld caps", qty: 20, step: 3 },
+  { name: "Electrode caps", qty: 20, step: 3 },
   { name: "Tip-dresser blades", qty: 2, step: 3 },
   { name: "Shunt", qty: 1, spare: true },
 ];
@@ -111,7 +76,7 @@ const PLANS: Plan[] = [
 ];
 const plan = (id: string) => PLANS.find((p) => p.id === id)!;
 
-/** Adds the machines (hour counters on the presses), the PM checklists and the plans once. */
+/** Adds the machines (hour counters on the presses), writes the PM checklists, and adds the plans once. */
 export async function ensurePmPlans(db: AnyDb, now = Date.now()): Promise<void> {
   await db
     .insert(t.mntAssets)
@@ -123,29 +88,18 @@ export async function ensurePmPlans(db: AnyDb, now = Date.now()): Promise<void> 
       await db.update(t.mntAssets).set({ name: a.name, hourCounter: a.hourCounter, hourCounterAt: new Date(now) }).where(eq(t.mntAssets.id, a.id));
     }
   }
+  await ensurePmChecklists(db);
+  const parts = PLANS.flatMap((p) =>
+    (p.parts ?? []).map((x, i) => ({ planId: p.id, n: i + 1, partCode: x.partCode ?? "", name: x.name, qty: x.qty, unit: x.unit ?? "", step: x.step ?? null, spare: x.spare === true })),
+  );
   const [has] = await db.select({ id: t.mntPmPlans.id }).from(t.mntPmPlans).limit(1);
-  if (has) return;
-  await db
-    .insert(t.mntTpmChecklists)
-    .values(CHECKLISTS.map((c) => ({ id: c.id, code: c.code, revision: c.revision, name: c.name, assetId: null, cadence: "planned", kind: "pm" })))
-    .onConflictDoNothing();
-  await db
-    .insert(t.mntTpmChecklistSteps)
-    .values(
-      CHECKLISTS.flatMap((c) =>
-        c.steps.map((s, i) => ({
-          checklistId: c.id,
-          n: i + 1,
-          phase: s.phase,
-          title: s.title,
-          kind: "kind" in s ? s.kind : "questions",
-          points: "points" in s ? [...s.points] : [],
-          appliesTo: [...s.appliesTo],
-          stations: "stations" in s ? [...s.stations] : [],
-        })),
-      ),
-    )
-    .onConflictDoNothing();
+  if (has) {
+    // The kits may have changed since the plans were added: write them again.
+    for (const x of parts) {
+      await db.insert(t.mntPmPlanParts).values(x).onConflictDoUpdate({ target: [t.mntPmPlanParts.planId, t.mntPmPlanParts.n], set: x });
+    }
+    return;
+  }
   await db.insert(t.mntPmPlans).values(
     PLANS.map((p) => ({
       id: p.id,
@@ -163,9 +117,6 @@ export async function ensurePmPlans(db: AnyDb, now = Date.now()): Promise<void> 
       isSample: true,
     })),
   );
-  const parts = PLANS.flatMap((p) =>
-    (p.parts ?? []).map((x, i) => ({ planId: p.id, n: i + 1, partCode: x.partCode ?? "", name: x.name, qty: x.qty, unit: x.unit ?? "", step: x.step ?? null, spare: x.spare === true })),
-  );
   if (parts.length) await db.insert(t.mntPmPlanParts).values(parts);
 }
 
@@ -175,11 +126,14 @@ const PEOPLE = ["A. Kumar", "J. Silva", "R. Okafor", "L. Chen"];
 const GAPS = [2, 2, 2, 1, 2, 2, 1];
 const HISTORY_PLANS = ["pm-hu1-monthly", "pm-al1-monthly", "pm-hu2-2000h", "pm-al2-weekly", "pm-hu3-500h", "pm-hu1-6month", "pm-al1-weekly", "pm-hu2-monthly"];
 
-/** The demo PM tickets: the open ones are assigned to `tech`. Does nothing if they are there. */
-export async function seedPmDemo(db: AnyDb, tech: { id: string; name: string }, now = Date.now()): Promise<{ added: number; skipped: boolean }> {
+/**
+ * The demo PM tickets: the open ones are assigned to `tech`; `second` (another Maintenance Technician, in tests)
+ * gets one of their own due today, PM-2052. Writes the checklists and plans first; adds no tickets if they are there.
+ */
+export async function seedPmDemo(db: AnyDb, tech: { id: string; name: string }, now = Date.now(), second?: { id: string; name: string }): Promise<{ added: number; skipped: boolean }> {
+  await ensurePmPlans(db, now);
   const [has] = await db.select({ id: t.mntPmTickets.id }).from(t.mntPmTickets).where(eq(t.mntPmTickets.isSample, true)).limit(1);
   if (has) return { added: 0, skipped: true };
-  await ensurePmPlans(db, now);
 
   const today = plantDay(now);
   const day = (offset: number) => {
@@ -216,6 +170,7 @@ export async function seedPmDemo(db: AnyDb, tech: { id: string; name: string }, 
     // Today: PM-2050 is the newest.
     row(2051, "pm-al1-weekly", { ...mine, dueAt: at(0, "13:00"), ...slot(0, "13:00", 90), createdAt: at(-7, "06:00") }),
     row(2050, "pm-hu2-500h", { ...mine, dueAt: at(0, "07:00"), dueHours: 10_000, counterHours: 9_986, ...slot(0, "07:00", 120), createdAt: at(-7, "07:00") }),
+    ...(second ? [row(2052, "pm-al2-weekly", { userId: second.id, technicianName: second.name, dueAt: at(0, "10:00"), ...slot(0, "10:00", 90) })] : []),
     // Coming up, next 7 days.
     row(2056, "pm-hu1-monthly", { ...mine, dueAt: at(2, "06:00"), ...slot(2, "06:00", 90) }),
     row(2058, "pm-al2-weekly", { ...mine, dueAt: at(3, "13:00"), ...slot(3, "13:00", 90) }),

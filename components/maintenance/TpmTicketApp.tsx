@@ -25,7 +25,7 @@ async function shrink(file: File): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.7);
 }
 
-function Pill({ children, testId, className }: { children: ReactNode; testId?: string; className?: string }) {
+export function Pill({ children, testId, className }: { children: ReactNode; testId?: string; className?: string }) {
   return (
     <span className={cx("inline-flex min-h-[36px] items-center gap-2 rounded-full border border-line bg-surface px-3.5 text-[15px] font-semibold", className)} data-testid={testId}>
       {children}
@@ -33,7 +33,7 @@ function Pill({ children, testId, className }: { children: ReactNode; testId?: s
   );
 }
 
-function Clock() {
+export function Clock() {
   const [now, setNow] = useState<string | null>(null);
   useEffect(() => {
     const tick = () => setNow(fmtTime(Date.now()));
@@ -82,7 +82,7 @@ function Tracker({ v, viewing, open }: { v: TpmTicketView; viewing: number; open
   );
 }
 
-function Options({ q, value, locked, choose }: { q: TpmQuestion; value: string | null; locked: boolean; choose: (v: string) => void }) {
+export function Options({ q, value, locked, choose }: { q: TpmQuestion; value: string | null; locked: boolean; choose: (v: string) => void }) {
   return (
     <div className="flex flex-none flex-wrap justify-end gap-2">
       {q.options.map((o) => {
@@ -108,7 +108,7 @@ function Options({ q, value, locked, choose }: { q: TpmQuestion; value: string |
   );
 }
 
-function Reading({ q, value, locked, save }: { q: TpmQuestion; value: number | null; locked: boolean; save: (n: number | null) => void }) {
+export function Reading({ q, value, locked, save }: { q: TpmQuestion; value: number | null; locked: boolean; save: (n: number | null) => void }) {
   const [text, setText] = useState(value === null ? "" : String(value));
   const commit = () => {
     const t = text.trim().replace(",", ".");

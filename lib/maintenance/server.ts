@@ -51,7 +51,7 @@ function memoryDemo(db: AnyDb): Promise<void> {
     if (u) {
       await seedMaintenanceDemo(db, { id: u.id, name: u.name }, Date.now(), u2 ? { id: u2.id, name: u2.name } : undefined);
       await seedTpmDemo(db, { id: u.id, name: u.name }, Date.now(), u2 ? { id: u2.id, name: u2.name } : undefined);
-      await seedPmDemo(db, { id: u.id, name: u.name });
+      await seedPmDemo(db, { id: u.id, name: u.name }, Date.now(), u2 ? { id: u2.id, name: u2.name } : undefined);
     }
   })();
   g.__flMaintDemo.catch(() => delete g.__flMaintDemo);

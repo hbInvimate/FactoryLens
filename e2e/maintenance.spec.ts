@@ -208,6 +208,82 @@ test("Preventive maintenance: past due, today, coming up and older than a month"
   expect(await list.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
 });
 
+test("PM ticket HU-2 500-hour PM: only the 500 h steps, Next locked until the checklist is done, parts kit", async ({ page }) => {
+  await signInAs(page, "maintenance_technician", "/signin");
+  await page.waitForURL(/\/maintenance\/technician$/);
+  await page.goto("/maintenance/technician/pm");
+  await page.getByTestId("pm-today").first().getByTestId("open-ticket-button").click();
+  await expect(page).toHaveURL(/\/maintenance\/technician\/pm\/pm-demo-2050$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Hydraulic press HU-2 (Cold press 2) · 500-hour PM");
+  await expect(page.getByTestId("ticket-eyebrow")).toContainText("Due at 10,000 h");
+  await expect(page.getByTestId("ticket-sub")).toHaveText("Press shop · 6 steps · 4 lock-out points · plan PM-HU2-500H rev C · counter 9,986 h");
+  // Applies to: 500 h = monthly steps 1, 2, 4, 6, 7 + step 3; not step 5 (6-monthly).
+  const tracker = page.getByTestId("tracker");
+  await expect(tracker.locator("li > span:last-child")).toHaveText(["Prepare & parts", "Lock-out", "Filter & oil", "Grease & inspect", "Restart & test", "Parts & close"]);
+  await expect(page.getByTestId("next-step")).toHaveText("Finish the checklist to continue");
+  await expect(page.getByTestId("next-step")).toBeDisabled();
+  // Any step opens: step 3 has the filter questions, the 500 h top-up and not the 2,000 h oil change.
+  await tracker.getByRole("button", { name: "Step 3: Filter & oil" }).click();
+  await expect(page.getByTestId("step-card")).toContainText("Change the return filter and sample the oil");
+  await expect(page.getByTestId("step-card")).toContainText("Oil topped up");
+  await expect(page.getByTestId("step-card")).not.toContainText("Full oil change");
+  await expect(page.getByTestId("step-checklist").locator("li")).toHaveCount(5);
+  const kit = page.getByTestId("parts-kit");
+  await expect(kit.locator("li")).toHaveCount(4);
+  await expect(page.getByTestId("kit-1")).toContainText("Return filter HF-R-25 · 1");
+  await expect(page.getByTestId("kit-4").getByTestId("kit-status")).toHaveText("step 4");
+});
+
+test("a whole PM ticket on a line: weekly steps, the station row, every answer, close sets the next due date", async ({ page }) => {
+  // The second technician's own ticket (PM-2052, AL-2 weekly weld PM due today), so the first one's numbers stay.
+  await signInAs(page, "maintenance_technician2", "/signin");
+  await page.waitForURL(/\/maintenance\/technician$/);
+  await page.goto("/maintenance/technician/pm/pm-demo-2052");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Assembly line AL-2 (Rear floor) · Weekly weld PM");
+  const tracker = page.getByTestId("tracker");
+  // Applies to: weekly = steps 1, 3, 4, 7.
+  await expect(tracker.locator("li > span:last-child")).toHaveText(["Prepare & lock-out", "ST-20 Spot weld 1", "ST-30 Spot weld 2", "Test welds & close"]);
+  await expect(page.getByTestId("ticket-sub")).toContainText("5 stations");
+  const READING: [RegExp, string][] = [[/water flow/i, "7.5"], [/gun force/i, "3.2"]];
+  for (let i = 1; i <= 4; i++) {
+    const card = page.getByTestId("step-card");
+    if (i === 2) {
+      // The station row: ST-20 here, ST-10 not on a weekly PM.
+      await expect(card.getByTestId("station-ST-20")).toHaveAttribute("aria-current", "step");
+      await expect(card.getByTestId("station-ST-10")).toBeDisabled();
+      await expect(card).not.toContainText("calibration certificate");
+    }
+    const questions = card.locator("[data-testid^=question-]");
+    const n = await questions.count();
+    for (let j = 0; j < n; j++) {
+      const q = questions.nth(j);
+      const input = q.getByRole("textbox");
+      if (await input.count()) {
+        const label = (await input.getAttribute("aria-label")) ?? "";
+        await input.fill(READING.find(([re]) => re.test(label))?.[1] ?? "1");
+        await input.press("Enter");
+      } else {
+        await q.getByRole("button").first().click();
+      }
+      await expect(q).toHaveAttribute("data-answered", "true");
+    }
+    if (i < 4) {
+      await page.getByTestId("next-step").click();
+      await expect(page.getByTestId("step-of")).toHaveText(`Step ${i + 1} of 4 · click any step to open it`);
+    }
+  }
+  // The kit parts of the weld steps were counted as used on Next.
+  await expect(page.getByTestId("kit-1").getByTestId("kit-status")).toHaveText("used");
+  await expect(page.getByTestId("kit-3").getByTestId("kit-status")).toHaveText("spare");
+  await page.getByTestId("close-ticket").click();
+  await expect(page).toHaveURL(/\/maintenance\/technician\/pm(\?|$)/);
+  await expect(page.getByTestId("closed-notice")).toContainText(/^PM-\d+ closed · next due \w{3} \d{1,2} \w{3}$/);
+  await expect(page.getByTestId("closed-notice")).toContainText("PM-2052 closed");
+  // The next weekly ticket is due in 7 days: in Coming up.
+  const next = page.getByTestId("pm-coming").filter({ hasText: "Assembly line AL-2 (Rear floor)" });
+  await expect(next.getByTestId("days")).toHaveText("7");
+});
+
 test("TPM with no open tickets: the empty state, and no TPM badge", async ({ page }) => {
   // The admin has no TPM tickets of their own, and their Show demo data switch is OFF: no demo closed tickets either.
   await signInAs(page, "admin", "/signin");

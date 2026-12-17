@@ -240,6 +240,16 @@ export async function pmPage(user: CurrentUser, now = Date.now()): Promise<PmPag
   };
 }
 
+/** After closing a ticket: "PM-2050 closed · next due Mon 28 Dec at 10,500 h", or null if it is not a closed ticket. */
+export async function pmClosedText(ticketNo: string): Promise<string | null> {
+  const db = await maintDb();
+  const [r] = await db.select({ planId: t.mntPmTickets.planId, status: t.mntPmTickets.status }).from(t.mntPmTickets).where(eq(t.mntPmTickets.ticketNo, ticketNo));
+  if (!r || r.status !== "completed") return null;
+  const [p] = await db.select({ at: t.mntPmPlans.nextDueAt, hours: t.mntPmPlans.nextDueHours }).from(t.mntPmPlans).where(eq(t.mntPmPlans.id, r.planId));
+  if (!p?.at) return `${ticketNo} closed`;
+  return `${ticketNo} closed · next due ${weekdayDay(p.at)}${p.hours !== null ? ` at ${num(p.hours)} h` : ""}`;
+}
+
 /** The side panel badge: past due + today. */
 export async function pmBadge(db: AnyDb, user: CurrentUser, demo: boolean, now = Date.now()): Promise<number> {
   const rows = await db.select({ dueAt: t.mntPmTickets.dueAt }).from(t.mntPmTickets).where(openWhere(user, demo, now));
