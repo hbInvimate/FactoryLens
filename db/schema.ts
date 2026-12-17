@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { boolean, doublePrecision, foreignKey, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
+import { boolean, check, doublePrecision, foreignKey, index, integer, jsonb, pgTable, primaryKey, real, text, timestamp, uniqueIndex } from "drizzle-orm/pg-core";
 
 const ts = (name: string) => timestamp(name, { withTimezone: true, mode: "date" });
 
@@ -448,6 +448,9 @@ export const mntAssets = pgTable("mnt_assets", {
   /** The hydraulic unit or module: "HU-2". Empty when the asset has none. */
   unit: text("unit").notNull().default(""),
   area: text("area").notNull(),
+  /** Running hours, for PM plans by hours (500 h, 2,000 h). Null when the machine has no counter. */
+  hourCounter: doublePrecision("hour_counter"),
+  hourCounterAt: ts("hour_counter_at"),
 });
 
 /** A fault code an asset can raise. */
@@ -617,6 +620,8 @@ export const mntTpmChecklists = pgTable("mnt_tpm_checklists", {
   /** Null: for any machine. */
   assetId: text("asset_id"),
   cadence: text("cadence").notNull().default("daily"),
+  /** tpm (daily / shift TPM) or pm (a PM plan's checklist, docs/maintenance/pm). */
+  kind: text("kind").notNull().default("tpm"),
   updatedAt: ts("updated_at").notNull().defaultNow(),
 });
 
@@ -633,6 +638,10 @@ export const mntTpmChecklistSteps = pgTable(
     intro: text("intro").notNull().default(""),
     kind: text("kind").notNull().default("questions"),
     points: jsonb("points").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    /** PM only: the PM types that run this step ("monthly", "500h"). Empty: every type. */
+    appliesTo: jsonb("applies_to").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    /** Stations shown as tabs on this step ("ST-10" … "ST-50"). Empty: none. */
+    stations: jsonb("stations").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
   },
   (t) => [primaryKey({ name: "mnt_tpm_checklist_steps_pk", columns: [t.checklistId, t.n] })],
 );
@@ -658,6 +667,8 @@ export const mntTpmChecklistQuestions = pgTable(
     max: doublePrecision("max"),
     unit: text("unit"),
     safety: boolean("safety").notNull().default(false),
+    /** The station tab this question is on ("ST-20"). Null: the whole step. */
+    station: text("station"),
   },
   (t) => [
     primaryKey({ name: "mnt_tpm_checklist_questions_pk", columns: [t.checklistId, t.step, t.n] }),
@@ -737,4 +748,157 @@ export const mntTpmTags = pgTable(
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [uniqueIndex("mnt_tpm_tags_ticket_n_idx").on(t.ticketId, t.n)],
+);
+
+
+// ---------- Preventive maintenance (docs/maintenance/pm) ----------
+// PM checklists are mnt_tpm_checklists with kind = "pm"; the machines are mnt_assets.
+
+/**
+ * A PM plan: one PM type on one machine ("500-hour PM" on HU-2), every `intervalDays` days or every
+ * `intervalHours` running hours. A ticket appears `leadDays` before it is due.
+ */
+export const mntPmPlans = pgTable(
+  "mnt_pm_plans",
+  {
+    id: text("id").primaryKey(),
+    /** "PM-HU2-500" */
+    code: text("code").notNull(),
+    revision: text("revision").notNull(),
+    assetId: text("asset_id").notNull(),
+    checklistId: text("checklist_id").notNull().references(() => mntTpmChecklists.id),
+    /** Matches a step's appliesTo: "weekly", "monthly", "quarterly", "6month", "500h", "2000h". */
+    pmType: text("pm_type").notNull(),
+    /** "500-hour PM" */
+    pmTypeLabel: text("pm_type_label").notNull(),
+    /** "lube, hoses, safety tests" */
+    summary: text("summary").notNull().default(""),
+    /** days or hours. */
+    intervalKind: text("interval_kind").notNull(),
+    intervalDays: integer("interval_days"),
+    intervalHours: integer("interval_hours"),
+    leadDays: integer("lead_days").notNull().default(7),
+    estimatedMinutes: integer("estimated_minutes").notNull(),
+    needsDowntime: boolean("needs_downtime").notNull().default(true),
+    lastDoneAt: ts("last_done_at"),
+    lastDoneHours: doublePrecision("last_done_hours"),
+    /** Set by the app when a ticket closes. */
+    nextDueAt: ts("next_due_at"),
+    nextDueHours: doublePrecision("next_due_hours"),
+    active: boolean("active").notNull().default(true),
+    isSample: boolean("is_sample").notNull().default(false),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("mnt_pm_plans_code_idx").on(t.code),
+    index("mnt_pm_plans_asset_idx").on(t.assetId, t.active),
+    check("mnt_pm_plans_interval_ck", sql`(${t.intervalKind} = 'days' AND ${t.intervalDays} > 0) OR (${t.intervalKind} = 'hours' AND ${t.intervalHours} > 0)`),
+  ],
+);
+
+/** A plan's parts kit from stores. `step`: where it is used; `spare`: taken along, not expected to be used. */
+export const mntPmPlanParts = pgTable(
+  "mnt_pm_plan_parts",
+  {
+    planId: text("plan_id").notNull().references(() => mntPmPlans.id, { onDelete: "cascade" }),
+    n: integer("n").notNull(),
+    partCode: text("part_code").notNull().default(""),
+    name: text("name").notNull(),
+    qty: doublePrecision("qty").notNull(),
+    unit: text("unit").notNull().default(""),
+    step: integer("step"),
+    spare: boolean("spare").notNull().default(false),
+  },
+  (t) => [primaryKey({ name: "mnt_pm_plan_parts_pk", columns: [t.planId, t.n] })],
+);
+
+/**
+ * One PM ticket ("PM-2050"). status: open, in_progress, paused, completed or missed.
+ * Coming up / Today / Past due are not stored: the app works them out from dueAt and today.
+ * daysLate: set on completion when done after the due date ("Done 4 days late").
+ */
+export const mntPmTickets = pgTable(
+  "mnt_pm_tickets",
+  {
+    id: text("id").primaryKey(),
+    ticketNo: text("ticket_no").notNull(),
+    planId: text("plan_id").notNull().references(() => mntPmPlans.id),
+    assetId: text("asset_id").notNull(),
+    checklistId: text("checklist_id").notNull().references(() => mntTpmChecklists.id),
+    pmType: text("pm_type").notNull(),
+    pmTypeLabel: text("pm_type_label").notNull(),
+    dueAt: ts("due_at").notNull(),
+    /** By-hours plans: due at this counter ("due at 10,000 h"). */
+    dueHours: doublePrecision("due_hours"),
+    /** The downtime booked with production. Null: slot not booked. */
+    slotStart: ts("slot_start"),
+    slotEnd: ts("slot_end"),
+    /** Hour counter when the ticket was opened, and at close (step 7.2). */
+    counterHours: doublePrecision("counter_hours"),
+    counterHoursAtClose: doublePrecision("counter_hours_at_close"),
+    userId: text("user_id"),
+    technicianName: text("technician_name"),
+    assignedBy: text("assigned_by"),
+    assignedAt: ts("assigned_at"),
+    status: text("status").notNull().default("open"),
+    currentStep: integer("current_step").notNull().default(1),
+    stepsDone: integer("steps_done").notNull().default(0),
+    pauses: jsonb("pauses").$type<{ from: number; to: number | null }[]>().notNull().default(sql`'[]'::jsonb`),
+    startedAt: ts("started_at"),
+    completedAt: ts("completed_at"),
+    durationSeconds: integer("duration_seconds"),
+    daysLate: integer("days_late"),
+    supervisorAlertedAt: ts("supervisor_alerted_at"),
+    missedAt: ts("missed_at"),
+    /** A missed ticket re-planned as another: its ticket no. ("PM-1988"). */
+    replannedAs: text("replanned_as"),
+    /** Breakdown tickets raised from this PM (step 7.3). */
+    repairWorkOrders: jsonb("repair_work_orders").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    isSample: boolean("is_sample").notNull().default(false),
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("mnt_pm_tickets_no_idx").on(t.ticketNo),
+    index("mnt_pm_tickets_queue_idx").on(t.userId, t.status, t.dueAt),
+    index("mnt_pm_tickets_done_idx").on(t.status, t.completedAt),
+    index("mnt_pm_tickets_plan_idx").on(t.planId, t.dueAt),
+    check("mnt_pm_tickets_status_ck", sql`${t.status} IN ('open', 'in_progress', 'paused', 'completed', 'missed')`),
+  ],
+);
+
+/** One answer per ticket, step and question, as for TPM. */
+export const mntPmAnswers = pgTable(
+  "mnt_pm_answers",
+  {
+    ticketId: text("ticket_id").notNull().references(() => mntPmTickets.id, { onDelete: "cascade" }),
+    step: integer("step").notNull(),
+    question: integer("question").notNull(),
+    value: text("value"),
+    number: doublePrecision("number"),
+    abnormal: boolean("abnormal").notNull().default(false),
+    /** "Bottle label OS-HU2-1218" */
+    note: text("note"),
+    answeredAt: ts("answered_at").notNull().defaultNow(),
+    userId: text("user_id"),
+  },
+  (t) => [primaryKey({ name: "mnt_pm_answers_pk", columns: [t.ticketId, t.step, t.question] })],
+);
+
+/** Parts used on a ticket, from the kit or extra. */
+export const mntPmPartsUsed = pgTable(
+  "mnt_pm_parts_used",
+  {
+    ticketId: text("ticket_id").notNull().references(() => mntPmTickets.id, { onDelete: "cascade" }),
+    n: integer("n").notNull(),
+    partCode: text("part_code").notNull().default(""),
+    name: text("name").notNull(),
+    qty: doublePrecision("qty").notNull(),
+    unit: text("unit").notNull().default(""),
+    fromKit: boolean("from_kit").notNull().default(true),
+    step: integer("step"),
+    userId: text("user_id"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ name: "mnt_pm_parts_used_pk", columns: [t.ticketId, t.n] })],
 );
