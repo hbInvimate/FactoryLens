@@ -146,7 +146,7 @@ function runningRows(tech: { id: string; name: string }, now: number) {
 }
 
 /** A breakdown ticket assigned to `tech`, not started: its steps and lock-out points are added at Start. */
-function ticketRow(id: string, wo: string, asset: string, priority: string, tech: { id: string; name: string }, andon: number): Row {
+export function ticketRow(id: string, wo: string, asset: string, priority: string, tech: { id: string; name: string }, andon: number): Row {
   return {
     id,
     workOrder: wo,

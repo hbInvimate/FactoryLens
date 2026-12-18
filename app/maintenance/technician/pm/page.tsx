@@ -10,6 +10,7 @@ import { AskForSlot } from "@/components/maintenance/AskForSlot";
 import { ClosedNotice } from "@/components/maintenance/ClosedNotice";
 import { KpiRings } from "@/components/maintenance/KpiRings";
 import { MaintShell } from "@/components/maintenance/MaintShell";
+import { topUpOnPageLoad } from "@/lib/maintenance/demoTopUp";
 import { pmKpis, type Kpis } from "@/lib/maintenance/kpi";
 import { ROLE_HOME, ROLE_LABEL } from "@/lib/auth/roles";
 import { currentUser } from "@/lib/auth/server";
@@ -205,6 +206,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
   let kpis: Kpis;
   let closed: string | null = null;
   try {
+    await topUpOnPageLoad(user);
     [p, closed, kpis] = await Promise.all([pmPage(user), closedNo ? pmClosedText(closedNo) : null, pmKpis(user)]);
   } catch (e) {
     if (e instanceof NotConfigured) return <Card className="px-6 py-5 text-[17px]">{e.message}</Card>;

@@ -10,6 +10,7 @@ import { ClosedNotice } from "@/components/maintenance/ClosedNotice";
 import { ResetTpmDemo } from "@/components/maintenance/ResetTpmDemo";
 import { KpiRings } from "@/components/maintenance/KpiRings";
 import { MaintShell } from "@/components/maintenance/MaintShell";
+import { topUpOnPageLoad } from "@/lib/maintenance/demoTopUp";
 import { tpmKpis, type Kpis } from "@/lib/maintenance/kpi";
 import { ROLE_LABEL, ROLE_HOME } from "@/lib/auth/roles";
 import { currentUser } from "@/lib/auth/server";
@@ -142,6 +143,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
   let p: TpmPage;
   let kpis: Kpis;
   try {
+    await topUpOnPageLoad(user);
     [p, kpis] = await Promise.all([tpmPage(user), tpmKpis(user)]);
   } catch (e) {
     if (e instanceof NotConfigured) return <Card className="px-6 py-5 text-[17px]">{e.message}</Card>;

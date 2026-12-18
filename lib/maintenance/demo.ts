@@ -29,7 +29,7 @@ async function ownerOf(db: AnyDb, tpmId: string, repairId: string): Promise<Pers
 }
 
 /** Who gets the demo tickets: whoever has them now, else the first Maintenance Technician. Plus the second one. */
-async function demoPeople(db: AnyDb): Promise<{ tech: Person; second: Person | undefined }> {
+export async function demoPeople(db: AnyDb): Promise<{ tech: Person; second: Person | undefined }> {
   const tech =
     (await ownerOf(db, "tpm-demo-1184", "mnt-demo-002")) ??
     (

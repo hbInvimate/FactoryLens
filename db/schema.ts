@@ -1025,3 +1025,10 @@ export const mntPdmAnswers = pgTable(
   },
   (t) => [primaryKey({ name: "mnt_pdm_answers_pk", columns: [t.ticketId, t.step, t.question] })],
 );
+
+/** The demo top-up's lock (lib/maintenance/demoTopUp.ts): one row per job; a run holds it until `lockedUntil`. */
+export const mntDemoLocks = pgTable("mnt_demo_locks", {
+  name: text("name").primaryKey(),
+  lockedUntil: ts("locked_until").notNull().defaultNow(),
+  lastRunAt: ts("last_run_at"),
+});

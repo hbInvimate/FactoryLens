@@ -113,6 +113,11 @@ test("Quality and Maintenance accounts are kept apart", async ({ page, context }
   expect((await context.request.get("/api/sessions")).status()).toBe(403);
 });
 
+test("the demo top-up cron route refuses calls without the secret", async ({ request }) => {
+  // No CRON_SECRET in test runs: 503. With one set, a wrong bearer gets 401.
+  expect((await request.get("/api/cron/demo-topup")).status()).toBe(503);
+});
+
 test("signed out, Maintenance pages go to the one sign-in and come back after it", async ({ page }) => {
   await page.goto("/maintenance/supervisor");
   await expect(page).toHaveURL(/\/signin\?next=%2Fmaintenance%2Fsupervisor$/);

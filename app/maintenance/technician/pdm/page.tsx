@@ -9,6 +9,7 @@ import { ButtonLink, Card, Chip, cx } from "@/components/ds";
 import { ClosedNotice } from "@/components/maintenance/ClosedNotice";
 import { KpiRings } from "@/components/maintenance/KpiRings";
 import { MaintShell } from "@/components/maintenance/MaintShell";
+import { topUpOnPageLoad } from "@/lib/maintenance/demoTopUp";
 import { pdmKpis, type Kpis } from "@/lib/maintenance/kpi";
 import { LevelBar } from "@/components/maintenance/LevelBar";
 import { ROLE_HOME, ROLE_LABEL } from "@/lib/auth/roles";
@@ -147,6 +148,7 @@ async function Content({ searchParams }: { searchParams: Promise<Record<string, 
   let p: PdmPage;
   let kpis: Kpis;
   try {
+    await topUpOnPageLoad(user);
     [p, kpis] = await Promise.all([pdmPage(user), pdmKpis(user)]);
   } catch (e) {
     if (e instanceof NotConfigured) return <Card className="px-6 py-5 text-[17px]">{e.message}</Card>;

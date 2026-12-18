@@ -220,4 +220,5 @@ Sign-in uses Better Auth with our own tables (`users`, `auth_sessions`, `auth_ac
 | `DATABASE_URL` | Vercel project, `.env.local` | Neon Postgres connection string. Required, except in tests. |
 | `AUTH_SECRET` | Vercel project (Production and Preview), `.env.local` | Signs the sign-in cookie and keys the stored address hashes of the sign-in limit. At least 32 characters; a different value per environment. Required. |
 | `BETTER_AUTH_URL` | not used | The sign-in address is automatic: on Vercel `https://` + `VERCEL_BRANCH_URL` (or `VERCEL_URL`), locally `http://localhost:3000`. No per-branch setting is needed. |
+| `CRON_SECRET` | Vercel project | Protects `/api/cron/demo-topup` (the demo top-up, every 15 minutes from `vercel.json`). Vercel sends it as `Authorization: Bearer <CRON_SECRET>`. |
 | `FL_STORAGE` | tests and test mode only | `memory` runs on PGlite, an in-process Postgres, instead of Neon, with the test accounts in `lib/auth/testUsers.ts` and a TEST MODE banner. Only then may a test mark a session as sample (`x-fl-sample` header). |

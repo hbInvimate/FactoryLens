@@ -2,7 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   experimental: {
-    agentFeedback: true,
+    // Off: no "Insight" bubble on the pages.
+    agentFeedback: false,
   },
   cacheComponents: true,
   // No Next.js dev indicator bubble on the pages; compile and runtime errors still show.
