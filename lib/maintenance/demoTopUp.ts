@@ -1,5 +1,5 @@
 // The demo top-up, like a plant that keeps running: run when a Maintenance Technician page loads with Show demo data
-// ON (at most once a minute) and every 15 minutes by the Vercel cron (app/api/cron/demo-topup). Only rows marked demo
+// ON (at most once a minute) and once a day by the Vercel cron (app/api/cron/demo-topup). Only rows marked demo
 // are touched, and only on HU-1, HU-2, HU-3, AL-1 and AL-2. A lock row (mnt_demo_locks) keeps two runs apart.
 //   1. PdM: a new reading for every demo sensor every 2 hours since its last one. A reading that crosses a level
 //      raises a ticket (or turns an open warning into an alarm).

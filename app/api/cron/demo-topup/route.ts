@@ -1,4 +1,4 @@
-// The Vercel cron (vercel.json, every 15 minutes): runs the demo top-up (lib/maintenance/demoTopUp.ts). Protected by
+// The Vercel cron (vercel.json, once a day at 03:00 UTC): runs the demo top-up (lib/maintenance/demoTopUp.ts). Protected by
 // CRON_SECRET: Vercel sends it as "Authorization: Bearer <CRON_SECRET>"; anyone else gets 401.
 import type { NextRequest } from "next/server";
 import { demoTopUp } from "@/lib/maintenance/demoTopUp";
